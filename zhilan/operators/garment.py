@@ -1230,16 +1230,16 @@ class ZHILAN_OT_SimPieceElastic(bpy.types.Operator):
 def set_piece_mesh(context, sel, mm):
     """The particle distance of pieces `sel` (mm; 0: back to the garment's). The message, None when nothing is
     selected. Shared by Piece Mesh and the Tool tab's Distance field (properties.py)."""
+    from .. import api
+    api._idle(context)
     if not sel:
         return None
     spec, _ = store.get(context)
     spec = bom_to_spec.S.loads(bom_to_spec.S.dumps(spec))
     for pc in spec['pieces']:
         if pc['name'] in sel:
-            if mm > 0:
-                pc['mesh_mm'] = round(float(mm), 3)
-            else:
-                pc.pop('mesh_mm', None)
+            from ..core import mesh_budget as MB
+            MB.apply_setting(pc, {"mode": "distance", "mm": max(2.0, mm)} if mm > 0 else {"mode": "inherit"})
     store.put(context, spec)
     _tag_redraw(context)
     return tx("{0} piece(s): ", len(sel)) + (tx("distance {0:g} mm", mm) if mm > 0 else tx("the garment's distance"))
@@ -2287,13 +2287,40 @@ class ZHILAN_OT_SimInterliningSelect(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (ZHILAN_OT_SimSetUnits, ZHILAN_OT_SimFoldMatchMirror, ZHILAN_OT_SimLayersToZero, ZHILAN_OT_SimProposeRoles,ZHILAN_OT_SimSetRole, ZHILAN_OT_SimSetStart, ZHILAN_OT_SimImportBOM, ZHILAN_OT_SimUseSelectedPieces, ZHILAN_OT_SimGarmentFromSelection,
+class ZHILAN_OT_SeamGather(bpy.types.Operator):
+    """Mark the longer sewing edge as gathered (experimental CPU paper-rest simulation)."""
+    bl_idname = "zhilan.seam_gather"
+    bl_label = "抽褶缝边（CPU 实验）"
+    bl_options = {'REGISTER', 'UNDO'}
+    seam: StringProperty(options={'HIDDEN','SKIP_SAVE'})
+    side: EnumProperty(items=[('none','普通','取消抽褶'),('a','A 边抽褶','A 为长边'),
+                              ('b','B 边抽褶','B 为长边')])
+    def execute(self, context):
+        from .. import api
+        try:
+            _, revision = api._doc(context)
+            r = api.execute({"version":1,"action":"set_seam_gather","revision":revision,
+                             "seam":self.seam,"side":self.side},context)
+            if not r["ok"]:
+                raise ValueError(r["error"])
+        except Exception as exc:
+            self.report({'ERROR'},str(exc))
+            return {'CANCELLED'}
+        _tag_redraw(context)
+        return {'FINISHED'}
+
+
+CLASSES = (ZHILAN_OT_SeamGather, ZHILAN_OT_SimSetUnits, ZHILAN_OT_SimFoldMatchMirror, ZHILAN_OT_SimLayersToZero, ZHILAN_OT_SimProposeRoles,ZHILAN_OT_SimSetRole, ZHILAN_OT_SimSetStart, ZHILAN_OT_SimImportBOM, ZHILAN_OT_SimUseSelectedPieces, ZHILAN_OT_SimGarmentFromSelection,
            ZHILAN_OT_SimSequenceLayer, ZHILAN_OT_SimSelectGarment, ZHILAN_OT_SimRenameGarment, ZHILAN_OT_SimSwitchGarment, ZHILAN_OT_SimEnableAllPieces,
            ZHILAN_OT_SimSeamsFromBOM, ZHILAN_OT_SimReadDrape, ZHILAN_OT_SimSeamEdit, ZHILAN_OT_SimSeamPath, ZHILAN_OT_SimSeamPathPart, ZHILAN_OT_SimSeamAttach, ZHILAN_OT_SimSeamAttachUntil, ZHILAN_OT_SimSetFold, ZHILAN_OT_SimPiecesOnOff, ZHILAN_OT_SimFreeze, ZHILAN_OT_SimPieceState, ZHILAN_OT_SimInvertPieceSelection, ZHILAN_OT_SimSelectPiece, ZHILAN_OT_SimRefresh,
            ZHILAN_OT_SimPieceMesh, ZHILAN_OT_SimPieceElastic, ZHILAN_OT_ElasticEdge, ZHILAN_OT_SimPieceFabric, ZHILAN_OT_SimPieceInterlining,
            ZHILAN_OT_SimFabricAdd, ZHILAN_OT_SimFabricRemove, ZHILAN_OT_SimFabricDefault, ZHILAN_OT_SimFabricSelect, ZHILAN_OT_SimColliderSelect, ZHILAN_OT_SimFabricNew,
            ZHILAN_OT_SimFabricPreset, ZHILAN_OT_SimFabricEdit, ZHILAN_OT_SimInterliningNew, ZHILAN_OT_SimInterliningPreset,
            ZHILAN_OT_SimInterliningEdit, ZHILAN_OT_SimInterliningRemove, ZHILAN_OT_SimInterliningSelect)
+
+
+from ..ui.mesh_budget_ui import CLASSES as MESH_BUDGET_CLASSES
+CLASSES += MESH_BUDGET_CLASSES
 
 
 def register():

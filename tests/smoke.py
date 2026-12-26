@@ -3,6 +3,7 @@
 from importlib import import_module
 from pathlib import Path
 import tempfile
+import sys
 from xml.etree import ElementTree
 
 import addon_utils
@@ -20,7 +21,7 @@ def check_registration():
     assert hasattr(bpy.types.Scene, "zhilan_measure")
     assert hasattr(bpy.types, "ZHILAN_PT_precision")
     for name in ("dress", "toggle_manual_drag", "fit_switch", "work_screen", "add_shape",
-                 "split_outline", "curve_edge", "allowance", "cut_svg"):
+                 "split_outline", "curve_edge", "allowance", "cut_svg", "mesh_budget", "mesh_budget_preview", "agent_command"):
         operator = getattr(bpy.ops.zhilan, name)
         assert operator.get_rna_type().identifier == "ZHILAN_OT_" + name
 
@@ -86,6 +87,55 @@ def exercise_ops(folder):
     assert store.get(context)[0]["pieces"][-1]["seam_allowance_mm"] == 5
     assert ops.allowance(width=0) == {'FINISHED'}
     check_pattern()
+    api = import_module(PACKAGE + ".api")
+    ins = api.execute({"version":1, "action":"inspect"})
+    assert ins["ok"], ins
+    rev = ins["result"]["revision"]
+    updates = [{"piece":"前片", "mesh":{"mode":"faces", "faces":400}},
+               {"piece":"后片", "mesh":{"mode":"distance", "mm":20}}]
+    plan = api.execute({"version":1,"action":"plan_mesh","revision":rev,"updates":updates})
+    assert plan["ok"], plan
+    assert "mesh_target_faces" not in store.get(context)[0]["pieces"][0]
+    bad = api.execute({"version":1,"action":"apply_mesh","revision":rev,
+                      "updates": updates + [{"piece":"不存在","mesh":{"mode":"inherit"}}]})
+    assert not bad["ok"] and api.execute({"version":1,"action":"inspect"})["result"]["revision"] == rev
+    apply = api.execute({"version":1,"action":"apply_mesh","revision":rev,"updates":updates})
+    assert apply["ok"], apply
+    assert not api.execute({"version":1,"action":"apply_mesh","revision":rev,"updates":updates})["ok"]
+    assert ops.mesh_budget(piece="领片", mode="distance", mm=4) == {'FINISHED'}
+    pr = api.execute({"version":1,"action":"preview_mesh"})
+    assert pr["ok"], pr
+    rows = {x["piece"]: x for x in pr["result"]["pieces"]}
+    assert rows["前片"]["valid"] and rows["后片"]["valid"] and rows["领片"]["valid"], pr
+    assert rows["后片"]["effective_mm"] == 20 and rows["领片"]["effective_mm"] == 4
+    assert abs(rows["前片"]["actual_faces"]-400) < 160, rows
+    assert api.preview_cache(context)
+    import json
+    assert ops.agent_command(request_json=json.dumps({"version":1,"action":"inspect"})) == {'FINISHED'}
+    assert json.loads(context.window_manager["zhilan_agent_result"])["ok"]
+    print("AGENT_MESH", json.dumps(rows, ensure_ascii=False))
+    ins = api.execute({"version":1,"action":"inspect"})["result"]
+    setting = api.execute({"version":1,"action":"configure_simulation","revision":ins["revision"],
+                           "settings":{"backend":"CPU","quality":"QUICK","gravity":False}})
+    assert setting["ok"] and setting["result"]["simulation"]["backend"] == "CPU", setting
+    assert not api.execute({"version":1,"action":"start_simulation","revision":ins["revision"]})["ok"]
+    seam_req = {"version":1,"action":"add_boundary_seam","revision":ins["revision"],
+                "a":{"piece":"前片","from":["E3",0],"to":["E3",1],"dir":1},
+                "b":{"piece":"后片","from":["E3",1],"to":["E3",0],"dir":-1}}
+    seam = api.execute(seam_req)
+    assert seam["ok"] and seam["result"]["seam_id"], seam
+    assert api.preview_cache(context) is None
+    seam_req["revision"] = seam["result"]["revision"]
+    assert not api.execute(seam_req)["ok"]
+    pre = api.execute({"version":1,"action":"preview_mesh"})
+    assert pre["ok"] and not pre["result"]["invalid_pieces"] and pre["result"]["stitches"] > 10, pre
+    print("SEAM_BUDGET", pre["result"]["stitches"])
+    state = api.execute({"version":1,"action":"set_piece_state","revision":seam["result"]["revision"],
+                         "piece":"领片","state":"freeze","solo":True})
+    assert state["ok"] and state["result"]["pieces"][-1]["state"] == "freeze",state
+    state = api.execute({"version":1,"action":"set_piece_state","revision":state["result"]["revision"],
+                         "piece":"领片","state":"active","solo":True})
+    assert state["ok"], state
     path = str(folder / "织岚制版测试.blend")
     assert bpy.ops.wm.save_as_mainfile(filepath=path, copy=True, relative_remap=False) == {'FINISHED'}
     assert bpy.ops.wm.open_mainfile(filepath=path, load_ui=False) == {'FINISHED'}
@@ -95,7 +145,11 @@ def exercise_ops(folder):
 def main():
     check_registration()
     native = import_module(PACKAGE + ".core.perf_native")
-    assert native.available(), native.status()
+    if sys.platform == "win32":
+        assert native.available(), native.status()
+    else:
+        print("Optional Windows numeric kernel:",native.status())
+    assert bpy.context.scene.zhilan.nedo_backend in ("GPU", "CPU")
     screen = import_module(PACKAGE + ".ui.work_screen")
     with bpy.data.libraries.load(screen.FILE) as (src, _):
         assert screen.TEMPLATE_NAME in src.workspaces

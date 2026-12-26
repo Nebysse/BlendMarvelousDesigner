@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from . import messages as MSG
 import bpy
+import sys
 from bpy.props import (BoolProperty, CollectionProperty, EnumProperty, FloatProperty, FloatVectorProperty, IntProperty,
                        PointerProperty, StringProperty)
 
@@ -210,14 +211,17 @@ def _different(names, value, read, tolerance=1e-6):
 def _get_dist(self):
     spec, n, _ = _act()
     pc = next((p for p in (spec or {}).get('pieces', []) if p['name'] == n), None)
-    return float((pc or {}).get('mesh_mm') or self.mesh_size)
+    from .core import mesh_budget as MB
+    return MB.distance_for(pc, self.mesh_size) if pc else self.mesh_size
 
 
 def _set_dist(self, v):
     spec, n, sel = _act()
     if spec is not None:
         pcs = _ops().bom_to_spec.S.piece_index(spec)
-        sel = _different(sel, v, lambda n: pcs[n].get('mesh_mm') or self.mesh_size)
+        from .core import mesh_budget as MB
+        sel = tuple(n for n in sel if pcs[n].get('mesh_target_faces') is not None or
+                    abs(MB.distance_for(pcs[n], self.mesh_size) - v) > 1e-6)
         _ops().set_piece_mesh(bpy.context, sel, max(2.0, v))
 
 
@@ -711,21 +715,33 @@ class ZhilanProps(PropertyGroup):
     show_piece_list: BoolProperty(name="Piece List", default=False,
                                   description="List the current garment's pieces with their states")
     # the usual name (user 2026-10-20; the prop keeps its name: files and tests set mesh_size)
+    mesh_budget_filter: StringProperty(name="筛选裁片", options={'SKIP_SAVE'}, update=_redraw)
+    mesh_budget_page: IntProperty(name="页码", default=1, min=1, options={'SKIP_SAVE'}, update=_redraw)
     mesh_size: FloatProperty(name="Particle Distance (mm)", default=6.0, min=2.0, max=30.0, update=_mesh_size_changed,
                              description="Distance between the cloth's points in mm, the triangle size (smaller: "
                                          "finer, slower)")
     # gravity in Simulate (user 2026-10-23, DECISIONS cloth-sim-phase-live-local-sim-2026-10-23): switched while it
     # runs too (core/recipe.live_params)
     fast_live: BoolProperty(default=False,options={'HIDDEN'})
+    nedo_backend: EnumProperty(name="求解设备",items=[
+        ('GPU',"GPU / NeDO","原有 OpenCL GPU 求解器（Windows）",1),
+        ('CPU',"CPU / XPBD","无需显卡，独立 CPU 预览求解器；与 GPU 的材料和碰撞模型不同",2)],
+        default='GPU' if sys.platform == 'win32' else 'CPU',
+        description="开始模拟前选择求解设备；运行中不切换")
     nedo_mode: EnumProperty(name="模拟精度",items=[
         ('QUICK',"快速","每秒 60 帧时每帧计算一个子步，适合交互调整",1),
         ('BALANCED',"精细","每秒 60 帧时每帧计算两个子步，适合检查贴合与碰撞",2)],
-        default='QUICK', description="使用 NeDO 在 OpenCL 显卡上模拟")
+        default='QUICK', description="GPU 和 CPU 分别使用各自的快速或精细求解参数")
     nedo_flat_object: StringProperty(name="平片回放对象", default="", options={'HIDDEN'})
     nedo_sequential: BoolProperty(name="顺序层", default=False, options=set(),
         description="按层号从小到大依次开始模拟，同层同时开始。关闭时所有层一起开始，保留已分配的层号")
     nedo_layer_seconds: FloatProperty(name="每层至少（秒）", default=2.5, min=2.0, max=10.,
         precision=1, step=10, options=set(), description="上一层达到最短时间且缝口、运动稳定后固定，下一层才开始")
+    nedo_ordered_radial: BoolProperty(name="环绕裙层序（CPU 实验）",default=False,
+        description="仅用于围绕同一垂直轴的多层裙：之前层固定后，下一层沿径向保持在其外侧")
+    nedo_radial_center_mm: FloatVectorProperty(name="环绕中心 XY (mm)",size=2,default=(0.,0.),precision=2)
+    nedo_body_recovery_mm: FloatProperty(name="深穿插恢复 (mm)", default=0., min=0., max=30.,
+        description="CPU 实验：扩大静态人体最近面搜索半径；0 使用正常动态碰撞范围")
     nedo_paper_rest: BoolProperty(name="纸样原长",default=False,
         description="使用二维纸样的自然长度、面内变形和面积质量。用于新裁片和拉伸布条，已贴合的复杂成衣建议关闭")
     nedo_more: BoolProperty(name="服装属性",default=False,description="显示面料、裁片参数和模拟结果")

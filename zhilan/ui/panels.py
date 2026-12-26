@@ -225,7 +225,14 @@ def draw_run(layout,context,status=True):
                       icon='VIEW_PAN',depress=manual)
     q=layout.row(align=True)
     q.enabled=not run
+    q.prop(p,'nedo_backend',expand=True)
+    q=layout.row(align=True)
+    q.enabled=not run
     q.prop(p,'nedo_mode',expand=True)
+    if p.nedo_backend == 'CPU':
+        layout.label(text='CPU 预览：此模式与 NeDO 物理模型不同',icon='INFO')
+        if p.nedo_tack or p.nedo_pattern_bands:
+            layout.label(text='请关闭接触固定与自动闭环回缩',icon='ERROR')
     options=layout.row(align=True)
     options.prop(p,'live_gravity',text='重力',toggle=True,icon='FORCE_FORCE')
     options.prop(p,'nedo_stabilize',toggle=True,icon='MOD_SMOOTH')
@@ -249,6 +256,12 @@ def draw_run(layout,context,status=True):
     if body:
         body.enabled=not run
         body.prop(p,'nedo_paper_rest',text='按二维纸样原长受力')
+        if p.nedo_backend=='CPU':
+            body.prop(p,'nedo_body_recovery_mm')
+            if p.nedo_sequential:
+                body.prop(p,'nedo_ordered_radial')
+                if p.nedo_ordered_radial:
+                    body.prop(p,'nedo_radial_center_mm')
         body.prop(p,'nedo_pattern_bands')
         body.prop(p,'nedo_tack')
         row=body.row(align=True)
@@ -512,6 +525,8 @@ class ZHILAN_PT_SimMain(bpy.types.Panel):
             row.operator_menu_enum('zhilan.switch_garment','garment',text='服装' if spec['name']=='Garment' else spec['name'],translate=False,icon='MOD_CLOTH')
             row.operator('zhilan.work_screen',text='',icon='WORKSPACE')
             draw_run(layout,context)
+            from . import mesh_budget_ui
+            mesh_budget_ui.draw(layout, context, spec)
             head,body=layout.panel('zhilan_pattern_file',default_closed=True)
             head.label(text='制版与导入')
             if body is None:
@@ -876,6 +891,16 @@ def draw_seam_attrs(layout, context, spec, act, viewport=True):
         # the right-click menu's rows, one table (user 2026-11-29)
         from . import tool_tab as TT_
         TT_.draw_actions(layout, context, spec, [('seam', act['id'], 'a')])
+    if props.nedo_backend == 'CPU':
+        g = layout.column(align=True)
+        g.enabled = not L and props.nedo_paper_rest
+        g.label(text="抽褶缝边 · CPU 实验",icon='MOD_CLOTH')
+        row = g.row(align=True)
+        for side,text in (('none','普通'),('a','A 边'),('b','B 边')):
+            op = row.operator("zhilan.seam_gather",text=text,depress=act.get('gather_side','none')==side)
+            op.seam,op.side=act['id'],side
+        if not props.nedo_paper_rest:
+            g.label(text="需启用二维纸样原长")
     outer = layout
     layout = layout.column()         # the rest is read when a run starts
     layout.enabled = not L
@@ -1383,7 +1408,7 @@ def draw_fabric(layout, context, spec, fabric=True):
     col.use_property_split = True
     col.use_property_decorate = False
     col.prop(props, "mesh_size", text="Particle Distance (mm)")
-    own = [pc for pc in spec['pieces'] if pc.get('enabled', True) and pc.get('mesh_mm')]
+    own = [pc for pc in spec['pieces'] if pc.get('enabled', True) and (pc.get('mesh_mm') or pc.get('mesh_target_faces'))]
     if own:
         r = col.row()
         r.active = False

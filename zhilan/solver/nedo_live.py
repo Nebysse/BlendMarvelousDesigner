@@ -102,11 +102,19 @@ def run(idx_file, av_file, config, stage, max_steps=None):
     started = time.perf_counter()
     stage = Path(stage)
     cfg = json.loads(Path(config).read_text(encoding='utf8'))
-    log = dict(solver='织岚 / NeDO OpenCL GPU', frame_s=[], checkpoint={'status':'shape_only'})
+    backend = cfg.get('nedo_backend', 'GPU')
+    if backend not in ('GPU', 'CPU'):
+        raise ValueError('Unknown simulation backend: ' + str(backend))
+    label = 'CPU / XPBD' if backend == 'CPU' else 'NeDO OpenCL GPU'
+    log = dict(solver='织岚 / ' + label, backend=backend, frame_s=[], checkpoint={'status':'shape_only'})
     try:
         with np.load(idx_file, allow_pickle=False) as scene, np.load(av_file, allow_pickle=False) as avatar:
             sequential = bool(layer_schedule(cfg))
-            solver = (LayeredPreview if sequential else Preview)(scene, avatar, cfg)
+            if backend == 'CPU':
+                from cpu_preview import CPUPreview
+                solver = CPUPreview(scene, avatar, cfg)
+            else:
+                solver = (LayeredPreview if sequential else Preview)(scene, avatar, cfg)
         from frame_link import connect
         from contextlib import ExitStack
         with ExitStack() as stack:
@@ -119,7 +127,7 @@ def run(idx_file, av_file, config, stage, max_steps=None):
             publish_count=0
             published_layers=0
             log['nedo'] = solver.diagnostics
-            print('NeDO initialized', json.dumps(solver.diagnostics, ensure_ascii=True), flush=True)
+            print(label + ' initialized', json.dumps(solver.diagnostics, ensure_ascii=True), flush=True)
             keep = cfg.get('live_keep') or {}
             all_frames = bool(keep.get('all'))
             record=_Recording(stack,stage,solver.start)
@@ -180,13 +188,15 @@ def run(idx_file, av_file, config, stage, max_steps=None):
             record.finish()
         log['wall_s'] = time.perf_counter()-started
         _report(stage, log)
-        print('NeDO stopped', index, 'frames', round(log['t_total'], 3), 's', flush=True)
+        print(label + ' stopped', index, 'frames', round(log['t_total'], 3), 's', flush=True)
     except Exception as exc:
         msg=str(exc)
         if not any('一' <= ch <= '鿿' for ch in msg):
             msg=('请检查显卡的 OpenCL 驱动和模拟组件。' if any(k in msg.lower() for k in ('opencl','gpu','dll','driver','native'))
                  else '无法完成模拟，请检查版型、缝线和碰撞体。')+' 详情见 stdout.txt'
-        log['error'] = 'NeDO · ' + msg
+        if backend == 'CPU' and not any('一' <= ch <= '鿿' for ch in str(exc)):
+            msg = str(exc) + ' · 详情见 stdout.txt'
+        log['error'] = label + ' · ' + msg
         _report(stage, log)
         raise
 

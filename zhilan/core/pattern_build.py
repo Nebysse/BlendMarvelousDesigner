@@ -612,10 +612,8 @@ def _build(spec, h, stop):
     stats = collections.Counter()
     # the mesh size per piece: the spec piece's 'mesh_mm' (the Dress panel's Piece Mesh; user 2026-10-08: a small part
     # meshed finer), else h. A mirror twin is its pair's mesh mirrored, so a pair takes the finer of the two
-    H = {p['name']: float(p.get('mesh_mm') or h) for p in pieces}
-    for a_, b_ in S.twins(spec):
-        if a_ in H and b_ in H:
-            H[a_] = H[b_] = min(H[a_], H[b_])
+    from . import mesh_budget
+    H = mesh_budget.effective_distances(spec, h, OL)
     if any(abs(v - h) > 1e-9 for v in H.values()):
         rep.append("  mesh per piece: " + ", ".join(f"{n} {v:g}" for n, v in H.items() if abs(v - h) > 1e-9)
                    + f" mm (the rest {h:g})")

@@ -699,9 +699,10 @@ class ZHILAN_PT_ToolPiece(_ToolTab, bpy.types.Panel):
         # ---- the simulation's values: those a running Simulate takes first
         col = section("zhilan_piece_sim", "Simulation")
         if col is not None:
+            from ..core import mesh_budget as MB
             # the mesh first: it changes the whole piece; then the stretch and the stiffening (user 2026-11-29)
             def back(row):                            # its own distance: the arrow gives it back the garment's
-                if pc.get('mesh_mm'):
+                if pc.get('mesh_mm') or pc.get('mesh_target_faces'):
                     sub = row.row(align=True)
                     sub.operator_context = 'EXEC_DEFAULT'
                     op = sub.operator("zhilan.piece_mesh", text="", icon='LOOP_BACK')
@@ -709,7 +710,13 @@ class ZHILAN_PT_ToolPiece(_ToolTab, bpy.types.Panel):
                     if reference: op.piece = reference
 
             field("piece_distance", "Particle Distance (mm)",
-                  lambda n: pcs[n].get('mesh_mm') or props.mesh_size, back)
+                  lambda n: MB.distance_for(pcs[n], props.mesh_size), back)
+            if reference or name:
+                r = col.row()
+                r.enabled = not L
+                r.operator("zhilan.mesh_budget", text="目标面数 / 网格设置", icon='MESH_GRID').piece = reference or name
+                if pc.get("mesh_target_faces"):
+                    col.label(text=f"目标：{pc['mesh_target_faces']:,} 三角面")
             field("piece_elastic", "Elastic", lambda n: EL.piece_ratio(spec, n), live=True)
             from ..operators import elastic_edge as EE
             opening = EE.opening_edges(spec, [reference] if reference else sel)

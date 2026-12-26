@@ -19,19 +19,19 @@ def main(idx, avatar, folder):
             faulthandler.enable(file=log)
             cfg=json.loads(config.read_text('utf8'))
             if not cfg.get('live') or cfg.get('nedo_mode') not in ('QUICK','BALANCED'):
-                raise ValueError('此任务未启用 NeDO GPU 模拟，请从织岚面板重新开始。')
+                raise ValueError('此任务未启用实时布料模拟，请从织岚面板重新开始。')
             import nedo_live
             nedo_live.run(idx,avatar,config,stage)
             return 0
         except Exception as exc:
             traceback.print_exc()
             if not log_file.exists():
-                log_file.write_text(json.dumps({'error':str(exc),'solver':'NeDO OpenCL GPU','frame_s':[]}),encoding='utf8')
+                log_file.write_text(json.dumps({'error':str(exc),'solver':str(locals().get('cfg',{}).get('nedo_backend','GPU')),'frame_s':[]}),encoding='utf8')
             return 1
         finally:
             faulthandler.disable()
 
 if __name__ == '__main__':
     if len(sys.argv)!=4:
-        sys.exit('织岚仅支持单个 GPU 模拟任务。')
+        sys.exit('织岚仅支持单个布料模拟任务。')
     sys.exit(main(*sys.argv[1:]))

@@ -54,6 +54,7 @@ external tool (MCP) all read and write the same thing.
                                             # within a garment (core/bom_to_spec.rebuild_seams), a garment is also
                                             # picked as a selection (ui.draw_garments). Absent: one garment. Not the
                                             # spec's "garment" (the kind proposed by core/roles.py)
+         "mesh_target_faces": int,            # optional approximate triangle target, derived from current area
          "mesh_mm": float,                  # optional (2026-10-08): this piece's own mesh size (the Piece Mesh); a
                                             # mirrored pair takes the finer of its two (core/pattern_build.py)
          "family": str, "mirrored": bool,   # optional: a drawn piece and its mirrored copy share a family (twins)

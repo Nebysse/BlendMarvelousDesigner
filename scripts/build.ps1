@@ -3,7 +3,8 @@
 param(
     [string]$Blender = 'blender.exe',
     [switch]$Test,
-    [switch]$Gpu
+    [switch]$Gpu,
+    [switch]$Cpu
 )
 
 $ErrorActionPreference = 'Stop'
@@ -37,7 +38,7 @@ try {
     Invoke-ZhilanBlender --factory-startup --command extension validate $source
     Invoke-ZhilanBlender --factory-startup --command extension build --source-dir $source --output-filepath $package
     Invoke-ZhilanBlender --factory-startup --command extension validate $package
-    if ($Test -or $Gpu) {
+    if ($Test -or $Gpu -or $Cpu) {
         $python = Get-ChildItem -LiteralPath (Split-Path -Parent $Blender) -Directory |
             Where-Object { $_.Name -match '^\d+\.\d+$' } |
             ForEach-Object { Join-Path $_.FullName 'python\bin\python.exe' } |
@@ -47,6 +48,9 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Unit tests failed' }
         Invoke-ZhilanBlender --factory-startup --command extension install-file -r user_default -e $package
         Invoke-ZhilanBlender --python-exit-code 1 --python tests/smoke.py
+    }
+    if ($Cpu) {
+        Invoke-ZhilanBlender --factory-startup --python-exit-code 1 --python tests/simulate_cpu.py
     }
     if ($Gpu) {
         Invoke-ZhilanBlender --factory-startup --python-exit-code 1 --python tests/simulate.py

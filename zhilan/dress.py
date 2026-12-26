@@ -2105,7 +2105,7 @@ _BUILD_CACHE = []
 
 def _build_key(spec, h):
     """What pattern_build.build reads of the spec, and h: the pieces (outlines, internals, notches, enabled, mirrored,
-    family, mesh_mm), the seams, the name, symmetry (S.twins), twin_swap, fold_rows and -- only with fold_rows -- the
+    family, mesh_mm, mesh_target_faces), the seams, the name, symmetry (S.twins), twin_swap, fold_rows and -- only with fold_rows -- the
     lines with a set angle. Not the placement, the poses or the fold angles: writing those (every placed-shape tool
     does, Part to Seam 2-3 times a press) remade the whole garment's mesh, 300 ms of a 600 ms press on a shirt
     (experiments/prepare_cache_2026-10-24). Of the pieces only the enabled ones: build meshes only those (and S.twins
@@ -2812,6 +2812,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     t0 = time.time()
     _resume_note = None
     _nedo = 'BALANCED' if props.nedo_mode == 'BALANCED' else 'QUICK'
+    _backend = props.nedo_backend
     cs = dict(cs, fast_live=False, native_three=False)
     from .tools import pin_paint as PINP
     _pin_ob = garment(spec) if (live or continue_job) and not shapes_only else None
@@ -3446,7 +3447,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
         rep2 = rep2 + _pin_notes
     if live and not shapes_only and not for_build:
         if len(stg)!=1 or not stg[0][1].get('live'):
-            raise ValueError('织岚只支持单阶段 GPU 模拟，请使用「开始模拟」。')
+            raise ValueError('织岚只支持单阶段实时模拟，请使用「开始模拟」。')
         cfg0=stg[0][1]
         unsupported = {'bind_verts':'绑定顶点','one_layer':'单层约束','stack_under':'强制叠放',
             'layer_order':'强制层级','ghost_pieces':'虚拟裁片','mirror_map':'镜像约束',
@@ -3459,14 +3460,24 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
                 bad.append('软固定或移动固定点')
                 break
         if bad:
-            raise ValueError('以下设置暂不支持 GPU 模拟，请先停用' + '、'.join(bad) + '。')
+            raise ValueError('以下设置暂不支持实时模拟，请先停用' + '、'.join(bad) + '。')
         frozen_names=set(cfg0.get('frozen_pieces') or ())
         if local is not None:
             frozen_names.update(set(names)-set(local))
-        options=dict(nedo_mode=_nedo, nedo_support=float(props.nedo_support),
+        if _backend == 'CPU' and (props.nedo_tack or props.nedo_pattern_bands):
+            raise ValueError('CPU 模式暂不支持接触后固定弹性边及自动闭环回缩，请关闭相关选项。')
+        options=dict(nedo_backend=_backend,nedo_mode=_nedo, nedo_support=float(props.nedo_support),
             nedo_grip=float(props.nedo_grip),nedo_kinetic=min(float(props.nedo_grip),float(props.nedo_kinetic)),
             nedo_tack=bool(props.nedo_tack),nedo_pattern_bands=bool(props.nedo_pattern_bands),
             nedo_paper_rest=bool(props.nedo_paper_rest),nedo_stabilize=bool(props.nedo_stabilize))
+        if _backend == 'CPU':
+            options['body_recovery_mm'] = float(props.nedo_body_recovery_mm)
+        if _backend == 'CPU' and props.nedo_paper_rest:
+            from .core import gather as GA_
+            gathered = GA_.edges(spec, pat, arrays)
+            if gathered:
+                options['gather_rest_edges'] = gathered
+                rep2.append(f"  CPU experimental gathered seam edges: {len(gathered)}")
         # Layer numbers live on pattern pieces and survive mesh regeneration.
         # A single Live job keeps the same vertex numbering for its whole cache.
         if props.nedo_sequential and local is None:
@@ -3478,9 +3489,11 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
                                nedo_layer_delay=int(np.ceil(fps * seconds)), nedo_live_seconds=seconds)
                 cs['nedo_schedule'] = schedule
                 cs['nedo_layers'] = {n: layers_.get(n, 0) for n in names}
+        if _backend=='CPU' and props.nedo_ordered_radial and options.get('nedo_sequential'):
+            options['ordered_radial_center_mm']=list(map(float,props.nedo_radial_center_mm))
         cs.update(options)
-        stg=[('NeDO GPU',dict(cfg0,**options,nedo_names=list(names),frozen_pieces=sorted(frozen_names)))]
-        _resume_note = 'NeDO 从当前形状开始，重新计算速度和接触。'
+        stg=[('CPU XPBD' if _backend=='CPU' else 'NeDO GPU',dict(cfg0,**options,nedo_names=list(names),frozen_pieces=sorted(frozen_names)))]
+        _resume_note = ('CPU XPBD' if _backend=='CPU' else 'NeDO') + ' 从当前形状开始，重新计算速度和接触。'
         rep2=rep2+[_resume_note]
     for k, (label, cfg) in enumerate(stg):
         sd = os.path.join(d, f"s{k + 1}")
@@ -4571,7 +4584,7 @@ def undo_to_before(msg):
 
 
 class ZHILAN_OT_SimDress(bpy.types.Operator):
-    """从当前形状开始 GPU 缝合与贴合，再按一次保留结果"""
+    """从当前形状开始缝合与贴合，再按一次保留结果"""
     bl_idname = "zhilan.dress"
     bl_label = "织岚 · 开始或停止模拟"
     bl_options = {'REGISTER'}
@@ -4593,8 +4606,8 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         if cls.running():
             return "停止模拟并保留当前形状，也可按 Esc"
         if props.mode == 'LOCAL':
-            return "在 GPU 上模拟选中的裁片，其他裁片保持固定"
-        return "从当前形状开始 GPU 缝合与贴合。开启手动拖拽后直接按住左键拉布。退出拖拽后按 Esc 保留结果"
+            return "模拟选中的裁片，其他裁片保持固定"
+        return "从当前形状开始缝合与贴合。开启手动拖拽后直接按住左键拉布。退出拖拽后按 Esc 保留结果"
 
     @classmethod
     def poll(cls, context):
@@ -4974,7 +4987,7 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         self.t_start = click_start
         self.solver_s = []
         pf_ = self.info.get('phase_from')
-        MSG.set_status(props, MSG.message("已准备 {0} 个顶点 · 正在启动 GPU", self.info['verts'])
+        MSG.set_status(props, MSG.message("已准备 {0} 个顶点 · 正在启动求解器", self.info['verts'])
                               + (MSG.message("; on from frame {0} (stage {1} of the last Phase Sim)", pf_['timeline_frame'],
                                     pf_['stage'] + 1) if pf_ else "")
                               + (MSG.message("; {0} modifier(s) of yours off while it runs", self._paused) if self._paused else ""))
@@ -5094,7 +5107,7 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         cfg1 = os.path.join(self.stage_dirs[0], 'config.json')
         self._native_io = None
         if len(self.stage_dirs)!=1 or self.info['settings'].get('nedo_mode') not in ('QUICK','BALANCED'):
-            raise ValueError("请使用织岚的 GPU 模拟按钮。")
+            raise ValueError("请使用织岚的实时模拟按钮。")
         from .solver.frame_link import create
         self._frame_link=create(len(self.ob.data.vertices),env)
         self._last_index=0
@@ -5433,6 +5446,7 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
             # the screen said "running 33 %" for as long as the solver hung in a frame (2026-11-01)
             MSG.set_status(props, MSG.message("No new frame for {0:.0f} s after frame {1}: the solver may be stuck. Stop ends it", stalled, f))
         else:
+            device = self.info['settings'].get('nedo_backend','GPU')
             tier = "快速" if self.info['settings']['nedo_mode']=='QUICK' else "精细"
             if self._order and self._waiting:
                 i = self._layer_no
@@ -5440,9 +5454,9 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
                 state = f'至少再等 {remain} 步' if remain > 0 else '等待缝口和运动稳定'
                 MSG.set_status(props, f"第 {self._order[i]} 层 · {state}")
             elif self._order:
-                MSG.set_status(props, f"GPU {tier} · 末层 {self._order[-1]} · 第 {shown_step} 步")
+                MSG.set_status(props, f"{device} {tier} · 末层 {self._order[-1]} · 第 {shown_step} 步")
             else:
-                MSG.set_status(props,MSG.message("GPU {0} · 第 {1} 帧 · {2:.1f} 秒",tier,f,el))
+                MSG.set_status(props,f"{device} {tier} · 第 {f} 帧 · {el:.1f} 秒")
         if self.proc.poll() is None:
             return
         self.log.close()
@@ -5452,7 +5466,7 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         for k, sd in enumerate(self.stage_dirs):
             rl = os.path.join(sd, 'run_log.json')
             if not os.path.exists(rl):
-                err = MSG.message("GPU 模拟进程意外退出，请检查显卡驱动。日志在 {0}",os.path.join(sd,'stdout.txt'))
+                err = MSG.message("模拟进程意外退出，请检查求解器日志：{0}",os.path.join(sd,'stdout.txt'))
                 break
             with open(rl,encoding='utf8') as stream:
                 log=json.load(stream)
@@ -7196,7 +7210,7 @@ class ZhilanPreferences(bpy.types.AddonPreferences):
         default=False, update=_latency_changed)
 
     def draw(self, context):
-        self.layout.label(text='织岚    /    OpenCL GPU',icon='MOD_CLOTH')
+        self.layout.label(text='织岚    /    GPU · CPU',icon='MOD_CLOTH')
         self.layout.prop(self, "simulation_work_dir")
         self.layout.row().prop(self, "default_unit", expand=True)
         self.layout.prop(self, "keep_frames")
