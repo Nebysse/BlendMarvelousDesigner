@@ -117,17 +117,23 @@ class Elasticity:
         self._growth = None
         self._uploaded = False
         self.active = np.empty(0, 'i')
-        self._initial = None
-        self._target = None
+        self._ramps = []
         for e in cfg.get('elastic') or ():
             if e.get('line'):
                 self.edge.append(dict(e))
             else:
                 self.whole[e['piece']] = dict(e)
         if self.edge or self.whole or self.auto:
-            self.compile(initial=True)
+            entering = None
+            if cfg.get('nedo_sequential') and cfg.get('layers'):
+                # Carried pieces may be pre-shrunk (frames=0), while another
+                # layer still has a 30-step contraction in flight.
+                rank = {name: int(cfg['layers'].get(name, 0)) for name in self.names}
+                newest = max(rank.values())
+                entering = {name for name, layer in rank.items() if layer == newest}
+            self.compile(initial=True, entering=entering)
 
-    def compile(self, initial=False):
+    def compile(self, initial=False, entering=None):
         uv, f = self.uv, self.faces
         if uv is None or uv.shape != (len(self.part),2) or not np.isfinite(uv).all():
             raise ValueError('弹力模拟需要二维版型坐标。')
@@ -170,7 +176,8 @@ class Elasticity:
             # Normalized against AC9's default elastic strength, separate from vertex mass.
             areas[fi] = self.area[fi] * np.clip(scale/.3,.1,6.)
             mask[fi] = True
-            frames = max(frames,int(entry.get('frames',0)))
+            if entering is None or name in entering:
+                frames = max(frames,int(entry.get('frames',0)))
             self.counts[name] = self.counts.get(name,0)+len(fi)
         active = np.flatnonzero(mask)
         mask[self.selected] = True
@@ -178,10 +185,40 @@ class Elasticity:
         self._upload_grip = True
         self.active = active
         self.selected = ii = np.flatnonzero(mask)
-        self._initial = self.model.dm_inverse[ii].copy(), self.model.face_area[ii].copy()
-        self._target = target[ii],areas[ii]
+        start = self.model.dm_inverse[ii].copy(), self.model.face_area[ii].copy()
+        goal = target[ii],areas[ii]
         self.progress = 0
         self.duration = min(30,max(1,frames)) if initial else 18
+        self._ramps = [(ii, start, goal, 0, self.duration)] if len(ii) else []
+
+    def inherit(self, old, rows):
+        """Carry the current metric and each unfinished ramp into the enlarged mesh."""
+        self.base[rows] = old.base
+        self.area[rows] = old.area
+        self.model.dm_inverse[rows] = old.model.dm_inverse
+        self.model.face_area[rows] = old.model.face_area
+        if not len(old.selected):
+            return
+        # Each stage compiles all visible faces. Only the added faces get a
+        # new clock. Preserve exact smoothstep endpoints for earlier layers.
+        fresh = np.ones(len(self.faces), bool)
+        fresh[rows] = False
+        ramps = []
+        for ii, start, goal, age, duration in self._ramps:
+            take = fresh[ii]
+            if take.any():
+                ramps.append((ii[take], tuple(a[take] for a in start),
+                              tuple(a[take] for a in goal), age, duration))
+        for ii, start, goal, age, duration in old._ramps:
+            age += old.progress
+            if age < duration:
+                ramps.append((rows[ii], start, goal, age, duration))
+        self._ramps = ramps
+        # Include removed live elastics until their return to rest finishes.
+        self.selected = np.union1d(self.selected, rows[old.selected])
+        self.progress = 0
+        # A settled band still needs its grip uploaded to the new GPU mesh.
+        self.duration = max((duration-age for _, _, _, age, duration in ramps), default=1)
 
     def params(self, ratios):
         if ratios is None:
@@ -213,10 +250,14 @@ class Elasticity:
         if self.progress >= self.duration or not len(self.selected):
             return
         self.progress += 1
-        u = self.progress/self.duration
-        u = u*u*(3.-2.*u)
-        for src,end,dst in zip(self._initial,self._target,(self.model.dm_inverse,self.model.face_area)):
-            dst[self.selected] = src+(end-src)*u if self.progress<self.duration else end
+        for ii, start, goal, age, duration in self._ramps:
+            step = age + self.progress
+            if step > duration:
+                continue
+            u = step/duration
+            u = u*u*(3.-2.*u)
+            for src,end,dst in zip(start,goal,(self.model.dm_inverse,self.model.face_area)):
+                dst[ii] = src+(end-src)*u if step<duration else end
         if self._upload_grip:
             self._upload_grip = False
             mu = np.full(len(self.model.rest),-1.,'f')

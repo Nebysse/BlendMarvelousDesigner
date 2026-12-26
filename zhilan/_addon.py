@@ -193,6 +193,7 @@ from .solver import lifecycle_trace as _lifecycle_trace
 from .solver import stop_control as _stop_control
 from . import dress as _dress                       # noqa: E402
 from .operators import fit_state as _fit_state
+from . import flat_run as _flat_run
 from .operators import place_fold as _place_fold             # noqa: E402
 from .core import place_targets as _target_scope
 from .garment import place_targets as _place_targets
@@ -264,6 +265,7 @@ def register():
     _work_screen.register()
     _dress.register()
     _fit_state.register()
+    _flat_run.register()
     _garment_view.register()
     _place_fold.register()
     _place_seam.register()
@@ -348,6 +350,7 @@ def unregister():
     _place_lay.unregister()
     _place_seam.unregister()
     _place_fold.unregister()
+    _flat_run.unregister()
     _fit_state.unregister()
     _dress.unregister()
     _work_screen.unregister()

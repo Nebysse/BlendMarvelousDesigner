@@ -94,6 +94,8 @@ class ZHILAN_OT_LivePlayKey(bpy.types.Operator):
         win = context.window
         if win is None or win.workspace is None or win.workspace.name != WS.NAME:
             return False
+        if context.scene.zhilan.nedo_flat_object:
+            return True
         btn = D.ZHILAN_OT_SimDress.running_button()
         if btn is not None:
             return btn == 'LIVE'          # a Phase Sim running: the key does what it did before
@@ -102,6 +104,9 @@ class ZHILAN_OT_LivePlayKey(bpy.types.Operator):
     def execute(self, context):
         # the same operator as the panel's Simulate button: it starts, or stops a running Simulate. FINISHED either
         # way: a cancelled start (its report says why) must not pass the key on and start the playback instead
+        if context.scene.zhilan.nedo_flat_object:
+            bpy.ops.zhilan.sew_flat('INVOKE_DEFAULT')
+            return {'FINISHED'}
         try:
             result=bpy.ops.zhilan.dress('INVOKE_DEFAULT',mode='LIVE',button='LIVE',from_play_key=True)
         except RuntimeError as exc:

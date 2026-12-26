@@ -92,7 +92,7 @@ class _LiveSolver(NedoSolver):
 
 class Preview:
     """A resident OpenCL cloth simulation. Public arrays use metres in AC9 vertex order."""
-    def __init__(self, scene, avatar, cfg):
+    def __init__(self, scene, avatar, cfg, *, separate=None, fitted=None, network=None, collider=None):
         tier = cfg['nedo_mode']
         if tier not in ('QUICK', 'BALANCED') or not cfg.get('live'):
             raise ValueError('请选择快速或精细模式，启动 NeDO 实时模拟。')
@@ -117,7 +117,8 @@ class Preview:
             weight = np.broadcast_to(np.asarray(pin.get('w', 1.)), inds.shape)
             self.hard[inds[weight > 0.]] = True
         pin = self.hard | self._held(self.frozen)
-        mapping = self.mapping = close_seams(y_up(self.start), faces, pairs, pinned=pin)
+        no_merge = pin if separate is None else pin | separate
+        mapping = self.mapping = close_seams(y_up(self.start), faces, pairs, pinned=no_merge)
         s = mapping.pairs
         stitch = np.column_stack((s, s[:, 1])), np.zeros(len(s), 'f')
         count = len(mapping.x)
@@ -129,7 +130,8 @@ class Preview:
         if not (0 <= self.support <= 1):
             raise ValueError('支撑强度无效。')
         self.has_body = len(tris) > 0
-        fitted = bool(cfg.get('elastic')) or (self.has_body and (bool(len(pairs)) or count >= 12000))
+        if fitted is None:
+            fitted = bool(cfg.get('elastic')) or (self.has_body and (bool(len(pairs)) or count >= 12000))
         supported = fitted and self.support >= .5
         if self.has_body and not fitted:
             # A free sheet can cross the collider shell in one 1/60 s fall.
@@ -193,7 +195,7 @@ class Preview:
             apply_paper_metric(backend, scene, faces, mapping, model)
         self.elastic = Elasticity(cfg, scene, faces, self.part, model)
         t_weights = time.perf_counter()
-        op = self.op = _LiveSolver(model, LearnedOptimizer(*load_weights()), settings)
+        op = self.op = _LiveSolver(model, network or LearnedOptimizer(*load_weights()), settings)
         op.fixed_query = fitted
         self.state = op.create_state(mapping.x)
         # Plasticity is disabled. The resident cloth must see the current rest
@@ -201,7 +203,7 @@ class Preview:
         self.state.dm_inv_runtime = model.dm_inverse
         if not op.can_gpu_step_frame(self.has_body):
             raise RuntimeError('NeDO GPU 求解器不可用，请检查显卡驱动及插件版本。')
-        if self.has_body and not backend.gpu_set_colliders(op._mesh_uid, True, None, y_up(body), tris):
+        if self.has_body and not backend.gpu_set_colliders(collider or op._mesh_uid, True, None, y_up(body), tris):
             raise RuntimeError('无法将人体模型上传到显卡，请检查网格或显存。')
         self.pin_targets = mapping.x[op.pin_indices].copy()
         self._prepare_tack(cfg)
@@ -264,6 +266,7 @@ class Preview:
         """Only explicitly enabled elastic lines on a static Live collider can attach."""
         self.tacked = np.zeros(len(self.mapping.x),bool)
         self._tack_frame = 0
+        self._tack_age = None
         self._tack_wait = np.empty(0,'i')
         self._tack_pending = False
         if not (cfg.get('nedo_tack') and self.has_body and self.elastic.edge):
@@ -281,12 +284,35 @@ class Preview:
         if len(self._tack_wait):
             self._tack_pending = True
 
+    def _inherit_tack(self, old, into):
+        """Resume the contact windows of earlier layers at their original ages."""
+        if not self._tack_pending:
+            return
+        age = np.zeros(len(self.tacked), dtype=np.int32)
+        age[into] = 36  # Already attached or out of time. Never reopen these.
+        if old._tack_pending:
+            age[into[old._tack_wait]] = (old._tack_frame if old._tack_age is None
+                                         else old._tack_age)
+        age = age[self._tack_wait]
+        keep = age < 36
+        self._tack_wait = self._tack_wait[keep]
+        self._tack_age = age[keep]
+        self._tack_pending = bool(len(self._tack_wait))
+
     def _try_tack(self):
         """Tack a touching rim at its relaxed fit. No snaps across air gaps or back faces."""
         self._tack_frame += 1
-        if not len(self._tack_wait) or self._tack_frame not in (12,18,24,30,36):
-            return
-        ii = self._tack_wait
+        age = self._tack_age
+        if age is None:
+            if self._tack_frame not in (12,18,24,30,36):
+                return
+            ii = self._tack_wait
+        else:
+            age += 1
+            due = (age >= 12) & (age % 6 == 0)
+            if not due.any():
+                return
+            ii = self._tack_wait[due]
         src = np.ascontiguousarray(self.state.positions[ii], 'f')
         contact = np.empty(len(ii), dtype=bool)
         if self._mask(len(ii), src.ctypes.data, self.op.config.body_contact_radius, contact.ctypes.data):
@@ -296,10 +322,14 @@ class Preview:
             self.tacked[ii[contact]] = True
             self._sync_pins()
             self.diagnostics['tack_count'] = int(self.tacked.sum())
-        self._tack_wait = ii[~contact]
-        if self._tack_frame == 36 or not len(self._tack_wait):
-            self._tack_pending = False
-            self._tack_wait = np.empty(0,'i')
+        if age is None:
+            self._tack_wait = ii[~contact] if self._tack_frame < 36 else np.empty(0,'i')
+        else:
+            keep = age < 36
+            keep[due] &= ~contact
+            self._tack_wait = self._tack_wait[keep]
+            self._tack_age = age[keep]
+        self._tack_pending = bool(len(self._tack_wait))
 
     def _pull_mode(self, enabled):
         # Expand the conditional projection budget only for an active drag.
@@ -365,7 +395,7 @@ class Preview:
         self.force = force
         self._pull_mode(True)
 
-    def step(self):
+    def step(self, *, readback_full=False):
         if self._tack_pending:
             self._try_tack()
         self.elastic.update(self.op)
@@ -381,7 +411,7 @@ class Preview:
                                       len(self.names) == 1 and self.op.config.enable_dat and
                                       self.op.config.enable_self_collision)
         self.op.step_frame(self.state, self.substeps, pin_targets=self.pin_targets,
-                           grab_tgt_k=self.force, use_gpu_colliders=self.has_body)
+                           grab_tgt_k=self.force, use_gpu_colliders=self.has_body, readback_full=readback_full)
         result = np.empty_like(self.start)
         if self._copy(len(result), len(self.mapping.x), self.mapping.forward.ctypes.data,
                       self.state.positions.ctypes.data, result.ctypes.data, self._limit):

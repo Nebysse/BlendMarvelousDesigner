@@ -141,7 +141,13 @@ def _current(context):
         raise ValueError('请先停止模拟')
     if context.mode != 'OBJECT' or g.data.is_editmode:
         raise ValueError('请先退出编辑模式')
-    if not g.is_editable or not g.data.is_editable or g.data.users - int(g.data.use_fake_user) > 1:
+    # The selection handle keeps a source-mesh ID reference but owns no
+    # geometry. Still reject meshes shared by any other real object.
+    from . import piece_move as PM
+    extra = g.data.users - int(g.data.use_fake_user) - 1
+    if extra > 0:
+        extra -= sum(h.type == 'EMPTY' and h.get(PM.SOURCE) == g.data for h in PM.handles())
+    if not g.is_editable or not g.data.is_editable or extra > 0:
         raise ValueError('请使用可单独编辑的服装网格')
     if g.data.shape_keys:
         raise ValueError('该网格已有形态键，为保留动画，不能直接切换')
@@ -253,6 +259,8 @@ class ZHILAN_OT_FitSwitch(bpy.types.Operator):
             self.report({'WARNING'}, str(exc))
             return {'CANCELLED'}
         from ..views import overlay, placed_view
+        from . import piece_move
+        piece_move.rebase_handles(pivot=True)
         overlay.invalidate()
         placed_view.invalidate_shown()
         for area in context.screen.areas if context.screen else ():

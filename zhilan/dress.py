@@ -3402,26 +3402,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     if layers_:
         for _label, cfg in stg:
             cfg['layers'] = dict(layers_)
-        # how many of each piece's vertices its Layer reaches: the solver leaves out the vertices next to a seam
-        # joining two layers (solver/layer_reach.py, the same function), and a narrow piece sewn along its edge to
-        # another layer can lose all of them -- its Layer then does nothing. Said before the run and red in Problems
-        # (a shirt's upper placket: Layer 1 set, 0 of 242 vertices reached, nothing said, 2026-11-19)
-        # Counted per stage on its active pieces, the last stage a piece is in giving its count; a stage where the
-        # solver may leave vertices out otherwise (LR.exact: pairs, one-layer folds, bound vertices, weld) is not
-        # counted, so nothing is said that the solver does not do
-        from .solver import layer_reach as LR
-        v_piece_ = np.searchsorted(np.asarray(offs), np.arange(len(flat)), side='right') - 1
-        lay_ = np.array([int(layers_.get(n_, 0)) for n_ in names], np.int64)[v_piece_]
-        E_ = np.asarray(E_st, np.int64).reshape(-1, 2)
-        for _label, cfg in stg:
-            if not LR.exact(cfg):
-                continue
-            act_ = set(cfg.get('active_pieces') or names)
-            on_ = np.isin(v_piece_, [i_ for i_, n_ in enumerate(names) if n_ in act_])
-            ex_ = LR.left_out(F_all[on_[F_all].all(1)], E_[on_[E_].all(1)] if len(E_) else E_, lay_,
-                              int(cfg.get('layers_seam_rings', LR.SEAM_RINGS)))
-            layer_reach.update({n_: r_ for n_, r_ in LR.per_piece(ex_, v_piece_, names, layers_).items()
-                                if n_ in act_})
+        # NeDO activates complete patterns. Legacy seam-ring counts are inapplicable.
     # the mesh: what this job runs on and, after a Continue on another Mesh Size, where the shape came from and how
     # it arrived (measured before the solver runs, as a placement is: Fable r3 §1-2)
     h_now = _mesh_h(flat, F_all)
@@ -3486,6 +3467,17 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
             nedo_grip=float(props.nedo_grip),nedo_kinetic=min(float(props.nedo_grip),float(props.nedo_kinetic)),
             nedo_tack=bool(props.nedo_tack),nedo_pattern_bands=bool(props.nedo_pattern_bands),
             nedo_paper_rest=bool(props.nedo_paper_rest),nedo_stabilize=bool(props.nedo_stabilize))
+        # Layer numbers live on pattern pieces and survive mesh regeneration.
+        # A single Live job keeps the same vertex numbering for its whole cache.
+        if props.nedo_sequential and local is None:
+            schedule = sorted({int(layers_.get(name, 0)) for name in names})
+            if len(schedule) > 1:
+                fps = float(cfg0.get('fps', 60.))
+                seconds = float(props.nedo_layer_seconds)
+                options.update(nedo_sequential=True, nedo_wait_fit=True, nedo_freeze_done=True,
+                               nedo_layer_delay=int(np.ceil(fps * seconds)), nedo_live_seconds=seconds)
+                cs['nedo_schedule'] = schedule
+                cs['nedo_layers'] = {n: layers_.get(n, 0) for n in names}
         cs.update(options)
         stg=[('NeDO GPU',dict(cfg0,**options,nedo_names=list(names),frozen_pieces=sorted(frozen_names)))]
         _resume_note = 'NeDO 从当前形状开始，重新计算速度和接触。'
@@ -4989,6 +4981,15 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         if self._paused:
             log(context, self.info['dir'], 'info', f"{self._paused} modifier(s) on the garment off while it runs")
         cls = type(self)
+        settings = self.info['settings']
+        self._order = settings.get('nedo_schedule', ())
+        self._delay = settings.get('nedo_layer_delay', 1)
+        self._layer_no = 0
+        self._layer_first = 1
+        self._next_check = 0.
+        self._waiting = self._locked_layers = frozenset()
+        if self._order:
+            self._sync_layer(0)
         self._manual_drag = False
         self._brush = None
         cls._active_instance = self
@@ -5338,6 +5339,31 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         quiet = now - seen[1]
         return quiet if quiet >= PREP_QUIET_S else 0
 
+    def _sync_layer(self, step):
+        index = self._layer_no
+        if step:
+            now = time.monotonic()
+            if (index+1 >= len(self._order) or step < self._layer_first+self._delay
+                    or now < self._next_check):
+                return
+            self._next_check = now + .08
+            try:
+                with open(self._stage_file('layers.json'), encoding='utf8') as fp:
+                    records = json.load(fp)['transitions']
+                for i, event in enumerate(records):
+                    if event['first_step'] > step:
+                        break
+                    index = i
+                    self._layer_first = event['first_step']
+            except (OSError, KeyError, ValueError, TypeError):
+                return
+        if index != self._layer_no or step == 0:
+            self._layer_no = index
+            layer = self._order[index]
+            self._waiting = frozenset(n for n, k in self.info['settings']['nedo_layers'].items() if k > layer)
+            self._locked_layers = frozenset(n for n, k in self.info['settings']['nedo_layers'].items() if k < layer)
+            self._stroke_bvh = None
+
     def _poll(self, context):
         props = context.scene.zhilan
         if getattr(self, '_deferred_start', None):
@@ -5379,6 +5405,9 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
             self._live_n=getattr(self,'_live_n',{})
             self._live_n[self.k]=self._live_n.get(self.k,0)+1
         f,n=self._progress()
+        if self._order:
+            shown_step = self._last_index if link is not None and self._last_index else f
+            self._sync_layer(shown_step)
         el = time.time() - self.t_start
         stalled = self._track_frames(f)
         # the solver needs ~10 s to start (Python, warp, kernels) before its first frame: said, not shown as frame 0
@@ -5405,7 +5434,15 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
             MSG.set_status(props, MSG.message("No new frame for {0:.0f} s after frame {1}: the solver may be stuck. Stop ends it", stalled, f))
         else:
             tier = "快速" if self.info['settings']['nedo_mode']=='QUICK' else "精细"
-            MSG.set_status(props,MSG.message("GPU {0} · 第 {1} 帧 · {2:.1f} 秒",tier,f,el))
+            if self._order and self._waiting:
+                i = self._layer_no
+                remain = self._layer_first + self._delay - shown_step
+                state = f'至少再等 {remain} 步' if remain > 0 else '等待缝口和运动稳定'
+                MSG.set_status(props, f"第 {self._order[i]} 层 · {state}")
+            elif self._order:
+                MSG.set_status(props, f"GPU {tier} · 末层 {self._order[-1]} · 第 {shown_step} 步")
+            else:
+                MSG.set_status(props,MSG.message("GPU {0} · 第 {1} 帧 · {2:.1f} 秒",tier,f,el))
         if self.proc.poll() is None:
             return
         self.log.close()
@@ -5738,6 +5775,8 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         from .operators import piece_hide as PH
         spec = store.get(context)[0]
         hid = PH.names(context.scene, spec) if spec is not None else frozenset()
+        if self._waiting or self._locked_layers:
+            hid = self._waiting.union(hid, self._locked_layers)
         pa = me.attributes.get('ac9_piece')
         if not hid or pa is None or pa.domain != 'FACE' or len(pa.data) != len(me.polygons):
             return None
@@ -5814,7 +5853,13 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
             me.vertices.foreach_get('co', co)
             tri = np.empty(len(me.polygons) * 3, np.int64)
             me.polygons.foreach_get('vertices', tri)
-            self._stroke_bvh = (BVHTree.FromPolygons(co.reshape(-1, 3).tolist(), tri.reshape(-1, 3).tolist(),
+            tris = tri.reshape(-1, 3)
+            seen = self._seen_faces(context, me)
+            if seen is not None:
+                tris = tris[seen]
+            if not len(tris):
+                return False
+            self._stroke_bvh = (BVHTree.FromPolygons(co.reshape(-1, 3).tolist(), tris.tolist(),
                                                      all_triangles=True), now)
         mi = self.ob.matrix_world.inverted()
         ray = (mi.to_3x3() @ region_2d_to_vector_3d(region, rv3d, xy)).normalized()

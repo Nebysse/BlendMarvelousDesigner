@@ -721,6 +721,11 @@ class ZhilanProps(PropertyGroup):
         ('QUICK',"快速","每秒 60 帧时每帧计算一个子步，适合交互调整",1),
         ('BALANCED',"精细","每秒 60 帧时每帧计算两个子步，适合检查贴合与碰撞",2)],
         default='QUICK', description="使用 NeDO 在 OpenCL 显卡上模拟")
+    nedo_flat_object: StringProperty(name="平片回放对象", default="", options={'HIDDEN'})
+    nedo_sequential: BoolProperty(name="顺序层", default=False, options=set(),
+        description="按层号从小到大依次开始模拟，同层同时开始。关闭时所有层一起开始，保留已分配的层号")
+    nedo_layer_seconds: FloatProperty(name="每层至少（秒）", default=2.5, min=2.0, max=10.,
+        precision=1, step=10, options=set(), description="上一层达到最短时间且缝口、运动稳定后固定，下一层才开始")
     nedo_paper_rest: BoolProperty(name="纸样原长",default=False,
         description="使用二维纸样的自然长度、面内变形和面积质量。用于新裁片和拉伸布条，已贴合的复杂成衣建议关闭")
     nedo_more: BoolProperty(name="服装属性",default=False,description="显示面料、裁片参数和模拟结果")
@@ -874,11 +879,8 @@ class ZhilanProps(PropertyGroup):
     piece_strengthen_factor: FloatProperty(name="Strength Factor", translation_context=CTX,
         min=1.0, max=100.0, get=_get_strengthen_factor, set=_set_strengthen_factor,
         description="Stiffness multiplier; mass stays the same")
-    piece_layer: IntProperty(name="Layer", translation_context=CTX, min=0, max=9, get=_get_layer, set=_set_layer,
-                             options=set(),
-                             description="The selected pieces' layer (and their pairs'): while pieces have different "
-                                         "layers the simulation keeps the higher one outside the lower one. Set them "
-                                         "back to 0 once the garment has settled")
+    piece_layer: IntProperty(name="顺序层", min=0, max=9, get=_get_layer, set=_set_layer, options=set(),
+                             description="将所选裁片及其镜像配对设为同一层。启用顺序层后，层号越小越早开始模拟")
     piece_elastic: FloatProperty(name="Elastic", translation_context=CTX, min=30.0, max=100.0, precision=0, subtype='PERCENTAGE',
                                  get=_get_elastic, set=_set_elastic, options=set(),
                                  description="Rest length of the selected pieces along their long axis, as a share "

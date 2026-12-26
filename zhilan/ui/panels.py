@@ -131,7 +131,74 @@ def live_icon(live):
     return LIVE_ICON if live else 'NONE'
 
 
+def draw_sequence_layers(layout, context, spec, run):
+    p = context.scene.zhilan
+    head, body = layout.panel('zhilan_sequence_layers', default_closed=True)
+    head.label(text='顺序层')
+    switch = head.row(align=True)
+    switch.enabled = not run
+    switch.prop(p, 'nedo_sequential', text='启用')
+    if body is None:
+        return
+    body.enabled = not run
+    delay = body.row()
+    delay.enabled = p.nedo_sequential
+    delay.prop(p, 'nedo_layer_seconds')
+    body.label(text='小号先缝，稳定后固定，跳过空层' if p.nedo_sequential else '未启用，各层会同时开始', icon='INFO')
+
+    if spec.get('garments'):
+        from ..core import bom_to_spec as BS
+        groups = BS.garment_pieces(spec)
+        if len(groups) > 1:
+            title, group_box = body.panel('zhilan_sequence_groups', default_closed=True)
+            title.label(text='按服装组选取')
+            if group_box:
+                labels = {g['id']: g['name'] for g in spec['garments']}
+                rows = group_box.column(align=True)
+                rows.operator_context = 'INVOKE_DEFAULT'
+                for gid, members in groups.items():
+                    label = labels.get(gid) or gid or '未分组'
+                    op = rows.operator('zhilan.select_garment', text=f'{label} · {len(members)} 片',
+                                       translate=False, icon='RESTRICT_SELECT_OFF')
+                    op.garment = gid
+
+    layers = {pc['name']: S.piece_layer(pc) for pc in spec['pieces']}
+    selected = SEL.piece_selection(context, spec)[0]
+    current = {layers[n] for n in selected}
+    if selected:
+        where = f'第 {next(iter(current))} 层' if len(current) == 1 else '混合层'
+        body.label(text=f'已选 {len(selected)} 片 · {where}')
+    else:
+        body.label(text='请先在视图中选择裁片，可多选')
+    buttons = body.column(align=True)
+    buttons.enabled = bool(selected)
+    buttons.label(text='分配到层号（镜像配对同步）')
+    for first in (0, 5):
+        row = buttons.row(align=True)
+        for k in range(first, first + 5):
+            op = row.operator('zhilan.sequence_layer', text=str(k), depress=current == {k})
+            op.action, op.layer = 'SET', k
+
+    from collections import Counter
+    counts = Counter(layers.values())
+    rows = body.column(align=True)
+    rows.operator_context = 'INVOKE_DEFAULT'
+    for k, count in sorted(counts.items()):
+        row = rows.row(align=True)
+        op = row.operator('zhilan.sequence_layer', text=f'选取第 {k} 层 · {count} 片',
+                          icon='RESTRICT_SELECT_OFF')
+        op.action, op.layer = 'SELECT', k
+        if k:
+            op = row.operator('zhilan.sequence_layer', text='归零')
+            op.action, op.layer = 'CLEAR', k
+    if any(counts):
+        body.operator('zhilan.layers_to_zero', text='全部归零', icon='LOOP_BACK')
+
+
 def draw_run(layout,context,status=True):
+    if context.scene.zhilan.nedo_flat_object:
+        from .. import flat_run
+        return flat_run.draw(layout,context)
     from .. import dress as D
     from ..operators import fit_state as FS, elastic_edge as EE
     p=context.scene.zhilan
@@ -176,6 +243,7 @@ def draw_run(layout,context,status=True):
         openings=EE.opening_edges(spec)
         if openings:
             EE.button(layout,spec,openings,'ALL_OPEN')
+    draw_sequence_layers(layout, context, spec, run)
     head,body=layout.panel('zhilan_fit_options',default_closed=True)
     head.label(text='弹性与贴合')
     if body:
