@@ -62,7 +62,7 @@ def set_garment(context, show):
 def body_objects(context):
     """The body and the rest of its avatar: everything under the body's top parent (an armature's meshes, hair,
     eyes), except AC9's own objects and the collision objects (b-2: not part of the body)."""
-    props = getattr(context.scene, 'ac9_cloth_sim', None)
+    props = getattr(context.scene, 'zhilan', None)
     body = getattr(props, 'body', None)
     if body is None:
         return []
@@ -80,7 +80,7 @@ def body_objects(context):
 
 
 def body_shown(context):
-    props = getattr(context.scene, 'ac9_cloth_sim', None)
+    props = getattr(context.scene, 'zhilan', None)
     body = getattr(props, 'body', None)
     if body is None or body.name not in context.view_layer.objects:
         return True
@@ -147,7 +147,7 @@ def tool_changed(context, tool):
 VIEW_KEYS = {'GARMENT': 'show_garment_3d', 'BODY': 'show_body_3d', 'OTHERS': 'show_others_3d'}
 
 
-class AC9_OT_ViewShow(bpy.types.Operator):
+class ZHILAN_OT_ViewShow(bpy.types.Operator):
     """Show or hide in this 3D view (not Overlays: the simulation, collisions and seams do not change)"""
     bl_idname = "zhilan.view_show"
     bl_label = "Show"
@@ -182,19 +182,19 @@ def shown(context, key):
         return body_shown(context)
     if key == 'show_others_3d':
         return others_shown(context)
-    return bool(getattr(context.scene.ac9_cloth_sim, key))
+    return bool(getattr(context.scene.zhilan, key))
 
 
 def draw_buttons(layout, context):
     """The header's [Garment][Body][Other Objects][Wireframe][v] (like Blender's X-ray button: pressed in = shown)."""
     from ..core import overlay_policy as OP
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     row = layout.row(align=True)
     for what, key in VIEW_KEYS.items():
         row.operator('zhilan.view_show', text="", icon=OP.BY_KEY[key]['icon'],
                      depress=shown(context, key)).what = what
     row.prop(props, 'show_garment_wire', text="", icon=OP.BY_KEY['show_garment_wire']['icon'])
-    row.popover(panel="AC9_PT_View3DShow", text="")
+    row.popover(panel="ZHILAN_PT_View3DShow", text="")
 
 
 def _fast_preview_row(layout, context):
@@ -219,7 +219,7 @@ def _fast_preview_row(layout, context):
     layout.prop(mod, 'show_viewport', text=label, translate=False, invert_checkbox=True, toggle=0)
 
 
-class AC9_PT_View3DShow(bpy.types.Panel):
+class ZHILAN_PT_View3DShow(bpy.types.Panel):
     """What the 3D view shows: garments, body, other objects, garment wireframe, fabric thickness"""
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'HEADER'
@@ -232,7 +232,7 @@ class AC9_PT_View3DShow(bpy.types.Panel):
 
     def draw(self, context):
         from ..core import overlay_policy as OP
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         layout = self.layout
         layout.label(text=tx(OP.SHOW_TITLE))
         # every row the same: a check icon and the name, left (the garments and the body are read from the view, so
@@ -263,7 +263,7 @@ _wb = {'key': None}
 
 def _draw_wire():
     context = bpy.context
-    props = getattr(context.scene, 'ac9_cloth_sim', None)
+    props = getattr(context.scene, 'zhilan', None)
     if props is None or not props.show_garment_wire or context.region_data is None:
         return
     if not garment_shown(context):
@@ -286,7 +286,7 @@ def _draw_wire():
 
 
 _handles = []
-CLASSES = (AC9_OT_ViewShow, AC9_PT_View3DShow)
+CLASSES = (ZHILAN_OT_ViewShow, ZHILAN_PT_View3DShow)
 
 
 def register():

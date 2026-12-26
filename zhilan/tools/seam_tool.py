@@ -402,7 +402,7 @@ class _AddSeamBase:
         # its left / right mirror image: onto pairs' twins, across single pieces' center lines (seam_twin.lr_images)
         mirrored = ST.mirror_added(spec, [f"U{k}"])[0]
         store.put(context, spec)
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         props.seam_index = len(props.seams) - 1 - len(mirrored)
         overlay.invalidate()
         self.report({'INFO'}, MSG.message("Added seam U{0}", k) + (MSG.message(" and its mirror image {0}", MSG.join(', ', mirrored))
@@ -445,14 +445,14 @@ class _AddSeamBase:
         return {'RUNNING_MODAL'}
 
 
-class AC9_OT_SimAddSeam(_AddSeamBase, bpy.types.Operator):
+class ZHILAN_OT_SimAddSeam(_AddSeamBase, bpy.types.Operator):
     """Add a seam: click the start and end of a stretch of outline on one piece, then on the other piece (starts at the same end of the seam); Enter adds it"""
     bl_idname = "zhilan.add_seam"
     bl_label = "Add Seam"
     bl_options = {'REGISTER', 'UNDO'}
 
 
-class AC9_OT_SimAddSeamMN(_AddSeamBase, bpy.types.Operator):
+class ZHILAN_OT_SimAddSeamMN(_AddSeamBase, bpy.types.Operator):
     """Add an M:N seam: on side A click the start and end of each stretch (several, on one piece or more), Enter; then the same on side B, Enter. The two sides are cut by the proportion of their lengths into seams of one group"""
     bl_idname = "zhilan.add_seam_mn"
     bl_label = "Add Seam (M:N)"
@@ -589,7 +589,7 @@ class AC9_OT_SimAddSeamMN(_AddSeamBase, bpy.types.Operator):
                 if x['id'] in mirrored:
                     x['group'] = group + "m"
         store.put(context, spec)
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         props.seam_index = len(props.seams) - 1 - len(mirrored)
         overlay.invalidate()
         self.report({'INFO'}, (MSG.message("Added an M:N seam: {0}", MSG.join(', ', ids)) if group else MSG.message("Added seam {0}", ids[0]))
@@ -627,7 +627,7 @@ class AC9_OT_SimAddSeamMN(_AddSeamBase, bpy.types.Operator):
 
 
 CUT_COLOR = (0.4, 0.8, 1.0, 1.0)
-CLASSES = (AC9_OT_SimAddSeam, AC9_OT_SimAddSeamMN)
+CLASSES = (ZHILAN_OT_SimAddSeam, ZHILAN_OT_SimAddSeamMN)
 
 
 def register():

@@ -37,7 +37,7 @@ def set_replay(obj, scene, report):
 
 
 def draw(layout, context):
-    p = context.scene.ac9_cloth_sim
+    p = context.scene.zhilan
     obj = context.scene.objects.get(p.nedo_flat_object)
     layout.use_property_decorate = False
     layout.label(text='平片缝合 · GPU', icon='MOD_CLOTH')
@@ -78,7 +78,7 @@ def _redraw(context):
             area.tag_redraw()
 
 
-class AC9_OT_SewFlat(bpy.types.Operator):
+class ZHILAN_OT_SewFlat(bpy.types.Operator):
     """读取原始二维纸样、摆放矩阵与缝点，使用 GPU 重新缝合，成功后切换到新缓存"""
     bl_idname = 'zhilan.sew_flat'
     bl_label = '从平片重新缝合'
@@ -89,11 +89,11 @@ class AC9_OT_SewFlat(bpy.types.Operator):
         if _running:
             _running.abort = True
             return {'FINISHED'}
-        from .dress import AC9_OT_SimDress
-        if AC9_OT_SimDress.running():
+        from .dress import ZHILAN_OT_SimDress
+        if ZHILAN_OT_SimDress.running():
             self.report({'WARNING'}, '请先停止实时模拟')
             return {'CANCELLED'}
-        p = context.scene.ac9_cloth_sim
+        p = context.scene.zhilan
         self.proc = None
         self.timer = None
         self.abort = False
@@ -107,7 +107,7 @@ class AC9_OT_SewFlat(bpy.types.Operator):
                 raise ValueError('纸样已改变，请重新建立回放网格')
             self.original = self.mod.filepath
             self.scene = context.scene
-            self.folder = Path(bpy.path.abspath('//AC9_ClothSim_jobs')).resolve()
+            self.folder = Path(bpy.path.abspath('//Zhilan_jobs')).resolve()
             self.folder.mkdir(exist_ok=True)
             self.out = self.folder / ('Flat_' + str(time.time_ns()))
             self.log = self.out.with_suffix('.log')
@@ -179,10 +179,10 @@ class AC9_OT_SewFlat(bpy.types.Operator):
 
 
 def register():
-    bpy.utils.register_class(AC9_OT_SewFlat)
+    bpy.utils.register_class(ZHILAN_OT_SewFlat)
 
 
 def unregister():
     if _running:
         _running.cancel(bpy.context)
-    bpy.utils.unregister_class(AC9_OT_SewFlat)
+    bpy.utils.unregister_class(ZHILAN_OT_SewFlat)

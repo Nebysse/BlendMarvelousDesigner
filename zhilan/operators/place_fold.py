@@ -313,7 +313,7 @@ def _effective(context, spec):
     from ..core import prepare_plan
     if spec is None:
         return None
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     if not spec.get('placement'):
         return spec
     effective = prepare_plan.resolve(spec, props, environ=None if bpy.app.background else {}).spec
@@ -322,7 +322,7 @@ def _effective(context, spec):
 
 def _cache_scalars(context, ob):
     """The mesh size and the placed object as made (not its shape, read again on each use)."""
-    return (float(context.scene.ac9_cloth_sim.mesh_size), ob.name, len(ob.data.vertices), ob.get(PLV.KEY_PROP),
+    return (float(context.scene.zhilan.mesh_size), ob.name, len(ob.data.vertices), ob.get(PLV.KEY_PROP),
             bool(PLV.has_edits(ob)), bool(ob.get(PLV.LAID_PROP)))
 
 
@@ -410,7 +410,7 @@ def seam_sides(context, spec, sm, piece, *, preparation=None):
     if ob.get(PLV.LAID_PROP):
         return None, tx("{0} was laid on its edge (Band on Edge): Back to Placed Shape first", piece)
     try:
-        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+        res = D.prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
         return None, str(exc)
@@ -533,7 +533,7 @@ def sides(context, spec, piece, line, prepared=None, *, preparation=None):
     if ob.get(PLV.LAID_PROP):
         return None, tx("{0} was laid on its edge (Band on Edge): Back to Placed Shape first", piece)
     try:
-        res = prepared if prepared is not None else D.prepare(context, context.scene.ac9_cloth_sim.mesh_size,
+        res = prepared if prepared is not None else D.prepare(context, context.scene.zhilan.mesh_size,
                                                              shapes_only=True, placed_only=True, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
@@ -1249,7 +1249,7 @@ def _with_placed(context, spec, piece=None, *, preparation=None):
             from ..garment import placement as PL
             return PL.give_shape(context, spec, [piece], preparation=preparation)[0]
         try:
-            res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+            res = D.prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
         except ValueError:
             PB.cancel(preparation)
             return spec
@@ -1287,7 +1287,7 @@ def refold(context, piece, line, deg, prepared=None, *, preparation=None):
     ob = _object(spec, piece)
     if spec_side(spec, piece, line) == 'NONE' and (ob is None or not any(d.get('line')==line for d in folded(ob))):
         return _note(piece,line,None)  # A valid simulation-only angle does not consume pending geometry.
-    if ob is not None and (abs(deg) >= 1e-6 or context.scene.ac9_cloth_sim.sync_pending):
+    if ob is not None and (abs(deg) >= 1e-6 or context.scene.zhilan.sync_pending):
         from ..garment import shape_sync
         try:
             synced = shape_sync.refresh(context, spec, [piece], prepared=prepared, preparation=preparation, sync_folds=False)

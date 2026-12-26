@@ -132,7 +132,7 @@ def _spec(context):
     return store.get(context)[0]
 
 
-class AC9_OT_HidePieces(bpy.types.Operator):
+class ZHILAN_OT_HidePieces(bpy.types.Operator):
     """Hide the selected pieces in the 3D view only. Still simulated, still collides, their seams still pull"""
     bl_idname = "zhilan.hide_pieces"
     bl_label = "Hide"
@@ -178,7 +178,7 @@ class AC9_OT_HidePieces(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_HidePiece(bpy.types.Operator):
+class ZHILAN_OT_HidePiece(bpy.types.Operator):
     """Show or hide this piece in the 3D view only (still simulated, still collides, seams still pull)"""
     bl_idname = "zhilan.hide_piece"
     bl_label = "Hide Piece"
@@ -203,7 +203,7 @@ class AC9_OT_HidePiece(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_ShowAllPieces(bpy.types.Operator):
+class ZHILAN_OT_ShowAllPieces(bpy.types.Operator):
     """Show every hidden piece of this garment again (Alt+H also shows the objects Blender hid)"""
     bl_idname = "zhilan.show_all_pieces"
     bl_label = "Show All"
@@ -233,7 +233,7 @@ class AC9_OT_ShowAllPieces(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (AC9_OT_HidePieces, AC9_OT_HidePiece, AC9_OT_ShowAllPieces)
+CLASSES = (ZHILAN_OT_HidePieces, ZHILAN_OT_HidePiece, ZHILAN_OT_ShowAllPieces)
 _keymaps = []
 
 
@@ -248,11 +248,11 @@ def register():
     # takes the key (an add-on keymap item whose poll fails passes the event on)
     for kw, props in (({'type': 'H', 'value': 'PRESS'}, {}),
                       ({'type': 'H', 'value': 'PRESS', 'shift': True}, {'unselected': True})):
-        kmi = km.keymap_items.new(AC9_OT_HidePieces.bl_idname, **kw)
+        kmi = km.keymap_items.new(ZHILAN_OT_HidePieces.bl_idname, **kw)
         for k, v in props.items():
             setattr(kmi.properties, k, v)
         _keymaps.append((km, kmi))
-    kmi = km.keymap_items.new(AC9_OT_ShowAllPieces.bl_idname, type='H', value='PRESS', alt=True)
+    kmi = km.keymap_items.new(ZHILAN_OT_ShowAllPieces.bl_idname, type='H', value='PRESS', alt=True)
     kmi.properties.blender_too = True
     _keymaps.append((km, kmi))
 

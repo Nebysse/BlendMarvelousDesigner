@@ -10,7 +10,7 @@ tapes, Place) showed nothing until that click; Tape Around already showed its ri
 - Tape Along / Straight on the body: the body point
 - Place: the guide under the cursor in yellow when pieces to place are picked; else a note to pick them
 
-Called from the tools' hover (toolbar.AC9_OT_SimToolHover) only, so a modal operator's own drawing takes over once
+Called from the tools' hover (toolbar.ZHILAN_OT_SimToolHover) only, so a modal operator's own drawing takes over once
 it runs. Drawn only while the tool that set it is the active one."""
 import bpy
 import gpu

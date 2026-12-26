@@ -188,7 +188,7 @@ class _Click:
         return {'PASS_THROUGH'}
 
 
-class AC9_OT_SimButtonAdd(_Click, bpy.types.Operator):
+class ZHILAN_OT_SimButtonAdd(_Click, bpy.types.Operator):
     """Click the dressed garment or a piece of the flat pattern: a button there, its hole on the piece it closes onto (the piece's Closes onto), fastened; without one, a button for show"""
     bl_idname = "zhilan.button_add"
     bl_label = "Add Buttons"
@@ -206,7 +206,7 @@ class AC9_OT_SimButtonAdd(_Click, bpy.types.Operator):
         return False
 
 
-class AC9_OT_SimButtonMove(_Click, bpy.types.Operator):
+class ZHILAN_OT_SimButtonMove(_Click, bpy.types.Operator):
     """Move the active button, or put its hole where you click (the garment or the pattern; another piece, or its own piece 20 mm or more away for a cuff). A hole set by hand stays when Closes onto changes"""
     bl_idname = "zhilan.button_move"
     bl_label = "Move Button"
@@ -244,7 +244,7 @@ class AC9_OT_SimButtonMove(_Click, bpy.types.Operator):
         return True
 
 
-class AC9_OT_SimButtonLineUp(bpy.types.Operator):
+class ZHILAN_OT_SimButtonLineUp(bpy.types.Operator):
     """Line up buttons on the active piece: along its closure line (where it is sewn to the piece it closes onto), else along an edge at an inset; each with its hole"""
     bl_idname = "zhilan.button_line_up"
     bl_label = "Line Up Buttons"
@@ -347,7 +347,7 @@ def _stitched(context, spec):
     return next((n for n in on if BT.stitched_partners(spec, n)), None)
 
 
-class AC9_OT_SimButtonFromStitches(bpy.types.Operator):
+class ZHILAN_OT_SimButtonFromStitches(bpy.types.Operator):
     """The buttons a BOM wrote as short seams (each button sewn to its hole, between internal lines of two pieces): a button and its hole at each, those seams turned off, the two pieces' Closes onto set to each other"""
     bl_idname = "zhilan.button_from_stitches"
     bl_label = "From BOM"
@@ -396,7 +396,7 @@ class AC9_OT_SimButtonFromStitches(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimButtonFasten(bpy.types.Operator):
+class ZHILAN_OT_SimButtonFasten(bpy.types.Operator):
     """Fasten or unfasten the button (or the picked ones): Simulate then closes or opens the garment there"""
     bl_idname = "zhilan.button_fasten"
     bl_label = "Fasten"
@@ -431,7 +431,7 @@ class AC9_OT_SimButtonFasten(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimButtonRemove(bpy.types.Operator):
+class ZHILAN_OT_SimButtonRemove(bpy.types.Operator):
     """Remove the button (and its hole), or the picked ones"""
     bl_idname = "zhilan.button_remove"
     bl_label = "Remove Button"
@@ -463,7 +463,7 @@ class AC9_OT_SimButtonRemove(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimButtonSelect(bpy.types.Operator):
+class ZHILAN_OT_SimButtonSelect(bpy.types.Operator):
     """Pick this button (or this closure's buttons): their settings in Properties > Tool (AC9 Button).
 Shift+click adds them to the picked ones or takes them out"""
     bl_idname = "zhilan.button_select"
@@ -496,7 +496,7 @@ Shift+click adds them to the picked ones or takes them out"""
         return {'FINISHED'}
 
 
-class AC9_OT_SimButtonNoHole(bpy.types.Operator):
+class ZHILAN_OT_SimButtonNoHole(bpy.types.Operator):
     """The active button without a hole: sewn on for show, holding nothing (it stays so when Closes onto changes)"""
     bl_idname = "zhilan.button_no_hole"
     bl_label = "No Hole"
@@ -526,7 +526,7 @@ class AC9_OT_SimButtonNoHole(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimButtonAutoHole(bpy.types.Operator):
+class ZHILAN_OT_SimButtonAutoHole(bpy.types.Operator):
     """The active button's hole from its piece's Closes onto again (a hole set by hand, or none, given back to it)"""
     bl_idname = "zhilan.button_auto_hole"
     bl_label = "Hole from Closes Onto"
@@ -555,7 +555,7 @@ def _piece_of(context, spec):
     return tool_tab._selected_piece(context, spec)
 
 
-class AC9_OT_SimClosesOntoPick(_Click, bpy.types.Operator):
+class ZHILAN_OT_SimClosesOntoPick(_Click, bpy.types.Operator):
     """Closes onto: click the piece the selected piece buttons onto (on the garment or the pattern). Its buttons get their holes there; two torso pieces are the front closure, closed last"""
     bl_idname = "zhilan.closes_onto_pick"
     bl_label = "Closes Onto"
@@ -583,7 +583,7 @@ class AC9_OT_SimClosesOntoPick(_Click, bpy.types.Operator):
         return True
 
 
-class AC9_OT_SimClosesOntoClear(bpy.types.Operator):
+class ZHILAN_OT_SimClosesOntoClear(bpy.types.Operator):
     """The selected piece closes onto nothing (its buttons' holes from Closes onto go; holes set by hand stay)"""
     bl_idname = "zhilan.closes_onto_clear"
     bl_label = "Clear Closes Onto"
@@ -603,7 +603,7 @@ class AC9_OT_SimClosesOntoClear(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimButtonSetStyle(bpy.types.Operator):
+class ZHILAN_OT_SimButtonSetStyle(bpy.types.Operator):
     """Give the current style (above) to the picked buttons"""
     bl_idname = "zhilan.button_set_style"
     bl_label = "Set Style"
@@ -635,7 +635,7 @@ class AC9_OT_SimButtonSetStyle(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimButtonStyleFromObject(bpy.types.Operator):
+class ZHILAN_OT_SimButtonStyleFromObject(bpy.types.Operator):
     """Your own button: the active mesh object becomes a style (drawn as it is: its origin at the middle of its back, +Z out of the cloth, in meters)"""
     bl_idname = "zhilan.button_style_from_object"
     bl_label = "Use Object as Style"
@@ -705,7 +705,7 @@ def draw_tools(layout, context, spec):
     # an object field with Blender's eyedropper: the mesh clicked becomes the style, whatever tool is on (the Work
     # Screen's 3D view has no select tool for other objects, user 2026-11-17); the operator stays for F3 and the AI
     col.label(text_ctxt=CTX, text="Your own button:")                  # "Use Object" as the field's text was cut off
-    col.prop(context.scene.ac9_cloth_sim, "button_style_pick", text="")
+    col.prop(context.scene.zhilan, "button_style_pick", text="")
     # no Fasten All / Remove All (user 2026-10-23): pick them in Lists > Fasteners (a closure's name picks its
     # buttons, Shift adds) and act on them in Properties > Tool
 
@@ -841,10 +841,10 @@ def draw_closes_onto(col, context, spec, name):
                   icon='BLANK1')
 
 
-CLASSES = (AC9_OT_SimButtonAdd, AC9_OT_SimButtonMove, AC9_OT_SimButtonLineUp, AC9_OT_SimButtonFromStitches,
-           AC9_OT_SimButtonFasten, AC9_OT_SimButtonRemove, AC9_OT_SimButtonSelect, AC9_OT_SimButtonSetStyle,
-           AC9_OT_SimButtonStyleFromObject, AC9_OT_SimButtonNoHole, AC9_OT_SimButtonAutoHole,
-           AC9_OT_SimClosesOntoPick, AC9_OT_SimClosesOntoClear)
+CLASSES = (ZHILAN_OT_SimButtonAdd, ZHILAN_OT_SimButtonMove, ZHILAN_OT_SimButtonLineUp, ZHILAN_OT_SimButtonFromStitches,
+           ZHILAN_OT_SimButtonFasten, ZHILAN_OT_SimButtonRemove, ZHILAN_OT_SimButtonSelect, ZHILAN_OT_SimButtonSetStyle,
+           ZHILAN_OT_SimButtonStyleFromObject, ZHILAN_OT_SimButtonNoHole, ZHILAN_OT_SimButtonAutoHole,
+           ZHILAN_OT_SimClosesOntoPick, ZHILAN_OT_SimClosesOntoClear)
 
 
 def register():

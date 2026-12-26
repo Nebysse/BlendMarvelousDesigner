@@ -11,7 +11,7 @@ import shutil
 import tempfile
 import time
 
-LEGACY_PARENT = os.path.join(tempfile.gettempdir(), 'ac9_cloth_sim_lifecycle')
+LEGACY_PARENT = os.path.join(tempfile.gettempdir(), 'zhilan_lifecycle')
 KEEP_DAYS = 7
 _folder = None                   # the recording session's lifecycle folder while on
 _stream = None

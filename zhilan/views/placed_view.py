@@ -30,9 +30,9 @@ import numpy as np
 from mathutils import Matrix, Vector
 from ..i18n import tx, rpt
 
-COLL_NAME = "AC9_ClothSim_Placed"
-CENTER_NAME = "AC9_ClothSim_Center"
-OLD_CENTER_NAME = "AC9_ClothSim_Centre"     # the name before 2026-10-21 (American spelling), in older files
+COLL_NAME = "Zhilan_Placed"
+CENTER_NAME = "Zhilan_Center"
+OLD_CENTER_NAME = "Zhilan_Centre"     # the name before 2026-10-21 (American spelling), in older files
 PREFIX = "AC9_Placed_"
 PROP = "ac9_placed"             # on an object: the piece it holds
 TWIN_PROP = "ac9_placed_twin"   # ... and the piece its Mirror modifier makes ('' if none)
@@ -40,7 +40,7 @@ LEAD_PROP = "ac9_placed_lead"   # ... a pair's side not mirror-meshed: the piece
 FOLLOWER_PROP = "ac9_placed_follower"   # ... on that leader: the piece following it
 GCENTER_PREFIX = "AC9 Center: "    # + the garment's name: its mirror center, an empty a person moves (user 2026-11-17)
 GCENTER_PROP = "ac9_center_of"     # on that empty: the garment it is the center of
-MIRROR_NAME = "AC9_ClothSim_Mirror"     # the empty mirroring a follower (its matrix: the x mirror at the center)
+MIRROR_NAME = "Zhilan_Mirror"     # the empty mirroring a follower (its matrix: the x mirror at the center)
 FLAT_ATTR = "ac9_flat"          # per vertex: the layout point (mm)
 GEN_ATTR = "ac9_gen"            # per vertex: the world position it was made at (m)
 HAND_PROP = "ac9_hand"          # on an object, in files before the computed-shape mark: read as SIM_PROP
@@ -1236,7 +1236,7 @@ def refresh_thickness(context, spec, obs=None):
     Writes only what differs (called by display_state.apply on each change of what is shown)."""
     if not spec:
         return
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     on = bool(getattr(props, 'show_thickness', False))
     offset = {'INSIDE': -1.0, 'CENTER': 0.0, 'OUTSIDE': 1.0}.get(getattr(props, 'thickness_side', 'INSIDE'), -1.0)
     obs = objects(spec) if obs is None else obs
@@ -1332,7 +1332,7 @@ def _stage_control_side(context, spec, name, *, preparation=None):
     # layout_key's rounding boundary even though the pattern has not changed.
     # Use the canonical twin layout only when its vertex correspondence matches.
     from .. import dress as D
-    prepared = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size,
+    prepared = D.prepare(context, context.scene.zhilan.mesh_size,
                          shapes_only=True, placed_only=True, preparation=preparation)
     names = [str(n) for n in prepared['pat']['names']]
     canonical = np.asarray(prepared['pat'][f"V{names.index(name)}"], float) if name in names else None
@@ -2546,7 +2546,7 @@ def _read(context, ob, dg):
 
 def reveal(context, spec, obs):
     """Show the objects obs: the user's own hiding (H, the Outliner's eye, the screen icon, the exclude box) undone --
-    hide_set alone left a hidden AC9_ClothSim_Placed hidden, and the seam lines stayed on the result (user 2026-10-14).
+    hide_set alone left a hidden Zhilan_Placed hidden, and the seam lines stayed on the result (user 2026-10-14).
     Whether each object is shown is then the display plan's (display_state.apply, the one writer): an Off piece's
     adjusted shape stays hidden under its dashed outline. Returns the collections made visible."""
     from .view_state import reveal_collection

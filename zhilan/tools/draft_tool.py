@@ -87,7 +87,7 @@ _companion_selection_scope = {}
 
 
 def _companion_scope(context, kind):
-    t = context.scene.ac9_cloth_sim.spec_text
+    t = context.scene.zhilan.spec_text
     _companion_selection_scope[kind] = (context.scene.as_pointer(), t.as_pointer() if t else None)
 
 
@@ -1620,7 +1620,7 @@ def commit(context, spec, names, old_spec=None, rigid=None, sources=None, owner=
             # Keep the edit pending and do not let an empty garment carry clear that mark.
             if old_spec is not None:
                 _defer(context, old_spec, names, rigid)
-            MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("Pattern edit: {0}", saved_note))
+            MSG.set_status(context.scene.zhilan, MSG.message("Pattern edit: {0}", saved_note))
             return saved_note
     overlay.invalidate()
     if old_spec is None:
@@ -1630,7 +1630,7 @@ def commit(context, spec, names, old_spec=None, rigid=None, sources=None, owner=
         DR.standby_wake(context)                    # optional preload, not part of the saved edit
     except Exception as exc:
         saved_note = MSG.join('; ', (x for x in (saved_note, MSG.message("Preload not started: {0}", exc)) if x))
-    if not context.scene.ac9_cloth_sim.follow_edits:      # 3D Follows Edits off: the 3D waits (sync_3d)
+    if not context.scene.zhilan.follow_edits:      # 3D Follows Edits off: the 3D waits (sync_3d)
         _defer(context, old_spec, names, rigid)
         if now:                                     # ... except a cut or an extension: Update 3D, with all that waits
             return MSG.join("; ", (x for x in (sync_3d(context), saved_note) if x))
@@ -1646,24 +1646,24 @@ def commit(context, spec, names, old_spec=None, rigid=None, sources=None, owner=
         if sources:
             _defer(context, old_spec, names, rigid)
         try:
-            if context.scene.ac9_cloth_sim.sync_pending:   # edits deferred before: every adjusted shape (sync_3d)
+            if context.scene.zhilan.sync_pending:   # edits deferred before: every adjusted shape (sync_3d)
                 from ..views import placed_view as PLV
                 names = list(PLV.objects(sp))
             note = refresh_placed(context, sp, names)
         except Exception as exc:
             note = MSG.message("adjusted shape not updated: {0}", exc)
             _defer(context, old_spec, names, rigid)
-            MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("Pattern edit: {0}", note))
+            MSG.set_status(context.scene.zhilan, MSG.message("Pattern edit: {0}", note))
             return MSG.join("; ", (x for x in (note, saved_note) if x))
     try:
         msg = carry_to_3d(context, old_spec, sp, rigid, sources)
-        if context.scene.ac9_cloth_sim.sync_pending:   # the edits deferred before went with this carry
+        if context.scene.zhilan.sync_pending:   # the edits deferred before went with this carry
             drop_pending(context)
     except Exception as exc:                        # noqa: BLE001 -- not only a refusal: a result folder missing a file
         msg = MSG.message("3D not updated: {0}", DR.refusal(exc))
     msg = MSG.join("; ", (x for x in (msg, note, saved_note) if x))
     if msg:                                         # kept where it is seen after the report line is gone (Fable a-1)
-        MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("Pattern edit: {0}", msg))
+        MSG.set_status(context.scene.zhilan, MSG.message("Pattern edit: {0}", msg))
     return msg
 
 
@@ -1700,7 +1700,7 @@ def _then(first, second):
 
 def _defer(context, old_spec, names, rigid):
     """Note an edit the 3D did not take (3D Follows Edits off)."""
-    context.scene.ac9_cloth_sim.sync_pending = True
+    context.scene.zhilan.sync_pending = True
     P = _PENDING
     text = store.text(context)
     scope = (context.scene.as_pointer(), text.session_uid if text else None)
@@ -1741,7 +1741,7 @@ def _prewarm_tick():
         spec = store.get(bpy.context)[0]
         if spec is None:
             return None
-        if not DR.prewarm_build(spec, bpy.context.scene.ac9_cloth_sim.mesh_size):
+        if not DR.prewarm_build(spec, bpy.context.scene.zhilan.mesh_size):
             if time.monotonic() - _PREWARM_TIMER['due'] > 5.0:
                 DR.prewarm_give_up()                # an older thread that does not stop: the press builds it
                 return None
@@ -1788,7 +1788,7 @@ def drop_pending(context=None, flag=True):
     """Forget the deferred edits' hints (and, flag, the 3D Not Updated mark)."""
     _PENDING.update(key=None, rigid={}, touched=set(), scope=None)
     if flag and context is not None:
-        context.scene.ac9_cloth_sim.sync_pending = False
+        context.scene.zhilan.sync_pending = False
 
 
 @bpy.app.handlers.persistent
@@ -1807,7 +1807,7 @@ def sync_3d(context):
     from .. import dress as DR
     from ..views import placed_view as PLV
     from ..garment import shape_sync
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     spec = store.get(context)[0]
     if spec is None or not props.sync_pending:return ''
     notes = []
@@ -1911,7 +1911,7 @@ def carry_to_3d(context, old_spec, new_spec, rigid=None, sources=None):
     if last is None:
         return ''
     old_pat, old_idx, X_old, _ = last
-    h = context.scene.ac9_cloth_sim.mesh_size
+    h = context.scene.zhilan.mesh_size
     # the pattern the garment was dressed with: written next to a carried result; for a Dress result the spec before
     # this edit, checked against the result's mesh by its shape (core/transfer.shape_changed: the outline and the
     # internal lines, not the mesh remade, as _carry_pending does), so a garment dressed with an older mesher or
@@ -2132,7 +2132,7 @@ def parameter_header(context, layout):
     return False
 
 
-class AC9_PT_EditParameters(bpy.types.Panel):
+class ZHILAN_PT_EditParameters(bpy.types.Panel):
     bl_label='Options'
     bl_space_type='VIEW_3D'
     bl_region_type='HEADER'
@@ -2148,7 +2148,7 @@ class AC9_PT_EditParameters(bpy.types.Panel):
         if self.poll(context):op.draw_fields(context,self.layout)
 
 
-class AC9_OT_EditParameterAction(bpy.types.Operator):
+class ZHILAN_OT_EditParameterAction(bpy.types.Operator):
     bl_idname='zhilan.edit_parameter_action'
     bl_label='Apply / Cancel'
     bl_options={'INTERNAL'}
@@ -2173,10 +2173,10 @@ def _parameter_refresh(op,context):
     preview=getattr(op,'parameter_preview',None)
     if preview is not None:
         preview(context);return
-    if isinstance(op,AC9_OT_SimExtendOutline):
+    if isinstance(op,ZHILAN_OT_SimExtendOutline):
         ghost(op,('extension',op.items,op.method,op.axis,op.distance,op.move_x,op.move_y,op.move_seams,op.join),
               lambda:op._result(context))
-    elif isinstance(op,AC9_OT_SimSetGap):
+    elif isinstance(op,ZHILAN_OT_SimSetGap):
         spec=store.get(context)[0]
         ghost(op,('set_gap',op.kind,op.piece,op.thing,op.items,op.move_x,op.move_y,tuple(op.gaps),op.width,op.height),
               lambda:op._ghost(spec))
@@ -3003,7 +3003,7 @@ def _draw_px():
 
 # ---------------------------------------------------------------- the tool's operators
 
-class AC9_OT_SimPatternHover(bpy.types.Operator):
+class ZHILAN_OT_SimPatternHover(bpy.types.Operator):
     """(internal) Edit Pieces: what is under the cursor"""
     bl_idname = "zhilan.pattern_hover"
     bl_label = "Pattern Hover"
@@ -3063,7 +3063,7 @@ def box_select(context, rect, mode='SET'):
     return hit
 
 
-class AC9_OT_SimPatternDrag(bpy.types.Operator):
+class ZHILAN_OT_SimPatternDrag(bpy.types.Operator):
     """Drag a corner, an edge or a curve handle of a flat pattern piece (X / Y: axis, Shift: 0/45/90 deg, type a length, Ctrl: no snap)"""
     bl_idname = "zhilan.pattern_drag"
     bl_label = "Move Pattern"
@@ -3654,13 +3654,13 @@ class AC9_OT_SimPatternDrag(bpy.types.Operator):
 
 def panel_poll(context):
     """A pattern edit from the 3D view (the cursor's) or from the Tool tab (it names its target)."""
-    if AC9_OT_SimPatternDrag.poll(context):
+    if ZHILAN_OT_SimPatternDrag.poll(context):
         return True
     return (context.area is not None and context.area.type == 'PROPERTIES'
             and store.get(context)[0] is not None and PV.layout_empty(context) is not None)
 
 
-class AC9_OT_SimPatternEdit(bpy.types.Operator):
+class ZHILAN_OT_SimPatternEdit(bpy.types.Operator):
     """Edit the pattern under the cursor"""
     bl_idname = "zhilan.pattern_edit"
     bl_label = "Edit Pieces"
@@ -3802,7 +3802,7 @@ class AC9_OT_SimPatternEdit(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimCornerSmooth(bpy.types.Operator):
+class ZHILAN_OT_SimCornerSmooth(bpy.types.Operator):
     """Make the corner smooth (the curve handles either side of it stay on one line, so the outline does not kink there) or sharp again"""
     bl_idname = "zhilan.corner_smooth"
     bl_label = "Smooth Corner"
@@ -3870,7 +3870,7 @@ def _ipoint_smooth_rows(spec, hit):
              {'piece': hit[1], 'line': hit[2], 'vertex': k, 'smooth': not on})]
 
 
-class AC9_OT_SimIPointSmooth(bpy.types.Operator):
+class ZHILAN_OT_SimIPointSmooth(bpy.types.Operator):
     """Make the point of the internal line smooth (the curve handles either side of it stay on one line, so the line does not kink there) or sharp again"""
     bl_idname = "zhilan.ipoint_smooth"
     bl_label = "Smooth Corner"
@@ -3888,7 +3888,7 @@ class AC9_OT_SimIPointSmooth(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return AC9_OT_SimPatternDrag.poll(context)
+        return ZHILAN_OT_SimPatternDrag.poll(context)
 
     def execute(self, context):
         spec, _ = store.get(context)
@@ -3910,7 +3910,7 @@ class AC9_OT_SimIPointSmooth(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimPatternRotate(bpy.types.Operator):
+class ZHILAN_OT_SimPatternRotate(bpy.types.Operator):
     """Rotate the whole pattern piece about its center (type degrees, Shift: 15 degree steps); its direction follows in 3D"""
     bl_idname = "zhilan.pattern_rotate"
     bl_label = "Rotate Piece"
@@ -3918,7 +3918,7 @@ class AC9_OT_SimPatternRotate(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return AC9_OT_SimPatternDrag.poll(context)
+        return ZHILAN_OT_SimPatternDrag.poll(context)
 
     def _angle(self, context, event):
         q = mouse_mm(context, self.M, event.mouse_region_x, event.mouse_region_y)
@@ -4002,7 +4002,7 @@ class AC9_OT_SimPatternRotate(bpy.types.Operator):
         return {'RUNNING_MODAL'}
 
 
-class AC9_OT_SimPatternScale(bpy.types.Operator):
+class ZHILAN_OT_SimPatternScale(bpy.types.Operator):
     """Scale the pattern piece under the cursor about its center (move the mouse, or type a factor; X / Y: one direction); its seams stay on its edges, a dressed garment takes the new shape"""
     bl_idname = "zhilan.pattern_scale"
     bl_label = "Scale Piece"
@@ -4051,7 +4051,7 @@ class AC9_OT_SimPatternScale(bpy.types.Operator):
                                      + tx("   type a factor   X / Y: one direction   click / Enter: done   Esc / right click: cancel"))
 
     def invoke(self, context, event):
-        if not AC9_OT_SimPatternDrag.poll(context):
+        if not ZHILAN_OT_SimPatternDrag.poll(context):
             return {'PASS_THROUGH'}
         spec, outlines, self._owner = store.begin_edit(context)
         self.M = PV.layout_matrix(context)
@@ -4144,7 +4144,7 @@ class AC9_OT_SimPatternScale(bpy.types.Operator):
         return {'RUNNING_MODAL'}
 
 
-class AC9_OT_SimPatternTransform(bpy.types.Operator):
+class ZHILAN_OT_SimPatternTransform(bpy.types.Operator):
     """Move (G), rotate (R) or scale (S) what is picked about its middle: in Whole Pieces whole pieces and internal lines, in Edit Pieces corners, edges and internal lines (type a number, X / Y: one direction, Shift: angle, Ctrl: no snap)"""
     bl_idname = "zhilan.pattern_transform"
     bl_label = "Transform Picked"
@@ -4156,7 +4156,7 @@ class AC9_OT_SimPatternTransform(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return AC9_OT_SimPatternDrag.poll(context)
+        return ZHILAN_OT_SimPatternDrag.poll(context)
 
     def invoke(self, context, event):
         if not VV.allows_pattern(context):
@@ -4377,7 +4377,7 @@ class AC9_OT_SimPatternTransform(bpy.types.Operator):
         return {'RUNNING_MODAL'}
 
 
-class AC9_WT_TransformPattern(bpy.types.WorkSpaceTool):
+class ZHILAN_WT_TransformPattern(bpy.types.WorkSpaceTool):
     bl_space_type = 'VIEW_3D'
     bl_context_mode = 'OBJECT'
     bl_idname = TRANSFORM_ID
@@ -4406,7 +4406,7 @@ class AC9_WT_TransformPattern(bpy.types.WorkSpaceTool):
          {}),
         ("zhilan.piece_label", {"type": 'F2', "value": 'PRESS'}, None),
         ("wm.context_toggle_enum", {"type": 'W', "value": 'PRESS'},
-         {"properties": [("data_path", 'scene.ac9_cloth_sim.whole_gizmo'), ("value_1", 'MOVE'),
+         {"properties": [("data_path", 'scene.zhilan.whole_gizmo'), ("value_1", 'MOVE'),
                          ("value_2", 'ROTATE')]}),
         ("zhilan.context_menu", {"type": 'RIGHTMOUSE', "value": 'PRESS'},
          {"properties": [("tool", 'TRANSFORM_PATTERN')]}),
@@ -4414,7 +4414,7 @@ class AC9_WT_TransformPattern(bpy.types.WorkSpaceTool):
 
     def draw_settings(context, layout, tool):
         if parameter_header(context,layout):return
-        if context.scene.ac9_cloth_sim.sync_pending:    # 3D Follows Edits off and edits waiting (Zhilan)
+        if context.scene.zhilan.sync_pending:    # 3D Follows Edits off and edits waiting (Zhilan)
             layout.label(text=tx("3D not updated"), icon='ERROR')
         # the gizmo is the 3D view's: in the Work Screen its switch is in the 3D header (ui._header_tool_settings)
         if TB._work_view(context) != 'PATTERN':
@@ -4425,7 +4425,7 @@ class AC9_WT_TransformPattern(bpy.types.WorkSpaceTool):
 def draw_gizmo_switch(layout, context):
     """Whole Pieces' Gizmo (W): move or rotate, two icons (the 3D header is narrow)."""
     row = layout.row(align=True)
-    row.prop(context.scene.ac9_cloth_sim, "whole_gizmo", expand=True, icon_only=True, text_ctxt=CTX)
+    row.prop(context.scene.zhilan, "whole_gizmo", expand=True, icon_only=True, text_ctxt=CTX)
 
 
 # Whole Pieces' keys, for the Pattern panel's Keys (ui.draw_keys); the keys every tool shares: core/tool_policy.COMMON_KEYS
@@ -4440,7 +4440,7 @@ TRANSFORM_KEYS = (
 )
 
 
-class AC9_WT_EditPattern(bpy.types.WorkSpaceTool):
+class ZHILAN_WT_EditPattern(bpy.types.WorkSpaceTool):
     bl_space_type = 'VIEW_3D'
     bl_context_mode = 'OBJECT'
     bl_idname = TOOL_ID
@@ -4484,7 +4484,7 @@ class AC9_WT_EditPattern(bpy.types.WorkSpaceTool):
         if parameter_header(context,layout):return
         # only the keys for what is under the cursor; all of them in the Pattern panel's Keys (user 2026-10-23, Fable
         # review REVIEW_fable_tool_hints_2026-10-23: the 14 items ran past the header's one row)
-        if context.scene.ac9_cloth_sim.sync_pending:    # 3D Follows Edits off and edits waiting (Zhilan)
+        if context.scene.zhilan.sync_pending:    # 3D Follows Edits off and edits waiting (Zhilan)
             layout.label(text=tx("3D not updated"), icon='ERROR')
         h = _state.get('hover')
         layout.label(text=tx(HOVER_KEYS.get(h[0] if h else None, "")))
@@ -4509,7 +4509,7 @@ ALL_KEYS = (
 )
 
 
-class AC9_OT_SimEditPatternTool(bpy.types.Operator):
+class ZHILAN_OT_SimEditPatternTool(bpy.types.Operator):
     """Make Edit Pieces the active tool: drag corners, edges and curve handles of the flat pattern"""
     bl_idname = "zhilan.edit_pattern"
     bl_label = "Edit Pieces"
@@ -4670,14 +4670,14 @@ class _DrawPoints:
         return {'RUNNING_MODAL'}
 
 
-class AC9_OT_SimDrawPiece(_DrawPoints, bpy.types.Operator):
+class ZHILAN_OT_SimDrawPiece(_DrawPoints, bpy.types.Operator):
     """Draw a new pattern piece: click its corners, then click the first corner (or Enter) to close it"""
     bl_idname = "zhilan.draw_piece"
     bl_label = "Draw Piece"
     bl_options = {'REGISTER', 'UNDO', 'BLOCKING'}
 
 
-class AC9_OT_SimDrawLine(_DrawPoints, bpy.types.Operator):
+class ZHILAN_OT_SimDrawLine(_DrawPoints, bpy.types.Operator):
     """Draw an internal line on a pattern piece (a dart leg, a pocket mark, a fold line): click its points on the piece, Enter to finish"""
     bl_idname = "zhilan.draw_line"
     bl_label = "Internal Line"
@@ -4733,7 +4733,7 @@ class AC9_OT_SimDrawLine(_DrawPoints, bpy.types.Operator):
             self.report({'WARNING'}, bad[0])
             return {'CANCELLED'}
         msg = commit(context, spec, [self.on], old_spec=old)
-        notes = D.internal_mesh_notes(spec, self.on, context.scene.ac9_cloth_sim.mesh_size, [lid])
+        notes = D.internal_mesh_notes(spec, self.on, context.scene.zhilan.mesh_size, [lid])
         self.report({'WARNING'} if notes else {'INFO'}, MSG.message("Added line {0} on {1}", lid, self.on)
                     + (MSG.message("; {0}", notes[0]) if notes else "") + (MSG.message("; {0}", msg) if msg else ""))
         return {'FINISHED'}
@@ -4775,7 +4775,7 @@ class AC9_OT_SimDrawLine(_DrawPoints, bpy.types.Operator):
         return r
 
 
-class AC9_OT_SimMatchLength(bpy.types.Operator):
+class ZHILAN_OT_SimMatchLength(bpy.types.Operator):
     """Make one side of the active seam as long as the other plus the ease: a corner at its end moves along the side, an end mid-edge slides (twins follow)"""
     bl_idname = "zhilan.match_length"
     bl_label = "Match Length"
@@ -4852,7 +4852,7 @@ class AC9_OT_SimMatchLength(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimExportDXF(bpy.types.Operator):
+class ZHILAN_OT_SimExportDXF(bpy.types.Operator):
     """Write the pattern as DXF-AAMA for a 2D pattern CAD (outline, corners, internal lines, piece names; each piece and corner carries its AC9 id so a piece that comes back can be matched again). Seams are not in DXF: they stay in AC9"""
     bl_idname = "zhilan.export_dxf"
     bl_label = "Export DXF"
@@ -4888,7 +4888,7 @@ class AC9_OT_SimExportDXF(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimImportDXF(bpy.types.Operator):
+class ZHILAN_OT_SimImportDXF(bpy.types.Operator):
     """Read a DXF-AAMA pattern from a 2D pattern CAD as a new garment (outlines, corners, internal lines, notches, piece names). DXF has no seams: sew the pieces with Edit Seams"""
     bl_idname = "zhilan.import_dxf"
     bl_label = "Import DXF"
@@ -4927,7 +4927,7 @@ class AC9_OT_SimImportDXF(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimImportSVG(bpy.types.Operator):
+class ZHILAN_OT_SimImportSVG(bpy.types.Operator):
     """Read an SVG pattern from a drawing app or a pattern generator as a new garment (outlines, corners, internal lines, notches, piece names). Every closed line not inside another is a piece; a cut line round a sewing line is left out. SVG has no seams: sew the pieces with Edit Seams"""
     bl_idname = "zhilan.import_svg"
     bl_label = "Import SVG"
@@ -4978,7 +4978,7 @@ class AC9_OT_SimImportSVG(bpy.types.Operator):
 
 # ---------------------------------------------------------------- pieces and garments
 
-class AC9_OT_SimNewPattern(bpy.types.Operator):
+class ZHILAN_OT_SimNewPattern(bpy.types.Operator):
     """Start a new garment with no pieces (draw them with Draw Piece)"""
     bl_idname = "zhilan.new_pattern"
     bl_label = "New Garment"
@@ -5031,7 +5031,7 @@ def _drop_placed(spec, names):
         PLV.remove(own, spec)
 
 
-class AC9_OT_SimDeletePiece(bpy.types.Operator):
+class ZHILAN_OT_SimDeletePiece(bpy.types.Operator):
     """Delete the selected pattern pieces, with their seams, placement and fold lines"""
     bl_idname = "zhilan.delete_piece"
     bl_label = "Delete Piece"
@@ -5089,13 +5089,13 @@ class AC9_OT_SimDeletePiece(bpy.types.Operator):
                 note = MSG.join('; ', (x for x in (note, MSG.message("Pattern saved; {0} not updated: {1}", label, exc)) if x))
         message = MSG.message("Deleted {0} piece(s) and {1} seam(s)", len(names), len(gone))
         if note:
-            MSG.set_status(context.scene.ac9_cloth_sim, note)
+            MSG.set_status(context.scene.zhilan, note)
             message += MSG.message("; {0}", note)
         self.report({'WARNING'} if note else {'INFO'}, message)
         return {'FINISHED'}
 
 
-class AC9_OT_SimDeleteInternal(bpy.types.Operator):
+class ZHILAN_OT_SimDeleteInternal(bpy.types.Operator):
     """Delete the picked internal lines, with the seams sewn along them and their folds"""
     bl_idname = "zhilan.delete_internal"
     bl_label = "Delete Internal Line"
@@ -5157,7 +5157,7 @@ def join_targets(context, spec):
     return name, lid, [l for n, l in picked if l != lid]
 
 
-class AC9_OT_SimJoinInternal(bpy.types.Operator):
+class ZHILAN_OT_SimJoinInternal(bpy.types.Operator):
     """Join the picked internal lines of one piece that meet end to end into one line; the active line (the last one picked) keeps its name, direction and settings"""
     bl_idname = "zhilan.join_internal_lines"
     bl_label = "Join Lines"
@@ -5195,7 +5195,7 @@ class AC9_OT_SimJoinInternal(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimDeleteInternalLine(bpy.types.Operator):
+class ZHILAN_OT_SimDeleteInternalLine(bpy.types.Operator):
     """Delete this internal line whole, with the seams sewn along it and its folds"""
     bl_idname = "zhilan.delete_internal_line"
     bl_label = S.WHOLE_LINE_NAME
@@ -5231,7 +5231,7 @@ class AC9_OT_SimDeleteInternalLine(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimCutOut(bpy.types.Operator):
+class ZHILAN_OT_SimCutOut(bpy.types.Operator):
     """Cut the closed internal shape out of the piece as a hole (no cloth inside it), or fill the hole again. Its mirror on the twin and across the center line follow"""
     bl_idname = "zhilan.cut_out"
     bl_label = "Convert to Hole"
@@ -5274,7 +5274,7 @@ class AC9_OT_SimCutOut(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimCloneShape(CopyPlacement, bpy.types.Operator):
+class ZHILAN_OT_SimCloneShape(CopyPlacement, bpy.types.Operator):
     """Copy the closed internal shape as a pattern piece; move the pointer into the pattern view and click to place. Esc or right click cancels the copy. The source shape stays"""
     bl_idname = "zhilan.clone_shape"
     bl_label = "Clone as Pattern"
@@ -5285,7 +5285,7 @@ class AC9_OT_SimCloneShape(CopyPlacement, bpy.types.Operator):
     sew: bpy.props.BoolProperty(name="Sew", options={'SKIP_SAVE'},
                                 description="Sew the new piece's edges to the shape (a pocket sewn on where it was drawn)")
 
-    _target = AC9_OT_SimCutOut._target
+    _target = ZHILAN_OT_SimCutOut._target
 
     @classmethod
     def description(cls, context, props):
@@ -5366,7 +5366,7 @@ def frame_pieces(context, names):
         pass
 
 
-class AC9_OT_SimPickSeam(bpy.types.Operator):
+class ZHILAN_OT_SimPickSeam(bpy.types.Operator):
     """Pick this seam (the Tool tab shows it)"""
     bl_idname = "zhilan.pick_seam"
     bl_label = "Pick Seam"
@@ -5388,7 +5388,7 @@ def piece_under(spec, outlines, q):
     return None
 
 
-class AC9_OT_SimPickPieceUnder(bpy.types.Operator):
+class ZHILAN_OT_SimPickPieceUnder(bpy.types.Operator):
     """Double-click: select the whole piece under the cursor, whatever lies on it (internal lines, notches, seams).
     Shift: add it or take it out"""
     bl_idname = "zhilan.pick_piece_under"
@@ -5507,7 +5507,7 @@ def _delete_keys_poll(context):
     return context.area is not None and context.area.type == 'VIEW_3D'
 
 
-class AC9_OT_SimDeleteSelected(bpy.types.Operator):
+class ZHILAN_OT_SimDeleteSelected(bpy.types.Operator):
     """Delete what is under the cursor (a corner, a notch, an internal line's end), else what is picked: an internal line, a seam, a measurement, or the selected pieces (asks first)"""
     bl_idname = "zhilan.delete_selected"
     bl_label = "Delete"
@@ -5536,7 +5536,7 @@ class AC9_OT_SimDeleteSelected(bpy.types.Operator):
             if P and not L:
                 return bpy.ops.zhilan.delete_piece('INVOKE_DEFAULT',names=json.dumps(P))
             return {'CANCELLED'}
-        if spec is not None and AC9_OT_SimPatternDrag.poll(context):
+        if spec is not None and ZHILAN_OT_SimPatternDrag.poll(context):
             h = pick(context, spec, outlines, PV.layout_matrix(context), event.mouse_region_x, event.mouse_region_y)
             if domain == 'element' and h and h[0] in ('corner', 'notch', 'iend','inode'):
                 return bpy.ops.zhilan.pattern_edit('INVOKE_DEFAULT', action='REMOVE')
@@ -5601,7 +5601,7 @@ def _refold_entered(context, piece, line, value):
         # The angle is accepted even when the placed preview refuses it. Keep that mismatch visible.
         from ..garment import shape_sync
         if shape_sync.line_can_turn(context, store.get(context)[0], piece, line):
-            context.scene.ac9_cloth_sim.sync_pending = True
+            context.scene.zhilan.sync_pending = True
     return answer
 
 
@@ -5886,7 +5886,7 @@ def extension_row(spec, hit, tool):
             {'items': json.dumps(edges), 'ignored': len(selected)-len(edges), '_invoke': True})
 
 
-class AC9_OT_SimExtendOutline(bpy.types.Operator):
+class ZHILAN_OT_SimExtendOutline(bpy.types.Operator):
     """Add fabric along selected outline edges and retain their original paths as internal lines"""
     bl_idname = 'zhilan.extend_outline'
     bl_label = 'Extend Outline'
@@ -6027,7 +6027,7 @@ def _touched(spec, items):
 GAP_MAX = 8          # the gaps the dialog lists (one each way of the probe)
 
 
-class AC9_OT_SimSetGap(bpy.types.Operator):
+class ZHILAN_OT_SimSetGap(bpy.types.Operator):
     """Move the picked edges, corners and internal lines by a number: how far along X and Y from where they are, or
     for one of them, the distance a gap should be (along that gap's arrow). A whole piece or a closed internal shape:
     its width and height too"""
@@ -6367,7 +6367,7 @@ def draw_internal_tab(layout, context):
     ang = context.scene.ac9_iline_fold
     summary = (tx("A hole") if hole else
                (f"{abs(ang):.0f}°" if abs(ang) > 1e-6 else tx("Flat")))
-    body = TT_.fold(col, "ac9_cloth_sim_iline_sim", "Simulation", summary, default_closed=False)
+    body = TT_.fold(col, "zhilan_iline_sim", "Simulation", summary, default_closed=False)
     if body is None:
         return
     f = body.column()
@@ -6378,7 +6378,7 @@ def draw_internal_tab(layout, context):
     # run, grayed as a seam's are (user 2026-11-25; set a small angle before starting to change it while running)
     from .. import dress as _D
     from ..core import fold_effect as FE         # when each fold field takes effect: one table
-    folded = L and f"{name}|{lid}" in _D.AC9_OT_SimDress.live_line_folds()
+    folded = L and f"{name}|{lid}" in _D.ZHILAN_OT_SimDress.live_line_folds()
     waits = L and not folded
     fa = f.column()
     fa.enabled = FE.enabled("ac9_iline_fold_angle", L, folded)
@@ -6454,7 +6454,7 @@ def _draw_side_choices(layout, scene, prop, label, neutral, enabled):
     row.prop_enum(scene, prop, 'B')
 
 
-class AC9_OT_SimRestorePieces(bpy.types.Operator):
+class ZHILAN_OT_SimRestorePieces(bpy.types.Operator):
     """Restore the flat display from the pattern data. Keep duplicate objects in a hidden recovery collection. Undo returns to the previous display"""
     bl_idname = "zhilan.restore_pieces"
     bl_label = "Restore Pieces"
@@ -6487,7 +6487,7 @@ def missing_pieces(context, spec):
     return list(PV.integrity(context, spec)['missing'])
 
 
-class AC9_OT_SimMirrorCopy(CopyPlacement, bpy.types.Operator):
+class ZHILAN_OT_SimMirrorCopy(CopyPlacement, bpy.types.Operator):
     """Make linked mirrored copies with their seams; click in the pattern view to place. Esc or right click cancels the copy. Placed originals also get mirrored 3D copies"""
     bl_idname = "zhilan.mirror_copy"
     bl_label = "Mirror Copy"
@@ -6565,7 +6565,7 @@ class AC9_OT_SimMirrorCopy(CopyPlacement, bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimParallelLine(bpy.types.Operator):
+class ZHILAN_OT_SimParallelLine(bpy.types.Operator):
     """Add internal lines parallel to the outline edge or the internal line under the cursor (or the picked edges:
     edges next to each other give one line). The dialog asks how far and how many first"""
     bl_idname = "zhilan.parallel_line"
@@ -6614,7 +6614,7 @@ class AC9_OT_SimParallelLine(bpy.types.Operator):
                 return {'CANCELLED'}
             return parameter_open(self, context)
         h = None
-        if AC9_OT_SimPatternDrag.poll(context):
+        if ZHILAN_OT_SimPatternDrag.poll(context):
             h = pick(context, spec, outlines, PV.layout_matrix(context), event.mouse_region_x, event.mouse_region_y)
         sel = [(nm, eid) for nm, eid, _ in selected_edges(spec)]
         isel = selected_internal(context, spec)
@@ -6713,7 +6713,7 @@ class AC9_OT_SimParallelLine(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimDuplicatePieces(CopyPlacement, bpy.types.Operator):
+class ZHILAN_OT_SimDuplicatePieces(CopyPlacement, bpy.types.Operator):
     """Copy selected pieces and their shared seams; click in the pattern view to place. Esc or right click cancels the copy. Copies are independent; a copy of a placed piece shows over it in 3D, moved outside it as Move Outside does"""
     bl_idname = "zhilan.duplicate_pieces"
     bl_label = "Duplicate"
@@ -6730,7 +6730,7 @@ class AC9_OT_SimDuplicatePieces(CopyPlacement, bpy.types.Operator):
     def _copy_build(self, context, spec):
         names = SEL.pattern_pieces(context)
         event = self._copy_event
-        if not names and event is not None and AC9_OT_SimPatternDrag.poll(context):
+        if not names and event is not None and ZHILAN_OT_SimPatternDrag.poll(context):
             spec, outlines = store.get(context)
             h = pick(context, spec, outlines, PV.layout_matrix(context), event.mouse_region_x, event.mouse_region_y,
                      mode=None)
@@ -6780,7 +6780,7 @@ def _pair_operands(context, source='', other=''):
     return (source, mate) if not other or other == mate else None
 
 
-class AC9_OT_SimPatternPairLink(bpy.types.Operator):
+class ZHILAN_OT_SimPatternPairLink(bpy.types.Operator):
     """Toggle pattern editing together; relinking keeps the selected pattern and replaces its partner's outline"""
     bl_idname = 'zhilan.pattern_pair_link'
     bl_label = 'Pattern Shape'
@@ -6841,7 +6841,7 @@ class AC9_OT_SimPatternPairLink(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimRestorePair(bpy.types.Operator):
+class ZHILAN_OT_SimRestorePair(bpy.types.Operator):
     """Keep the chosen pattern and restore its pair as a mirror image, keeping the other piece's identity, internal lines and settings"""
     bl_idname = 'zhilan.restore_pair'
     bl_label = 'Symmetrize Pair'
@@ -6856,7 +6856,7 @@ class AC9_OT_SimRestorePair(bpy.types.Operator):
         self.source, self.other = operands
         return context.window_manager.invoke_props_dialog(self)
 
-    draw = AC9_OT_SimPatternPairLink.draw
+    draw = ZHILAN_OT_SimPatternPairLink.draw
 
     @classmethod
     def poll(cls, context):
@@ -6879,7 +6879,7 @@ class AC9_OT_SimRestorePair(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimSymmetrize(bpy.types.Operator):
+class ZHILAN_OT_SimSymmetrize(bpy.types.Operator):
     """Make the selected piece symmetric about its center line: the half you choose stays and the other is made again as its mirror image. Symmetric Edit is switched on"""
     bl_idname = "zhilan.symmetrize"
     bl_label = "Symmetrize"
@@ -6932,7 +6932,7 @@ def _show_placed(context, spec, made, placed, *, preparation=None):
         return []
     PLV.leave_edit(context)
     try:
-        res = DR.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+        res = DR.prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
         PLV.build(context, sp, res['pat'], res['tris'], res['X'], res['pairs'], only={made[n] for n in placed})
     except ValueError as exc:
         PB.cancel(preparation)
@@ -6940,7 +6940,7 @@ def _show_placed(context, spec, made, placed, *, preparation=None):
     return []
 
 
-class AC9_OT_SimSymmetricEdit(bpy.types.Operator):
+class ZHILAN_OT_SimSymmetricEdit(bpy.types.Operator):
     """Edit the selected piece symmetrically about its center line: a corner, edge or curve handle moved on one side moves on the other side as its mirror image (for a piece cut as one, symmetric left and right)"""
     bl_idname = "zhilan.symmetric_edit"
     bl_label = "Symmetric Edit"
@@ -6983,7 +6983,7 @@ class AC9_OT_SimSymmetricEdit(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimUpdate3D(bpy.types.Operator):
+class ZHILAN_OT_SimUpdate3D(bpy.types.Operator):
     """Simulate in phases from the garment as it hangs now (pattern edits are carried onto it as you make them): the whole garment settles to the edited pattern, frozen pieces stay, new pieces are placed and sewn on. Dresses the first time"""
     bl_idname = "zhilan.update_3d"
     bl_label = "Phase Sim"
@@ -6995,8 +6995,8 @@ class AC9_OT_SimUpdate3D(bpy.types.Operator):
 
     def execute(self, context):
         from .. import dress as DR
-        if DR.AC9_OT_SimDress.running():               # pressed again while it runs: stop, as the Dress panel's buttons
-            DR.AC9_OT_SimDress.request_stop(context)
+        if DR.ZHILAN_OT_SimDress.running():               # pressed again while it runs: stop, as the Dress panel's buttons
+            DR.ZHILAN_OT_SimDress.request_stop(context)
             return {'CANCELLED'}
         spec = store.get(context)[0]
         g = DR.garment(spec)
@@ -7159,7 +7159,7 @@ def pending_refused(exc):
 
 _handles = []
 
-class AC9_OT_SimSync3D(bpy.types.Operator):
+class ZHILAN_OT_SimSync3D(bpy.types.Operator):
     """Give the dressed garment and the adjusted shapes the pattern edits made with 3D Follows Edits off (no simulation)"""
     bl_idname = "zhilan.sync_3d"
     bl_label = "Update 3D"
@@ -7168,10 +7168,10 @@ class AC9_OT_SimSync3D(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         from .. import dress as DR
-        if DR.AC9_OT_SimDress.running() is not None:
+        if DR.ZHILAN_OT_SimDress.running() is not None:
             cls.poll_message_set(tx("Not while a simulation runs"))
             return False
-        if not context.scene.ac9_cloth_sim.sync_pending:
+        if not context.scene.zhilan.sync_pending:
             cls.poll_message_set(tx("No pattern edits waiting for 3D"))
             return False
         return True
@@ -7179,7 +7179,7 @@ class AC9_OT_SimSync3D(bpy.types.Operator):
     def execute(self, context):
         msg = sync_3d(context)
         if msg:
-            self.report({'WARNING'} if context.scene.ac9_cloth_sim.sync_pending else {'INFO'}, msg)
+            self.report({'WARNING'} if context.scene.zhilan.sync_pending else {'INFO'}, msg)
         return {'FINISHED'}
 
 
@@ -7301,7 +7301,7 @@ def _menu_select(context, hit):
                 TB.pick_garment_piece(context, g, hit[1])
 
 
-class AC9_OT_SimContextMenu(bpy.types.Operator):
+class ZHILAN_OT_SimContextMenu(bpy.types.Operator):
     """The verbs of what is under the cursor"""
     bl_idname = "zhilan.context_menu"
     bl_label = "Zhilan Context Menu"
@@ -7314,7 +7314,7 @@ class AC9_OT_SimContextMenu(bpy.types.Operator):
             # 3D Placement: while pieces are held a right click lets them go, as Esc does -- a hold is a placement
             # under way, and a right click cancels one under way in every tool; with nothing held it is this menu
             # (user 2026-12-16). One key item: Blender ran only the later of two on the same key
-            return TB.AC9_OT_SimPlaceEscape.invoke(self, context, event)
+            return TB.ZHILAN_OT_SimPlaceEscape.invoke(self, context, event)
         hit = _menu_hit(context, event, self.tool)
         _menu.update(tool=self.tool, hit=hit, xy=(event.mouse_x, event.mouse_y))
         if hit:
@@ -7324,10 +7324,10 @@ class AC9_OT_SimContextMenu(bpy.types.Operator):
 
 
 def _open_menu():
-    bpy.ops.wm.call_menu(name=AC9_MT_SimContext.bl_idname)
+    bpy.ops.wm.call_menu(name=ZHILAN_MT_SimContext.bl_idname)
 
 
-class AC9_OT_SimContextDo(bpy.types.Operator):
+class ZHILAN_OT_SimContextDo(bpy.types.Operator):
     """Run a menu item on what was under the cursor"""
     bl_idname = "zhilan.context_do"
     bl_label = "Zhilan Context Menu Item"
@@ -7423,7 +7423,7 @@ _MENU_ITEMS_T = {
 _MENU_KEYS = {"Add Point": "K", "Curve": "C", "Delete": "X", "Delete Point": "X", "Straighten": "C",
               "Delete Line": "X", "Add Notch": "N", "Duplicate": "Shift+D", "Rotate": "R", "Scale": "S", "Name": "F2",
               "Move": "G", "Move Side": "M", "Notch Pair": "N", "Notch This Side": "Ctrl+N", "Hide": "H"}
-STATE_MENU = "MENU:AC9_MT_sim_context_state"      # a row that opens the states' submenu
+STATE_MENU = "MENU:ZHILAN_MT_sim_context_state"      # a row that opens the states' submenu
 
 
 def checked_internal_target(spec, piece, line):
@@ -7754,8 +7754,8 @@ def action_kwargs(action):
     return {'action': action} if action else {}
 
 
-class AC9_MT_SimContext(bpy.types.Menu):
-    bl_idname = "AC9_MT_sim_context"
+class ZHILAN_MT_SimContext(bpy.types.Menu):
+    bl_idname = "ZHILAN_MT_sim_context"
     bl_label = "织岚"
 
     def draw(self, context):
@@ -7798,9 +7798,9 @@ class AC9_MT_SimContext(bpy.types.Menu):
         layout.operator("zhilan.select_all_pieces", text=tx("Deselect All")).action = 'DESELECT'
 
 
-class AC9_MT_SimContextState(bpy.types.Menu):
+class ZHILAN_MT_SimContextState(bpy.types.Menu):
     """The piece states, from the right-click menu of a placed or dressed piece: all four, the current one grayed"""
-    bl_idname = "AC9_MT_sim_context_state"
+    bl_idname = "ZHILAN_MT_sim_context_state"
     bl_label = "State"
 
     def draw(self, context):
@@ -7818,7 +7818,7 @@ class AC9_MT_SimContextState(bpy.types.Menu):
             o.op, o.action = "zhilan.piece_state", 'state=' + k
 
 
-class AC9_OT_SimSelectAllPieces(bpy.types.Operator):
+class ZHILAN_OT_SimSelectAllPieces(bpy.types.Operator):
     """Select all the flat pattern's pieces, or none (the other objects are left as they are)"""
     bl_idname = "zhilan.select_all_pieces"
     bl_label = "Select All Pieces"
@@ -7832,16 +7832,16 @@ class AC9_OT_SimSelectAllPieces(bpy.types.Operator):
         return {'FINISHED'}
 
 
-from .boundary_picker import AC9_OT_SimSeparateVertex
+from .boundary_picker import ZHILAN_OT_SimSeparateVertex
 
-CLASSES = (AC9_OT_SimSeparateVertex, AC9_PT_EditParameters, AC9_OT_EditParameterAction, AC9_OT_SimSync3D, AC9_OT_SimPatternHover, AC9_OT_SimPatternDrag, AC9_OT_SimSetGap, AC9_OT_SimExtendOutline, AC9_OT_SimPatternEdit, AC9_OT_SimCornerSmooth, AC9_OT_SimIPointSmooth, AC9_OT_SimPatternRotate,
-           AC9_OT_SimPatternScale, AC9_OT_SimDuplicatePieces, AC9_OT_SimSymmetrize, AC9_OT_SimPatternPairLink, AC9_OT_SimRestorePair, AC9_OT_SimParallelLine,
-           AC9_OT_SimEditPatternTool,
-           AC9_OT_SimMatchLength, AC9_OT_SimExportDXF, AC9_OT_SimImportDXF, AC9_OT_SimImportSVG, AC9_OT_SimDrawPiece, AC9_OT_SimDrawLine, AC9_OT_SimNewPattern, AC9_OT_SimDeletePiece, AC9_OT_SimMirrorCopy,
-           AC9_OT_SimSymmetricEdit, AC9_OT_SimUpdate3D, AC9_OT_SimDeleteInternal, AC9_OT_SimJoinInternal, AC9_OT_SimDeleteInternalLine, AC9_OT_SimCutOut,
-           AC9_OT_SimPickSeam, AC9_OT_SimPickPieceUnder, AC9_OT_SimDeleteSelected, AC9_OT_SimRestorePieces,
-           AC9_OT_SimContextMenu, AC9_OT_SimContextDo, AC9_MT_SimContext, AC9_MT_SimContextState, AC9_OT_SimSelectAllPieces,
-           AC9_OT_SimCloneShape, AC9_OT_SimPatternTransform)
+CLASSES = (ZHILAN_OT_SimSeparateVertex, ZHILAN_PT_EditParameters, ZHILAN_OT_EditParameterAction, ZHILAN_OT_SimSync3D, ZHILAN_OT_SimPatternHover, ZHILAN_OT_SimPatternDrag, ZHILAN_OT_SimSetGap, ZHILAN_OT_SimExtendOutline, ZHILAN_OT_SimPatternEdit, ZHILAN_OT_SimCornerSmooth, ZHILAN_OT_SimIPointSmooth, ZHILAN_OT_SimPatternRotate,
+           ZHILAN_OT_SimPatternScale, ZHILAN_OT_SimDuplicatePieces, ZHILAN_OT_SimSymmetrize, ZHILAN_OT_SimPatternPairLink, ZHILAN_OT_SimRestorePair, ZHILAN_OT_SimParallelLine,
+           ZHILAN_OT_SimEditPatternTool,
+           ZHILAN_OT_SimMatchLength, ZHILAN_OT_SimExportDXF, ZHILAN_OT_SimImportDXF, ZHILAN_OT_SimImportSVG, ZHILAN_OT_SimDrawPiece, ZHILAN_OT_SimDrawLine, ZHILAN_OT_SimNewPattern, ZHILAN_OT_SimDeletePiece, ZHILAN_OT_SimMirrorCopy,
+           ZHILAN_OT_SimSymmetricEdit, ZHILAN_OT_SimUpdate3D, ZHILAN_OT_SimDeleteInternal, ZHILAN_OT_SimJoinInternal, ZHILAN_OT_SimDeleteInternalLine, ZHILAN_OT_SimCutOut,
+           ZHILAN_OT_SimPickSeam, ZHILAN_OT_SimPickPieceUnder, ZHILAN_OT_SimDeleteSelected, ZHILAN_OT_SimRestorePieces,
+           ZHILAN_OT_SimContextMenu, ZHILAN_OT_SimContextDo, ZHILAN_MT_SimContext, ZHILAN_MT_SimContextState, ZHILAN_OT_SimSelectAllPieces,
+           ZHILAN_OT_SimCloneShape, ZHILAN_OT_SimPatternTransform)
 
 
 _icons = None       # bpy.utils.previews: the A / B color squares on Moves (user 2026-10-25)

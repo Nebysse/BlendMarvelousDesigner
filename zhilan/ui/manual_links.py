@@ -17,7 +17,7 @@ def _locale():
     return bpy.app.translations.locale
 
 
-class AC9_OT_OpenDocs(bpy.types.Operator):
+class ZHILAN_OT_OpenDocs(bpy.types.Operator):
     """Open the docs in the web browser (on a panel's header, the page for that panel)"""
     bl_idname = 'zhilan.open_docs'
     bl_label = 'AC9 reference manual'
@@ -29,7 +29,7 @@ class AC9_OT_OpenDocs(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_OpenAINotes(bpy.types.Operator):
+class ZHILAN_OT_OpenAINotes(bpy.types.Operator):
     """Open the folder of notes for AI assistants. Give a local AI the folder's path, or drag README.md into an AI chat in the web browser"""
     bl_idname = 'zhilan.open_ai_notes'
     bl_label = 'Open AI Notes Folder'
@@ -45,7 +45,7 @@ class AC9_OT_OpenAINotes(bpy.types.Operator):
 
 def _help_button(page):
     def draw_header_preset(self, context):
-        op = self.layout.operator(AC9_OT_OpenDocs.bl_idname, text='', icon='HELP', emboss=False)
+        op = self.layout.operator(ZHILAN_OT_OpenDocs.bl_idname, text='', icon='HELP', emboss=False)
         op.page = page
     return draw_header_preset
 
@@ -65,11 +65,11 @@ def attach(modules):
 
 def draw_preferences(layout):
     row = layout.row(align=True)
-    row.operator(AC9_OT_OpenDocs.bl_idname, icon='HELP').page = ''
-    row.operator(AC9_OT_OpenAINotes.bl_idname, icon='FILE_FOLDER')
+    row.operator(ZHILAN_OT_OpenDocs.bl_idname, icon='HELP').page = ''
+    row.operator(ZHILAN_OT_OpenAINotes.bl_idname, icon='FILE_FOLDER')
 
 
-CLASSES = (AC9_OT_OpenDocs, AC9_OT_OpenAINotes)
+CLASSES = (ZHILAN_OT_OpenDocs, ZHILAN_OT_OpenAINotes)
 
 
 def register():

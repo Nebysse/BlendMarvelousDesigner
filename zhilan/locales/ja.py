@@ -2091,7 +2091,7 @@ JA = {
     # ~
     "Pattern Lengths": "型紙の長さ",
     "Selected pieces:": "選んだピース:",
-    "Show the simulation log of the last Simulate run: the mesh of each stage, a shape carried from\nanother mesh, the stages and the result (also in the Text AC9_ClothSim_Log and the job's log.jsonl)": '前回のシミュレートのログを表示します。各段のメッシュ、別のメッシュから写した形、段と結果を確認できます（テキスト AC9_ClothSim_Log とジョブの log.jsonl にもあります）',
+    "Show the simulation log of the last Simulate run: the mesh of each stage, a shape carried from\nanother mesh, the stages and the result (also in the Text Zhilan_Log and the job's log.jsonl)": '前回のシミュレートのログを表示します。各段のメッシュ、別のメッシュから写した形、段と結果を確認できます（テキスト Zhilan_Log とジョブの log.jsonl にもあります）',
     "Edit the placement guides by hand: each becomes a wire cylinder to move (G), turn (R) and scale (S, the radius;\nalong its axis, the length). With Mirror on, a left / right pair follows as its mirror image. Done puts the\nadjusted shapes back on the new guides": '配置ガイドを編集します。それぞれがワイヤーの円柱になり、移動（G）、回転（R）、スケール（S: 半径、軸方向は長さ）ができます。ミラーがオンなら、左右のペアはミラー像として連動します。完了で、調整した形を新しいガイドに合わせて置き直します',
     "Measure the body: heights, girths (a tape measure round the bust, waist, hip, neck, arms and legs) and the\nback length. The girths are drawn round the body. The avatar must stand upright, facing -Y": 'ボディを採寸します。高さ、周径（バスト・ウエスト・ヒップ・首・腕・脚の一周）、背丈を測ります。周径はボディの周囲に描かれます。アバターは直立して -Y 方向を向いている必要があります',
     "Lay a tape measure on the body. Around: click a point, the tape goes round the body through it. Along:\nclick points, the tape follows the body's surface through them; Enter keeps it, Esc or right-click cancels": 'ボディにメジャーを当てます。一周: 点をクリックすると、その点を通ってボディを一周します。なぞる: 点をクリックすると、その点を通ってボディの表面に沿います。Enter で確定、Esc または右クリックでキャンセルします',

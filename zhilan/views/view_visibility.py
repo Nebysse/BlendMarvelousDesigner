@@ -150,7 +150,7 @@ def world_names(context, spec, display=None):
     display = DS.snapshot(spec, result) if display is None else display
     placed = PLV.objects(spec)
     result_visible = object_decoration_allowed(context, result)
-    body = getattr(getattr(scene, 'ac9_cloth_sim', None), 'body', None)
+    body = getattr(getattr(scene, 'zhilan', None), 'body', None)
     proxy_visible = (object_decoration_allowed(context, body) if body is not None else
                      _space(context) is None or not bool(_space(context).local_view) and allows_world(context, spec))
     # a piece whose eye is closed (piece_hide) is left out of every 3D decoration; a caller that draws a picked
@@ -198,7 +198,7 @@ def allows_world(context, spec=None):
     if scene is None:
         return True
     owners = []
-    props = getattr(scene, 'ac9_cloth_sim', None)
+    props = getattr(scene, 'zhilan', None)
     body = getattr(props, 'body', None)
     if _in_scene(context, body):
         owners.append(body)

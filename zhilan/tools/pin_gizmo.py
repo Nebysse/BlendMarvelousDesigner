@@ -33,8 +33,8 @@ _groups = []           # the live handle groups (one per 3D view), for pin_live.
 
 
 def _st():
-    from ..dress import AC9_OT_SimDress
-    op = AC9_OT_SimDress._active_instance
+    from ..dress import ZHILAN_OT_SimDress
+    op = ZHILAN_OT_SimDress._active_instance
     st = getattr(op, '_pinlive', None)
     if op is None or not st or st.get('off') or st.get('sel') is None or op.proc is None:
         return None, None
@@ -173,8 +173,8 @@ def end_if_let_go(st):
     return False
 
 
-class AC9_GGT_PinLive(bpy.types.GizmoGroup):
-    bl_idname = "AC9_GGT_pin_live"
+class ZHILAN_GGT_PinLive(bpy.types.GizmoGroup):
+    bl_idname = "ZHILAN_GGT_pin_live"
     bl_label = "Zhilan Pin Handles"
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'WINDOW'
@@ -318,7 +318,7 @@ from ..ui.tool_tab import _ToolTab, _base_poll        # noqa: E402  (after the p
 from ..i18n import CTX                               # noqa: E402
 
 
-class AC9_PT_ToolPinLive(_ToolTab, bpy.types.Panel):
+class ZHILAN_PT_ToolPinLive(_ToolTab, bpy.types.Panel):
     """The pin selected in a running Simulate: its move and turn, to type in."""
     bl_label = "Zhilan Pin"
 
@@ -338,7 +338,7 @@ class AC9_PT_ToolPinLive(_ToolTab, bpy.types.Panel):
         col.prop(nb, 'turn')
 
 
-CLASSES = (AC9_GGT_PinLive, AC9_PinLiveNumbers, AC9_PT_ToolPinLive)
+CLASSES = (ZHILAN_GGT_PinLive, AC9_PinLiveNumbers, ZHILAN_PT_ToolPinLive)
 
 
 def register():

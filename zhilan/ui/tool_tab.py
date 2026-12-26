@@ -368,7 +368,7 @@ class _ToolTab:
     bl_category = "Tool"
 
 
-class AC9_PT_ToolRun(_ToolTab, bpy.types.Panel):
+class ZHILAN_PT_ToolRun(_ToolTab, bpy.types.Panel):
     """The run buttons above whatever was touched last: the same as the sidebar's Run panel."""
     bl_label = "织岚"
 
@@ -382,7 +382,7 @@ class AC9_PT_ToolRun(_ToolTab, bpy.types.Panel):
         GV.draw_mismatch(self.layout, context, store.get(context)[0])
         U.draw_run(self.layout, context)
         if resolve(context,store.get(context)[0])=='GARMENT':
-            p=context.scene.ac9_cloth_sim
+            p=context.scene.zhilan
             self.layout.prop(p,'nedo_more',icon='TRIA_DOWN' if p.nedo_more else 'TRIA_RIGHT',emboss=False)
 
 
@@ -410,13 +410,13 @@ def draw_whole_garment_hint(layout, context):
     TB.tool_button(box, context, TB.WHOLE_PIECES_ID, "Whole Pieces", 'ORIENTATION_GLOBAL')
 
 
-class AC9_PT_ToolGarment(_ToolTab, bpy.types.Panel):
+class ZHILAN_PT_ToolGarment(_ToolTab, bpy.types.Panel):
     """The garment: which one, its pieces, mesh and fabric, obstacles, its result."""
     bl_label = "服装与面料"
 
     @classmethod
     def poll(cls, context):
-        return _base_poll(context) and context.scene.ac9_cloth_sim.nedo_more and resolve(context, store.get(context)[0]) == 'GARMENT'
+        return _base_poll(context) and context.scene.zhilan.nedo_more and resolve(context, store.get(context)[0]) == 'GARMENT'
 
     def draw(self, context):
         # laid out as AC9 Piece (user 2026-11-29): which garment and its pieces' counts always shown, then headings
@@ -424,7 +424,7 @@ class AC9_PT_ToolGarment(_ToolTab, bpy.types.Panel):
         from ..core import spec as S
         from .. import dress as D
         layout = self.layout
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         spec, _ = store.get(context)
         L = U.live_running()          # nothing of the garment is taken by a running Simulate
         draw_whole_garment_hint(layout, context)
@@ -451,7 +451,7 @@ class AC9_PT_ToolGarment(_ToolTab, bpy.types.Panel):
             fab = bpy.types.UILayout.enum_item_name(props, "garment_fabric", props.garment_fabric)
         except Exception:
             fab = ''
-        body = fold(layout, "ac9_cloth_sim_garment_fabric", "Fabric & Material", fab)
+        body = fold(layout, "zhilan_garment_fabric", "Fabric & Material", fab)
         if body is not None:
             fc = body.column()
             fc.enabled = not L
@@ -469,7 +469,7 @@ class AC9_PT_ToolGarment(_ToolTab, bpy.types.Panel):
             base_color.draw(fc, context, spec)
         # ---- simulation: the particle distance (each piece may have its own), the obstacles' count
         cols = D.collider_objects(context)
-        body = fold(layout, "ac9_cloth_sim_garment_sim", "Simulation", f"{props.mesh_size:g} mm")
+        body = fold(layout, "zhilan_garment_sim", "Simulation", f"{props.mesh_size:g} mm")
         if body is not None:
             sc = body.column()
             sc.enabled = not L
@@ -479,9 +479,9 @@ class AC9_PT_ToolGarment(_ToolTab, bpy.types.Panel):
             r.active = False
             r.label(text=tx("Collision: {0}", len(cols)), icon='MOD_PHYSICS')
         # ---- the result
-        if D.AC9_OT_SimDress.running() is None:
+        if D.ZHILAN_OT_SimDress.running() is None:
             ri = D.result_info(D.garment(spec))
-            body = fold(layout, "ac9_cloth_sim_tool_result", "Result", ri['when'] if ri and ri.get('when') else
+            body = fold(layout, "zhilan_tool_result", "Result", ri['when'] if ri and ri.get('when') else
                         tx("None"), default_closed=False)
             if body is not None and not U.draw_result(body, spec):
                 body.label(text_ctxt=CTX, text="No result yet", icon='INFO')
@@ -554,7 +554,7 @@ def _piece_size(context, spec, pc):
     return tx("{0} x {1}   around {2}", fmt(context, w), fmt(context, h), fmt(context, around))
 
 
-class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
+class ZHILAN_PT_ToolPiece(_ToolTab, bpy.types.Panel):
     """The selected piece: its state, role, mesh, fold lines, placement."""
     bl_label = "裁片"
 
@@ -620,7 +620,7 @@ class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
         # several pieces selected: each field shows this (the active) piece's value, its label says "mixed" in red
         # when the selected differ, a change sets them all (user 2026-10-20; the label, not a label beside the field,
         # so the field keeps its width: Fable UI review 2026-10-21)
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
 
         def section(idname, label):                   # label: the English (a helper translates what it draws)
             head, body = layout.panel(idname, default_closed=True)
@@ -656,7 +656,7 @@ class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
             row.operator('zhilan.reset_placed')
 
         # ---- fabric and look
-        col = section("ac9_cloth_sim_piece_fabric", "Fabric & Material")
+        col = section("zhilan_piece_fabric", "Fabric & Material")
         if col is not None:
             def edit_fabric(row):                     # the same dialog as Lists > Fabrics' Edit... (user 2026-10-25)
                 f = FA.resolved(spec, name)
@@ -697,7 +697,7 @@ class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
             field("piece_thickness", "Thickness", lambda n: pcs[n].get('thickness', True) is not False, shown=True)
 
         # ---- the simulation's values: those a running Simulate takes first
-        col = section("ac9_cloth_sim_piece_sim", "Simulation")
+        col = section("zhilan_piece_sim", "Simulation")
         if col is not None:
             # the mesh first: it changes the whole piece; then the stretch and the stiffening (user 2026-11-29)
             def back(row):                            # its own distance: the arrow gives it back the garment's
@@ -746,7 +746,7 @@ class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
         # ---- the pair
         twin_ = next((b if a == name else a for a, b in S.twins(spec) if name in (a, b)), None)
         mate_ = next((b if a == name else a for a, b in S.pair_relations(spec) if name in (a, b)), None)
-        body = folded("ac9_cloth_sim_piece_pair2", "Pair", tx("With {0}", mate_) if mate_ else tx("None"),
+        body = folded("zhilan_piece_pair2", "Pair", tx("With {0}", mate_) if mate_ else tx("None"),
                       "ac9.pair")       # two pieces moving together, not a mirror about a line (user 2026-11-29)
         if body is not None:
             pb = body.column()
@@ -760,7 +760,7 @@ class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
         from ..core import draft as DR
         on = bool(pc.get('mirror_edit'))
         broken = on and DR.self_mirror_map(pc) is None
-        body = folded("ac9_cloth_sim_piece_symmetry2", "Symmetric About Center Line",
+        body = folded("zhilan_piece_symmetry2", "Symmetric About Center Line",
                       tx("Broken") if broken else tx("On") if on else tx("Off"), 'MOD_MIRROR', alert=broken)
         if body is not None:
             smix = len({bool(pcs[n].get('mirror_edit')) for n in sel if n in pcs}) > 1
@@ -780,9 +780,9 @@ class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
         n_placed = sum(n in placements for n in names)
         summary = (tx("{0} / {1} placed", n_placed, len(names)) if len(names) > 1
                    else tx("Placed") if placed else tx("Not placed yet"))
-        body = folded("ac9_cloth_sim_piece_placed2", "3D Placement", summary, "ac9.place_3d", alert=not n_placed)
+        body = folded("zhilan_piece_placed2", "3D Placement", summary, "ac9.place_3d", alert=not n_placed)
         if body is not None:
-            AC9_PT_ToolPiece._draw_placement(context, body, spec, pc, name, names, field, L)
+            ZHILAN_PT_ToolPiece._draw_placement(context, body, spec, pc, name, names, field, L)
 
         # (no Buttons section: a button's hole is the button's own, set with the Add Buttons / Edit Buttons tools,
         # not a field of the piece -- user 2026-11-29, DECISIONS cloth-sim-buttons-tools-2026-11-29)
@@ -790,12 +790,12 @@ class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
         # ---- the experimental settings of the piece, one heading last (user 2026-11-29: they read as ordinary)
         from .. import dress as _D
         if _D.experimental(context):
-            body = folded("ac9_cloth_sim_piece_experimental", "Experimental", "", 'EXPERIMENTAL')
+            body = folded("zhilan_piece_experimental", "Experimental", "", 'EXPERIMENTAL')
             if body is not None:
                 col = body.column()
                 col.use_property_split = True
                 col.use_property_decorate = False
-                AC9_PT_ToolPiece._draw_experimental(context, col, spec, pc, pcs, names, field, L)
+                ZHILAN_PT_ToolPiece._draw_experimental(context, col, spec, pc, pcs, names, field, L)
 
     @staticmethod
     def _draw_experimental(context, col, spec, pc, pcs, names, field, L):
@@ -836,7 +836,7 @@ class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
     @staticmethod
     def _draw_placement(context, body, spec, pc, name, names, field, L):
         from ..core import spec as S
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         placements = spec.get('placement', {})
         placed = name in placements
         all_placed = all(n in placements for n in names)
@@ -1077,7 +1077,7 @@ def draw_transform(layout, spec, name):
     """A folded Transform under a placed piece: its placed object's Location and Rotation (the object of a pair
     holds both pieces; nothing to show until the adjusted shape is made)."""
     from ..views import placed_view as PLV
-    head, body = layout.panel("ac9_cloth_sim_piece_transform", default_closed=True)
+    head, body = layout.panel("zhilan_piece_transform", default_closed=True)
     head.label(text_ctxt=CTX, text="Location & Rotation")
     if body is None:
         return
@@ -1109,7 +1109,7 @@ def fabric_lines(f):
     return out
 
 
-class AC9_PT_ToolFabric(_ToolTab, bpy.types.Panel):
+class ZHILAN_PT_ToolFabric(_ToolTab, bpy.types.Panel):
     """The fabric picked in Lists > Fabrics: its preset, numbers, pieces; Edit... (the same dialog as the pencil of
     AC9 Piece), Make Default, Select Pieces, Delete."""
     # user 2026-10-25, REVIEW_fable_lists_ui_2026-10-25 §3.1
@@ -1175,7 +1175,7 @@ class AC9_PT_ToolFabric(_ToolTab, bpy.types.Panel):
             r.label(text_ctxt=CTX, text="The default stays: make another the default to delete it")
 
 
-class AC9_PT_ToolInterlining(_ToolTab, bpy.types.Panel):
+class ZHILAN_PT_ToolInterlining(_ToolTab, bpy.types.Panel):
     """The interlining picked in Lists > Fabrics: its preset, what it adds, its pieces; Edit... (the same dialog as
     the pencil of AC9 Piece's Interlining field), Select Pieces, Delete."""
     # user 2026-10-25
@@ -1229,7 +1229,7 @@ class AC9_PT_ToolInterlining(_ToolTab, bpy.types.Panel):
         sub.operator("zhilan.interlining_remove", text="Delete", icon='X').interlining_id = iid
 
 
-class AC9_PT_ToolSeam(_ToolTab, bpy.types.Panel):
+class ZHILAN_PT_ToolSeam(_ToolTab, bpy.types.Panel):
     """The seam picked in the list or on the pattern."""
     bl_label = "缝线"
 
@@ -1242,21 +1242,21 @@ class AC9_PT_ToolSeam(_ToolTab, bpy.types.Panel):
         U.draw_seam_attrs(self.layout, context, spec, store.active_seam(context, spec), viewport=False)
 
 
-class AC9_PT_ToolSeamWalk(_ToolTab, bpy.types.Panel):
+class ZHILAN_PT_ToolSeamWalk(_ToolTab, bpy.types.Panel):
     """Lengths & Notches (walk_ui.py) under the seam: the same draw as the sidebar's."""
     bl_label = "Lengths & Notches"
-    bl_parent_id = "AC9_PT_ToolSeam"
+    bl_parent_id = "ZHILAN_PT_ToolSeam"
     bl_options = {'DEFAULT_CLOSED'}         # folded at first (user 2026-11-29); opened, it stays open
 
     def draw(self, context):
         from . import walk_ui
-        walk_ui.AC9_PT_SimWalk.draw(self, context)
+        walk_ui.ZHILAN_PT_SimWalk.draw(self, context)
 
 
-class AC9_PT_ToolSeamBlend(_ToolTab, bpy.types.Panel):
+class ZHILAN_PT_ToolSeamBlend(_ToolTab, bpy.types.Panel):
     """Blend (blend_ui.py) under the seam: the same draw as the sidebar's."""
     bl_label = "Blend"
-    bl_parent_id = "AC9_PT_ToolSeam"
+    bl_parent_id = "ZHILAN_PT_ToolSeam"
     bl_options = {'DEFAULT_CLOSED'}
 
     @classmethod
@@ -1267,10 +1267,10 @@ class AC9_PT_ToolSeamBlend(_ToolTab, bpy.types.Panel):
 
     def draw(self, context):
         from . import blend_ui
-        blend_ui.AC9_PT_SimBlend.draw(self, context)
+        blend_ui.ZHILAN_PT_SimBlend.draw(self, context)
 
 
-class AC9_PT_ToolGuide(_ToolTab, bpy.types.Panel):
+class ZHILAN_PT_ToolGuide(_ToolTab, bpy.types.Panel):
     """The guide picked in Edit Guides (guide_edit.py): its name, radius, length, Remove, Make a Pair (user
     2026-12-11: no list of guides; picked and changed in the 3D view and here)."""
     bl_label = "定位线"
@@ -1285,7 +1285,7 @@ class AC9_PT_ToolGuide(_ToolTab, bpy.types.Panel):
         GE.draw_tool_tab(self.layout, context)
 
 
-class AC9_PT_ToolMeasure(_ToolTab, bpy.types.Panel):
+class ZHILAN_PT_ToolMeasure(_ToolTab, bpy.types.Panel):
     """The measurement picked on the body or the pattern, or in Lists > Tapes (measure_edit.py)."""
     bl_label = "测量"
 
@@ -1299,7 +1299,7 @@ class AC9_PT_ToolMeasure(_ToolTab, bpy.types.Panel):
         MEE.draw_tool_tab(self.layout, context)
 
 
-class AC9_PT_ToolButton(_ToolTab, bpy.types.Panel):
+class ZHILAN_PT_ToolButton(_ToolTab, bpy.types.Panel):
     """The button picked in Lists > Fasteners (button_ui.py): its hole, fastened, style."""
     bl_label = "纽扣"
 
@@ -1313,7 +1313,7 @@ class AC9_PT_ToolButton(_ToolTab, bpy.types.Panel):
         BU.draw_button_tab(self.layout, context)
 
 
-class AC9_PT_ToolInternal(_ToolTab, bpy.types.Panel):
+class ZHILAN_PT_ToolInternal(_ToolTab, bpy.types.Panel):
     """The internal line picked on the pattern (draft_tool.py): its fold, elastic, seams."""
     bl_label = "内部线"
 
@@ -1331,7 +1331,7 @@ class AC9_PT_ToolInternal(_ToolTab, bpy.types.Panel):
         DT.draw_internal_tab(self.layout, context)
 
 
-class AC9_PT_ToolEdges(_ToolTab, bpy.types.Panel):
+class ZHILAN_PT_ToolEdges(_ToolTab, bpy.types.Panel):
     """The outline edges picked on the pattern (draft_tool.py): each length and the total."""
     bl_label = "边线"
 
@@ -1349,8 +1349,8 @@ class AC9_PT_ToolEdges(_ToolTab, bpy.types.Panel):
         DT.draw_edges_tab(self.layout, context)
 
 
-CLASSES = (AC9_PT_ToolRun, AC9_PT_ToolGuide, AC9_PT_ToolMeasure, AC9_PT_ToolButton, AC9_PT_ToolInternal, AC9_PT_ToolEdges, AC9_PT_ToolFabric, AC9_PT_ToolInterlining, AC9_PT_ToolGarment, AC9_PT_ToolPiece,
-           AC9_PT_ToolSeam, AC9_PT_ToolSeamWalk, AC9_PT_ToolSeamBlend)
+CLASSES = (ZHILAN_PT_ToolRun, ZHILAN_PT_ToolGuide, ZHILAN_PT_ToolMeasure, ZHILAN_PT_ToolButton, ZHILAN_PT_ToolInternal, ZHILAN_PT_ToolEdges, ZHILAN_PT_ToolFabric, ZHILAN_PT_ToolInterlining, ZHILAN_PT_ToolGarment, ZHILAN_PT_ToolPiece,
+           ZHILAN_PT_ToolSeam, ZHILAN_PT_ToolSeamWalk, ZHILAN_PT_ToolSeamBlend)
 
 
 def register():

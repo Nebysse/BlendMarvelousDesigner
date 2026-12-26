@@ -39,7 +39,7 @@ def _row(key, suffix, name, domain, points, seams=False, views='BOTH', experimen
 # Which Work Screen view's toolbar shows the tool (overlay_policy.DOMAINS' words): 'PATTERN' the pattern view, 'WORLD'
 # the 3D view, 'BOTH' each. Only where it is listed: the active tool is the workspace's, one for both views, and it acts
 # wherever toolbar.WORKS says. A view never lists a tool that does nothing there (test_tool_policy). On the pattern
-# the three tapes all do the same (two outline points, ac9_cloth_sim.measure_pattern), so the pattern view lists one
+# the three tapes all do the same (two outline points, zhilan.measure_pattern), so the pattern view lists one
 # (user 2026-11-29). Workspaces other than the Work Screen keep Blender's whole toolbar.
 VIEWS = ('PATTERN', 'WORLD', 'BOTH')
 # Blender's own tools each view's toolbar keeps besides the add-on's: the pattern view the Annotate bunch (user
@@ -92,7 +92,7 @@ COMMON_KEYS = (
 )
 # Blender's object keys that copy, join, parent or move objects to another collection: on a pattern piece or a placed
 # piece they copy its piece ID or take it out of the pattern. In an AC9 tool they are stopped while such a piece is
-# selected (toolbar.AC9_OT_PatternKeyGuard); with none selected Blender's own key runs.
+# selected (toolbar.ZHILAN_OT_PatternKeyGuard); with none selected Blender's own key runs.
 GUARDED_KEYS = ({'type': 'D', 'alt': True}, {'type': 'J', 'ctrl': True}, {'type': 'P', 'ctrl': True},
                 {'type': 'M'}, {'type': 'C', 'ctrl': True})
 

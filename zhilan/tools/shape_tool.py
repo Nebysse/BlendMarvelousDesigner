@@ -42,7 +42,7 @@ from ..units import unit, num, fmt, typed_mm  # noqa: F401
 def grid_shown(context):
     """The grid under the pattern is drawn (Overlays and its own switch, core/overlay_policy.py)."""
     from ..views.overlay import shows
-    return shows(getattr(context.scene, 'ac9_cloth_sim', None), 'show_pattern_grid')
+    return shows(getattr(context.scene, 'zhilan', None), 'show_pattern_grid')
 
 
 def snap_settings(context):
@@ -325,7 +325,7 @@ def _pattern_bbox(context):
 def _draw_grid():
     ctx = bpy.context
     try:
-        if not grid_shown(ctx) or not ctx.scene.ac9_cloth_sim.pattern_tools:
+        if not grid_shown(ctx) or not ctx.scene.zhilan.pattern_tools:
             return
         if not VV.allows_pattern(ctx):
             return
@@ -375,7 +375,7 @@ def shape_points(kind, lo, hi):
     return D.ellipse_points((lo + hi) / 2, (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2)
 
 
-class AC9_OT_SimDrawShape(bpy.types.Operator):
+class ZHILAN_OT_SimDrawShape(bpy.types.Operator):
     """Draw a rectangle or an ellipse on the pattern: drag from corner to corner (or click two corners). Shift: square, Alt: from the center, Ctrl: no snapping"""
     bl_idname = "zhilan.draw_shape"
     bl_label = "Draw Shape"
@@ -505,7 +505,7 @@ class AC9_OT_SimDrawShape(bpy.types.Operator):
             self.report({'WARNING'}, bad[0] + MSG.message(": keep the shape inside the piece"))
             return {'CANCELLED'}
         msg = commit(context, spec, [self.on], old_spec=old)
-        notes = D.internal_mesh_notes(spec, self.on, context.scene.ac9_cloth_sim.mesh_size, [lid])
+        notes = D.internal_mesh_notes(spec, self.on, context.scene.zhilan.mesh_size, [lid])
         self.report({'WARNING'} if notes else {'INFO'},
                     MSG.message("Added {0} {1} on {2}", self._label().lower(), lid, self.on) + MSG.message("; the size by numbers: right-click > {0}", MSG.message(NUMERIC_INPUT)) + (MSG.message("; {0}", notes[0]) if notes else "")
                     + (MSG.message("; {0}", msg) if msg else ""))
@@ -579,7 +579,7 @@ def _tool(idname, label, desc, icon, tool):
         if tool in ('RECT', 'ELLIPSE'):
             # where it is set as the piece is drawn (user 2026-10-26, Fable b-5: not found in the Tool tab at first)
             layout.prop(context.window_manager, "ac9_draw_symmetric", toggle=True, icon='MOD_MIRROR')
-    return type(f"AC9_WT_{tool.title().replace('_', '')}", (bpy.types.WorkSpaceTool,), {
+    return type(f"ZHILAN_WT_{tool.title().replace('_', '')}", (bpy.types.WorkSpaceTool,), {
         'bl_space_type': 'VIEW_3D', 'bl_context_mode': 'OBJECT', 'bl_idname': idname, 'bl_label': label,
         'bl_description': desc, 'bl_icon': _IC.tool_icon(idname), 'bl_widget': None,
         'bl_keymap': (("zhilan.tool_hover", {"type": 'MOUSEMOVE', "value": 'ANY'}, {"properties": [("tool", tool)]}),
@@ -593,25 +593,25 @@ def draw_snap_settings(context, layout):
     row = layout.row(align=True)
     row.prop(wm, "ac9_pattern_snap", text="", icon='SNAP_ON' if wm.ac9_pattern_snap else 'SNAP_OFF')
     row.prop(wm, "ac9_grid_snap", text="", icon='SNAP_INCREMENT')
-    row.prop(context.scene.ac9_cloth_sim, "show_pattern_grid", text="", icon='MESH_GRID')
+    row.prop(context.scene.zhilan, "show_pattern_grid", text="", icon='MESH_GRID')
 
 
 _DESC = "drag from corner to corner, or click two corners. Shift: {sq}, Alt: from the center. The size: right-click > Numeric Input..."
-AC9_WT_Rect = _tool("zhilan.rect_tool", "Rectangle Piece", "Draw a rectangular piece: " + _DESC.format(sq="square"),
+ZHILAN_WT_Rect = _tool("zhilan.rect_tool", "Rectangle Piece", "Draw a rectangular piece: " + _DESC.format(sq="square"),
                     "ops.gpencil.primitive_box", 'RECT')
-AC9_WT_Ellipse = _tool("zhilan.ellipse_tool", "Ellipse Piece", "Draw a round piece: " + _DESC.format(sq="circle"),
+ZHILAN_WT_Ellipse = _tool("zhilan.ellipse_tool", "Ellipse Piece", "Draw a round piece: " + _DESC.format(sq="circle"),
                        "ops.gpencil.primitive_circle", 'ELLIPSE')
-AC9_WT_IRect = _tool("zhilan.internal_rect_tool", "Internal Rectangle",
+ZHILAN_WT_IRect = _tool("zhilan.internal_rect_tool", "Internal Rectangle",
                      "Draw a rectangle inside a piece (a pocket's place): " + _DESC.format(sq="square"),
                      "ops.mesh.inset", 'IRECT')
-AC9_WT_IEllipse = _tool("zhilan.internal_ellipse_tool", "Internal Ellipse",
+ZHILAN_WT_IEllipse = _tool("zhilan.internal_ellipse_tool", "Internal Ellipse",
                         "Draw an ellipse inside a piece (a button's mark): " + _DESC.format(sq="circle"),
                         "ops.generic.select_circle", 'IELLIPSE')
 SHAPE_TOOLS = {'RECT': ('RECT', False), 'ELLIPSE': ('ELLIPSE', False), 'IRECT': ('RECT', True),
                'IELLIPSE': ('ELLIPSE', True)}
 
 _handles = []
-CLASSES = (AC9_OT_SimDrawShape,)
+CLASSES = (ZHILAN_OT_SimDrawShape,)
 
 
 def register():

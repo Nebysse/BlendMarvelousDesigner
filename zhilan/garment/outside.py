@@ -119,7 +119,7 @@ def snapshot(context, spec, *, preparation=None):
     # Shapes not materialized yet remain pure guide input until commit.
     missing=[n for n,s in states.items() if s['solid'] and s['source']=='proxy']
     if missing:
-        res=D.prepare(context,context.scene.ac9_cloth_sim.mesh_size,shapes_only=True,placed_only=True, preparation=preparation)
+        res=D.prepare(context,context.scene.zhilan.mesh_size,shapes_only=True,placed_only=True, preparation=preparation)
         for i,name in enumerate(map(str,res['pat']['names'])):
             if name in missing:
                 out[name]=dict(X=np.asarray(res['X'][i],float),T=np.asarray(res['tris'][i]),flat=np.asarray(res['pat'][f'V{i}']),owner='proxy',ob=None)
@@ -147,7 +147,7 @@ def move_selected(context, names, *, preparation=None):
             shapes,g,raw = snapshot(context,spec, preparation=preparation)
             if not names or any(n not in shapes for n in names):
                 raise MSG.error(ValueError, "Select pieces with a current 3D shape first")
-            body = context.scene.ac9_cloth_sim.body
+            body = context.scene.zhilan.body
             bv = PT._bvh_mm(*PL.body_arrays(context, body)) if body is not None else None
             plans,seen=[],set()
             for n in names:

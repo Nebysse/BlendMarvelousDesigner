@@ -59,7 +59,7 @@ def body(context, spec):
     open edges' alone, the same for every piece: the arms are body as the rest is (user 2026-12-15)."""
     from .. import dress as D
     from ..garment import placement as PL
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     co, tri = PL.body_arrays(context, props.body)
     _cols, col_arr = D.collider_arrays(context, exclude=D.garment(spec))
     for c2, t2 in col_arr:
@@ -309,7 +309,7 @@ def line(spec):
     return rec['line'][0], rec['line'][1], False
 
 
-class AC9_OT_SimDiagnosePlaced(bpy.types.Operator):
+class ZHILAN_OT_SimDiagnosePlaced(bpy.types.Operator):
     """Check the displayed placed and dressed pieces for body intrusion, cloth crossing, stretch and start-shape warnings. Nothing moves"""
     bl_idname = "zhilan.diagnose_placed"
     bl_label = NAME
@@ -322,7 +322,7 @@ class AC9_OT_SimDiagnosePlaced(bpy.types.Operator):
         if spec is None:
             return False
         from .. import dress as D
-        if D.AC9_OT_SimDress.running():
+        if D.ZHILAN_OT_SimDress.running():
             cls.poll_message_set(tx("Not while a simulation runs"))
             return False
         if context.mode != 'OBJECT':
@@ -340,14 +340,14 @@ class AC9_OT_SimDiagnosePlaced(bpy.types.Operator):
                 old['stale'] = True
             self.report({'WARNING'}, MSG.message("Diagnosis could not finish: {0}", MSG.exception_message(exc)))
             return {'CANCELLED'}
-        context.scene.ac9_cloth_sim.diagnosis_display = 'PROBLEMS'
+        context.scene.zhilan.diagnosis_display = 'PROBLEMS'
         self.report({'INFO'}, diagnosis.notice(rec))
         for area in context.screen.areas if context.screen else ():
             area.tag_redraw()
         return {'FINISHED'}
 
 
-CLASSES = (AC9_OT_SimDiagnosePlaced,)
+CLASSES = (ZHILAN_OT_SimDiagnosePlaced,)
 
 
 def register():

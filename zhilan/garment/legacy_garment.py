@@ -85,7 +85,7 @@ def reconcile(context):
     from ..runtime import private_ids
     from . import result_reference as RR
     from ..core import spec as S
-    if _busy or D.AC9_OT_SimDress.running():
+    if _busy or D.ZHILAN_OT_SimDress.running():
         return []
     _busy = True
     try:
@@ -150,7 +150,7 @@ def reconcile(context):
                 if len(matches) != 1:
                     issue(g, 'many' if matches else 'none', owners)
                     continue
-                if any(sc != context.scene and sc.ac9_cloth_sim.spec_text == matches[0][0]
+                if any(sc != context.scene and sc.zhilan.spec_text == matches[0][0]
                        for sc in bpy.data.scenes):
                     issue(g, 'shared', owners)
                     continue

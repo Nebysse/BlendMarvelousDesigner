@@ -26,7 +26,7 @@ def collect():
     return report(package_version(), bpy.app.version, sys.platform)
 
 
-class AC9_OT_SimCopyDiagnostics(bpy.types.Operator):
+class ZHILAN_OT_SimCopyDiagnostics(bpy.types.Operator):
     """Review the add-on version, Blender version and OS, then copy them without sending anything"""
     bl_idname = 'zhilan.copy_diagnostics'
     bl_label = LABEL
@@ -75,12 +75,12 @@ class AC9_OT_SimCopyDiagnostics(bpy.types.Operator):
         self._snapshot = None
 
 
-CLASSES = (AC9_OT_SimCopyDiagnostics,)
+CLASSES = (ZHILAN_OT_SimCopyDiagnostics,)
 
 
 def draw_help(self, context):
     # Default F3 searches menu entries, including when no garment exposes the run panel.
-    self.layout.operator(AC9_OT_SimCopyDiagnostics.bl_idname, text=LABEL, icon='COPYDOWN')
+    self.layout.operator(ZHILAN_OT_SimCopyDiagnostics.bl_idname, text=LABEL, icon='COPYDOWN')
 
 
 def register():

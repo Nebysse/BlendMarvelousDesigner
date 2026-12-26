@@ -37,7 +37,7 @@ def user_item(context=None):
         km = (context or bpy.context).window_manager.keyconfigs.user.keymaps.get(KEYMAP)
         if km is not None:
             for kmi in km.keymap_items:
-                if kmi.idname == AC9_OT_LivePlayKey.bl_idname:
+                if kmi.idname == ZHILAN_OT_LivePlayKey.bl_idname:
                     return kmi
     except (AttributeError, RuntimeError, ReferenceError):
         pass
@@ -61,7 +61,7 @@ def is_stop_key(event):
 
 def draw_prefs(layout, context):
     """The Hotkeys part of the add-on's preferences: each key on or off and the key itself, changed in place."""
-    head, body = layout.panel("ac9_cloth_sim_hotkeys", default_closed=False)
+    head, body = layout.panel("zhilan_hotkeys", default_closed=False)
     head.label(text=HOTKEYS, text_ctxt=CTX)
     if body is None:
         return
@@ -81,7 +81,7 @@ def draw_prefs(layout, context):
         col.label(text=ln)
 
 
-class AC9_OT_LivePlayKey(bpy.types.Operator):
+class ZHILAN_OT_LivePlayKey(bpy.types.Operator):
     """Start Simulate, or stop it while it runs"""
     bl_idname = "zhilan.live_play_key"
     bl_label = LIVE_NAME
@@ -92,19 +92,19 @@ class AC9_OT_LivePlayKey(bpy.types.Operator):
         from .. import dress as D
         from ..ui import work_screen as WS
         win = context.window
-        if win is None or win.workspace is None or win.workspace.name not in (WS.NAME,WS.LEGACY_NAME):
+        if win is None or win.workspace is None or win.workspace.name != WS.NAME:
             return False
-        if context.scene.ac9_cloth_sim.nedo_flat_object:
+        if context.scene.zhilan.nedo_flat_object:
             return True
-        btn = D.AC9_OT_SimDress.running_button()
+        btn = D.ZHILAN_OT_SimDress.running_button()
         if btn is not None:
             return btn == 'LIVE'          # a Phase Sim running: the key does what it did before
-        return D.AC9_OT_SimDress.poll(context)
+        return D.ZHILAN_OT_SimDress.poll(context)
 
     def execute(self, context):
         # the same operator as the panel's Simulate button: it starts, or stops a running Simulate. FINISHED either
         # way: a cancelled start (its report says why) must not pass the key on and start the playback instead
-        if context.scene.ac9_cloth_sim.nedo_flat_object:
+        if context.scene.zhilan.nedo_flat_object:
             bpy.ops.zhilan.sew_flat('INVOKE_DEFAULT')
             return {'FINISHED'}
         try:
@@ -115,7 +115,7 @@ class AC9_OT_LivePlayKey(bpy.types.Operator):
         return {'CANCELLED'} if 'CANCELLED' in result else {'FINISHED'}
 
 
-CLASSES = (AC9_OT_LivePlayKey,)
+CLASSES = (ZHILAN_OT_LivePlayKey,)
 
 
 def register():
@@ -126,7 +126,7 @@ def register():
         return
     km = kc.keymaps.new(name=KEYMAP, space_type='EMPTY')
     key, shift, alt = play_key()
-    kmi = km.keymap_items.new(AC9_OT_LivePlayKey.bl_idname, type=key, value='PRESS', shift=shift, alt=alt)
+    kmi = km.keymap_items.new(ZHILAN_OT_LivePlayKey.bl_idname, type=key, value='PRESS', shift=shift, alt=alt)
     kmi.active = True
     _keymaps.append((km, kmi))
 

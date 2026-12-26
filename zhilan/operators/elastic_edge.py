@@ -124,7 +124,7 @@ def button(layout, spec, targets, scope, reference=''):
     op.reference = reference or ''
 
 
-class AC9_OT_ElasticEdge(bpy.types.Operator):
+class ZHILAN_OT_ElasticEdge(bpy.types.Operator):
     """沿所选边设置松紧。100% 取消松紧，下次模拟时生效"""
     bl_idname = "zhilan.elastic_edge"
     bl_label = "弹性边"
@@ -167,9 +167,9 @@ class AC9_OT_ElasticEdge(bpy.types.Operator):
         self.enabled = True
         self.mode = 'RATIO'
         self.length_mm = sum(lengths(spec,targets).values())*self.percent*.01
-        self.grip = context.scene.ac9_cloth_sim.nedo_grip
-        self.kinetic = context.scene.ac9_cloth_sim.nedo_kinetic
-        self.tack = context.scene.ac9_cloth_sim.nedo_tack
+        self.grip = context.scene.zhilan.nedo_grip
+        self.kinetic = context.scene.zhilan.nedo_kinetic
+        self.tack = context.scene.zhilan.nedo_tack
         return context.window_manager.invoke_props_dialog(self,width=338)
 
     def draw(self, context):
@@ -218,7 +218,7 @@ class AC9_OT_ElasticEdge(bpy.types.Operator):
             return {'CANCELLED'}
         store.put(context, updated)
         if self.enabled:
-            props=context.scene.ac9_cloth_sim
+            props=context.scene.zhilan
             if self.properties.is_property_set('grip'):
                 props.nedo_grip=self.grip
             if self.properties.is_property_set('kinetic'):

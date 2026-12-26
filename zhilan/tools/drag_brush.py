@@ -44,7 +44,7 @@ def _edge_hit(co, tris, seen, o, d, mw, radius):
 
 def _behind_body(context, origin, point):
     """Do not catch the back of a garment through the avatar in a solid view."""
-    body = context.scene.ac9_cloth_sim.body
+    body = context.scene.zhilan.body
     shading = context.space_data.shading
     if (not body or body.type != 'MESH' or body.display_type in {'WIRE', 'BOUNDS'}
             or shading.type == 'WIREFRAME' or shading.show_xray or not VV.object_allowed(context, body)):

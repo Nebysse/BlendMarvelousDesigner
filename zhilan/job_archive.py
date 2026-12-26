@@ -54,12 +54,12 @@ def _recovery_root(context):
     preference = getattr(entry.preferences, 'simulation_work_dir', '') if entry else ''
     # Completed results must survive deletion of Blender's per-process temp dir.
     base = Path(bpy.path.abspath(preference)) if preference else Path(tempfile.gettempdir())
-    return base.resolve() / 'AC9_ClothSim_recovery' / 'AC9_ClothSim_jobs'
+    return base.resolve() / 'Zhilan_recovery' / 'Zhilan_jobs'
 
 
 def remember(context, directory):
     path = str(Path(directory).resolve())
-    destination = (Path(bpy.data.filepath).parent / 'AC9_ClothSim_jobs' / Path(path).name
+    destination = (Path(bpy.data.filepath).parent / 'Zhilan_jobs' / Path(path).name
                    if bpy.data.filepath else None)
     _TARGETS[path] = dict(working=path, recovery=str(_recovery_root(context) / Path(path).name),
                           target=str(destination) if destination else None,
@@ -217,8 +217,8 @@ def _cancelled(recovery):
 
 def _live_running():
     try:
-        from .dress import AC9_OT_SimDress
-        return AC9_OT_SimDress.running() is not None
+        from .dress import ZHILAN_OT_SimDress
+        return ZHILAN_OT_SimDress.running() is not None
     except Exception:                                    # noqa: BLE001 -- not loaded (tests): nothing runs
         return False
 
@@ -334,7 +334,7 @@ def resume(context):
             if (plan.get('version') != 1 or plan.get('generation') != generation
                     or str(W.PW.resolve(recovery)) != plan.get('recovery')
                     or (target is not None and (target.name != Path(recovery).name
-                                               or target.parent.name != 'AC9_ClothSim_jobs'))):
+                                               or target.parent.name != 'Zhilan_jobs'))):
                 continue
             current = obj.get('ac9_job')
             if not isinstance(current, str) or str(W.PW.resolve(_absolute_reference(obj, current))) not in (
@@ -382,7 +382,7 @@ def collect():
             # Local recovery remains authoritative and usable; never call a
             # failed export saved, or replace it with a partial directory.
             if expected and expected['epoch'] == _EPOCH:
-                MSG.set_status(bpy.context.scene.ac9_cloth_sim, MSG.message(
+                MSG.set_status(bpy.context.scene.zhilan, MSG.message(
                     'The result is kept locally; saving beside the blend failed: {0}', result['error']))
             continue
         if not expected or expected['epoch'] != _EPOCH:

@@ -124,7 +124,7 @@ def _rebuild(context, g):
     # garment. Only with explicit consent use the paper pattern's placement in this case.
     owner = D.Preparation(context)
     try:
-        p = owner.prepare(context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True)
+        p = owner.prepare(context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True)
         a = D.PP.assemble(p['pat'], p['tris'], p['X'])
         if not _same_layout(g, a.flat, a.triangles, a.names):
             raise ValueError(_MISMATCH)
@@ -137,7 +137,7 @@ def _current(context):
     g = CB.garment(context)
     if not g or g.type != 'MESH':
         raise ValueError('尚无成衣，请先模拟一次')
-    if D.AC9_OT_SimDress.running():
+    if D.ZHILAN_OT_SimDress.running():
         raise ValueError('请先停止模拟')
     if context.mode != 'OBJECT' or g.data.is_editmode:
         raise ValueError('请先退出编辑模式')
@@ -218,7 +218,7 @@ def _show_fitted(g):
     return missing
 
 
-class AC9_OT_FitSwitch(bpy.types.Operator):
+class ZHILAN_OT_FitSwitch(bpy.types.Operator):
     bl_idname = 'zhilan.fit_switch'
     bl_label = '切换服装状态'
     bl_description = '在模拟前的摆放与贴合结果间切换，保留动画缓存和时间轴'
@@ -268,7 +268,7 @@ class AC9_OT_FitSwitch(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_FitMark(bpy.types.Operator):
+class ZHILAN_OT_FitMark(bpy.types.Operator):
     bl_idname = 'zhilan.fit_mark'
     bl_label = '将当前形状设为准备状态'
     bl_description = '用当前帧的服装形状更新模拟起点，不改动贴合结果和缓存'
@@ -290,20 +290,20 @@ def draw(layout, context):
     ready = is_ready(g) or g is None
     row = layout.row(align=True)
     row.operator_context = 'INVOKE_DEFAULT'
-    row.enabled = bool(g and context.mode == 'OBJECT' and not D.AC9_OT_SimDress.running())
+    row.enabled = bool(g and context.mode == 'OBJECT' and not D.ZHILAN_OT_SimDress.running())
     for value, label, icon, active in [('READY', '准备贴合', 'MOD_CLOTH', ready),
                                        ('FITTED', '贴合结果', 'CHECKMARK', not ready)]:
         col = row.row(align=True)
         col.enabled = not active
-        col.operator(AC9_OT_FitSwitch.bl_idname, text=label, icon=icon, depress=active).target = value
+        col.operator(ZHILAN_OT_FitSwitch.bl_idname, text=label, icon=icon, depress=active).target = value
 
 
 def register():
-    for cls in (AC9_OT_FitSwitch, AC9_OT_FitMark):
+    for cls in (ZHILAN_OT_FitSwitch, ZHILAN_OT_FitMark):
         bpy.utils.register_class(cls)
 
 
 def unregister():
-    for cls in (AC9_OT_FitMark, AC9_OT_FitSwitch):
+    for cls in (ZHILAN_OT_FitMark, ZHILAN_OT_FitSwitch):
         bpy.utils.unregister_class(cls)
 

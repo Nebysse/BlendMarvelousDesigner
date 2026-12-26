@@ -112,7 +112,7 @@ def _replace_bom(context, spec):
                 raise MSG.error(ValueError, 'The current 3D result has ambiguous owners; no data was changed')
             peers.append((text, text.as_string(), sp))
         peer_texts = {text for text, _, _ in peers}
-        if any(sc != context.scene and sc.ac9_cloth_sim.spec_text in peer_texts for sc in bpy.data.scenes):
+        if any(sc != context.scene and sc.zhilan.spec_text in peer_texts for sc in bpy.data.scenes):
             raise MSG.error(ValueError, 'A BOM version is used by another scene; no data was changed')
         g = D.garment(old)
         if g:
@@ -159,8 +159,8 @@ def _replace_bom(context, spec):
         k += 1
     selected = SEL.objects(context)
     active = context.view_layer.objects.active
-    old_text = context.scene.ac9_cloth_sim.spec_text
-    props = context.scene.ac9_cloth_sim
+    old_text = context.scene.zhilan.spec_text
+    props = context.scene.zhilan
     ui_state = {k: getattr(props, k) for k in ('pattern_tools', 'pattern_tools_set', 'dress_status', 'log_tail', 'sync_pending')}
     before_objects = set(bpy.data.objects)
     records = [(ob, ob.name, list(ob.users_collection)) for ob in targets]
@@ -192,7 +192,7 @@ def _replace_bom(context, spec):
             for coll in colls:
                 if ob.name not in coll.objects:
                     coll.objects.link(ob)
-        context.scene.ac9_cloth_sim.spec_text = old_text
+        context.scene.zhilan.spec_text = old_text
         if t is not None:
             bpy.data.texts.remove(t)
         store.invalidate()
@@ -217,7 +217,7 @@ def _replace_bom(context, spec):
     PLV.invalidate_shown()
 
 
-class AC9_OT_SimImportBOM(bpy.types.Operator, ImportHelper):
+class ZHILAN_OT_SimImportBOM(bpy.types.Operator, ImportHelper):
     """Read a new BOM pattern and discard the current garment's 3D result and placement. Use Update Seams to keep the dressed shape. Seams are decided by the FBX exported with the BOM: put it in the BOM's folder as the only FBX there"""
     bl_idname = "zhilan.import_bom"
     bl_label = "Import BOM"
@@ -234,8 +234,8 @@ class AC9_OT_SimImportBOM(bpy.types.Operator, ImportHelper):
 
     @classmethod
     def poll(cls, context):
-        from ..dress import AC9_OT_SimDress
-        if AC9_OT_SimDress.running() is not None:
+        from ..dress import ZHILAN_OT_SimDress
+        if ZHILAN_OT_SimDress.running() is not None:
             cls.poll_message_set(tx("Not while a simulation runs"))
             return False
         if context.mode != 'OBJECT':
@@ -336,7 +336,7 @@ def _with_fbx(old, fbx):
     return spec, rep + [r for r in rep2 if not r.startswith(' ') and 'garment(s)' not in r]
 
 
-class AC9_OT_SimReadDrape(bpy.types.Operator, ImportHelper):
+class ZHILAN_OT_SimReadDrape(bpy.types.Operator, ImportHelper):
     """Choose the garment's FBX exported with the BOM: it decides which pieces each BOM seam sews and which pieces are one garment. The dressed shape and placement are kept"""
     bl_idname = "zhilan.read_drape"
     bl_label = "Add FBX"
@@ -348,8 +348,8 @@ class AC9_OT_SimReadDrape(bpy.types.Operator, ImportHelper):
     @classmethod
     def poll(cls, context):
         spec = store.get(context)[0]
-        from ..dress import AC9_OT_SimDress
-        return (spec is not None and S.from_bom(spec) and AC9_OT_SimDress.running() is None
+        from ..dress import ZHILAN_OT_SimDress
+        return (spec is not None and S.from_bom(spec) and ZHILAN_OT_SimDress.running() is None
                 and context.mode == 'OBJECT')
 
     def execute(self, context):
@@ -374,7 +374,7 @@ class AC9_OT_SimReadDrape(bpy.types.Operator, ImportHelper):
         return {'FINISHED'}
 
 
-class AC9_OT_SimGarmentFromSelection(bpy.types.Operator):
+class ZHILAN_OT_SimGarmentFromSelection(bpy.types.Operator):
     """Make the selected pattern pieces one garment. Its BOM seams, and those of the garments the pieces came from, are found again within each garment; other garments are not touched"""
     bl_idname = "zhilan.garment_from_selection"
     bl_label = "Garment from Selection"
@@ -402,7 +402,7 @@ class AC9_OT_SimGarmentFromSelection(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimUseSelectedPieces(bpy.types.Operator):
+class ZHILAN_OT_SimUseSelectedPieces(bpy.types.Operator):
     """Make the selected pattern pieces one garment and switch the other pieces off (Garment from Selection, then the selected on and the rest off; no other garment's seams change)"""
     bl_idname = "zhilan.use_selected_pieces"
     bl_label = "Use Selected Pieces"
@@ -432,7 +432,7 @@ class AC9_OT_SimUseSelectedPieces(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimSelectGarment(bpy.types.Operator):
+class ZHILAN_OT_SimSelectGarment(bpy.types.Operator):
     """Select this garment's pattern pieces (Shift: add them to the selection), e.g. then switch them on with the state buttons and Invert Selection to switch the rest off"""
     bl_idname = "zhilan.select_garment"
     bl_label = "Select Garment"
@@ -461,7 +461,7 @@ class AC9_OT_SimSelectGarment(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimRenameGarment(bpy.types.Operator):
+class ZHILAN_OT_SimRenameGarment(bpy.types.Operator):
     """Rename this garment"""
     bl_idname = "zhilan.rename_garment"
     bl_label = "Rename Garment"
@@ -499,7 +499,7 @@ def _garment_items(self, context):
     return _GARMENT_ITEMS
 
 
-class AC9_OT_SimSwitchGarment(bpy.types.Operator):
+class ZHILAN_OT_SimSwitchGarment(bpy.types.Operator):
     """Work on another garment of this file: its pattern pieces are shown again with its seams and placement"""
     bl_idname = "zhilan.switch_garment"
     bl_label = "Switch Garment"
@@ -511,7 +511,7 @@ class AC9_OT_SimSwitchGarment(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         from .. import dress as D
-        if D.AC9_OT_SimDress.running():
+        if D.ZHILAN_OT_SimDress.running():
             cls.poll_message_set(tx("Not while a simulation runs"))
             return False
         if context.mode != 'OBJECT':
@@ -527,7 +527,7 @@ class AC9_OT_SimSwitchGarment(bpy.types.Operator):
         text = bpy.data.texts.get(self.garment)
         if text is None:
             return {'CANCELLED'}
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         old = props.spec_text
         props.spec_text = text
         spec, outlines = store.get(context)
@@ -542,7 +542,7 @@ class AC9_OT_SimSwitchGarment(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimEnableAllPieces(bpy.types.Operator):
+class ZHILAN_OT_SimEnableAllPieces(bpy.types.Operator):
     """Switch every pattern piece on"""
     bl_idname = "zhilan.enable_all_pieces"
     bl_label = "All Pieces"
@@ -563,7 +563,7 @@ class AC9_OT_SimEnableAllPieces(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimSeamsFromBOM(bpy.types.Operator):
+class ZHILAN_OT_SimSeamsFromBOM(bpy.types.Operator):
     """Read the BOM's seams again (after changing them in the pattern software), keeping the dressed shape, placement and manual settings. With no FBX read yet, the only FBX in the BOM's folder decides them. Changed patterns are refused"""
     bl_idname = "zhilan.seams_from_bom"
     bl_label = "Update Seams"
@@ -572,8 +572,8 @@ class AC9_OT_SimSeamsFromBOM(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         spec = store.get(context)[0]
-        from ..dress import AC9_OT_SimDress
-        return spec is not None and S.from_bom(spec) and AC9_OT_SimDress.running() is None
+        from ..dress import ZHILAN_OT_SimDress
+        return spec is not None and S.from_bom(spec) and ZHILAN_OT_SimDress.running() is None
 
     def execute(self, context):
         old, _ = store.get(context)
@@ -611,7 +611,7 @@ class AC9_OT_SimSeamsFromBOM(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimSeamEdit(bpy.types.Operator):
+class ZHILAN_OT_SimSeamEdit(bpy.types.Operator):
     """Change the active seam"""
     bl_idname = "zhilan.seam_edit"
     bl_label = "Edit Seam"
@@ -729,7 +729,7 @@ class _SeamPathBase:
         return {'FINISHED'}
 
 
-class AC9_OT_SimSeamPath(_SeamPathBase, bpy.types.Operator):
+class ZHILAN_OT_SimSeamPath(_SeamPathBase, bpy.types.Operator):
     """How the seam is pulled together while it is sewn: straight, or round a body part on the side chosen (a test
     feature). Round: closed in the stage its pieces come in, not held open for a later one"""
     bl_idname = "zhilan.seam_path"
@@ -738,7 +738,7 @@ class AC9_OT_SimSeamPath(_SeamPathBase, bpy.types.Operator):
     what = 'SIDE'
 
 
-class AC9_OT_SimSeamPathPart(_SeamPathBase, bpy.types.Operator):
+class ZHILAN_OT_SimSeamPathPart(_SeamPathBase, bpy.types.Operator):
     """The body part whose axis the seam is pulled round (a test feature)"""
     bl_idname = "zhilan.seam_path_part"
     bl_label = "Seam Pull Part"
@@ -754,7 +754,7 @@ def _attach_tapes(self, context):
     the menu opens (the body's lines are a JSON of every point)."""
     import json
     from ..core import attach as AT
-    ob = context.scene.ac9_cloth_sim.body
+    ob = context.scene.zhilan.body
     geo = {}
     if ob is not None:
         try:
@@ -768,7 +768,7 @@ def _attach_tapes(self, context):
     return _keep(list(_ATTACH_ITEMS), owner='attach_tapes')
 
 
-class AC9_OT_SimSeamAttach(bpy.types.Operator):
+class ZHILAN_OT_SimSeamAttach(bpy.types.Operator):
     """Hold the seam to a tape on the body while it is simulated: it is drawn towards the
     tape and can slide along it. Lay the tape with Measure (Tape Around / Along) first"""
     bl_idname = "zhilan.seam_attach"
@@ -796,7 +796,7 @@ class AC9_OT_SimSeamAttach(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimSeamAttachUntil(bpy.types.Operator):
+class ZHILAN_OT_SimSeamAttachUntil(bpy.types.Operator):
     """How long the seam is held to its tape: to the end, or only while it is sewn (released when gravity comes on)"""
     bl_idname = "zhilan.seam_attach_until"
     bl_label = "Hold to Tape"
@@ -822,7 +822,7 @@ class AC9_OT_SimSeamAttachUntil(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimFoldMatchMirror(bpy.types.Operator):
+class ZHILAN_OT_SimFoldMatchMirror(bpy.types.Operator):
     """Name the sides of this line's mirror lines as here: A on each is the mirror image of A here. The folds on them
     are written as this one, so the sides that turn and the layers kept stay where they were"""
     bl_idname = "zhilan.fold_match_mirror"
@@ -841,7 +841,7 @@ class AC9_OT_SimFoldMatchMirror(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimSetFold(bpy.types.Operator):
+class ZHILAN_OT_SimSetFold(bpy.types.Operator):
     """Fold angle on an internal line: + folds it as a mountain seen from the pattern's face, - as a valley, 0 removes it"""
     bl_idname = "zhilan.set_fold"
     bl_label = "Fold Angle"
@@ -872,7 +872,7 @@ class AC9_OT_SimSetFold(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimPiecesOnOff(bpy.types.Operator):
+class ZHILAN_OT_SimPiecesOnOff(bpy.types.Operator):
     """Switch the selected pattern pieces on or off, leaving the others as they are (an off piece is not sewn: add an accessory later and Simulate)"""
     bl_idname = "zhilan.pieces_on_off"
     bl_label = "Pieces On / Off"
@@ -897,7 +897,7 @@ class AC9_OT_SimPiecesOnOff(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimFreeze(bpy.types.Operator):
+class ZHILAN_OT_SimFreeze(bpy.types.Operator):
     """Freeze the selected pattern pieces (they stay where they are while the rest drapes), or unfreeze them"""
     bl_idname = "zhilan.freeze"
     bl_label = "Freeze"
@@ -925,7 +925,7 @@ class AC9_OT_SimFreeze(bpy.types.Operator):
 STATE_ITEMS = [(k, *bom_to_spec.S.STATE_NAMES[k]) for k in bom_to_spec.S.PIECE_STATES]
 
 
-class AC9_OT_SimPieceState(bpy.types.Operator):
+class ZHILAN_OT_SimPieceState(bpy.types.Operator):
     """Set the pieces' state (one of four): the selected pattern pieces, one piece, or a whole garment"""
     bl_idname = "zhilan.piece_state"
     bl_label = "Piece State"
@@ -996,7 +996,7 @@ class AC9_OT_SimPieceState(bpy.types.Operator):
         previous_text = store.text(context)
         try:
             if not current:
-                context.scene.ac9_cloth_sim.spec_text = t
+                context.scene.zhilan.spec_text = t
                 store.invalidate()
             needed = {n for n, v in display_state.snapshot(store.get(context)[0]).items() if v['missing']}
             for line in display_state.apply(context, store.get(context)[0], create_missing=True):
@@ -1007,7 +1007,7 @@ class AC9_OT_SimPieceState(bpy.types.Operator):
                 msg += MSG.message("; {0} adjusted shape(s) created", created)
         finally:
             if not current:
-                context.scene.ac9_cloth_sim.spec_text = previous_text
+                context.scene.zhilan.spec_text = previous_text
                 store.invalidate()
         if matched:
             msg += MSG.message("; {0} made the mirror image of the other half again", MSG.join(', ', matched))
@@ -1015,7 +1015,7 @@ class AC9_OT_SimPieceState(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimInvertPieceSelection(bpy.types.Operator):
+class ZHILAN_OT_SimInvertPieceSelection(bpy.types.Operator):
     """Select the other pattern pieces of this garment instead (a pair counts as one: a piece selected on one side leaves both halves out), e.g. to turn all the rest off with the state buttons"""
     bl_idname = "zhilan.invert_piece_selection"
     bl_label = "Invert Selection"
@@ -1078,7 +1078,7 @@ def _match_back(spec, back):
     return out
 
 
-class AC9_OT_SimSelectPiece(bpy.types.Operator):
+class ZHILAN_OT_SimSelectPiece(bpy.types.Operator):
     """Select this piece in the viewport (Shift: add it to the selection); its settings show in the Properties
     editor's Tool tab"""
     bl_idname = "zhilan.select_piece"
@@ -1104,7 +1104,7 @@ class AC9_OT_SimSelectPiece(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimSetUnits(bpy.types.Operator):
+class ZHILAN_OT_SimSetUnits(bpy.types.Operator):
     """Show every length in this unit: the pattern, the measurements and the fields (the particle distance stays mm). Only how lengths are shown; sizes stay. New files start in the unit pressed last"""
     bl_idname = "zhilan.set_units"
     bl_label = "Units"
@@ -1122,7 +1122,7 @@ class AC9_OT_SimSetUnits(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimRefresh(bpy.types.Operator):
+class ZHILAN_OT_SimRefresh(bpy.types.Operator):
     """Re-read the spec text (after editing the JSON by hand) and rebuild the pattern objects"""
     bl_idname = "zhilan.refresh"
     bl_label = "Reload Spec"
@@ -1144,7 +1144,7 @@ class AC9_OT_SimRefresh(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimPieceMesh(bpy.types.Operator):
+class ZHILAN_OT_SimPieceMesh(bpy.types.Operator):
     """Mesh the selected pattern pieces at their own size (finer for a small part, a particle distance per
     piece); 0 gives them back the Mesh Size. A mirrored pair takes the finer of its two. Used at the next Dress or
     Continue, and written in the simulation log"""
@@ -1185,10 +1185,10 @@ class AC9_OT_SimPieceMesh(bpy.types.Operator):
         return {'FINISHED'}
 
 
-from .elastic_edge import AC9_OT_ElasticEdge
+from .elastic_edge import ZHILAN_OT_ElasticEdge
 
 
-class AC9_OT_SimPieceElastic(bpy.types.Operator):
+class ZHILAN_OT_SimPieceElastic(bpy.types.Operator):
     """Make the selected pattern pieces elastic: the cloth's rest length along the piece's long axis becomes this
     share of the pattern's (a waistband, a cuff, a hem band); 100 % takes it off. A mirrored pair takes it together.
     Used at the next simulation (spec elastic, core/elastic.py)"""
@@ -1313,7 +1313,7 @@ def set_piece_layer(context, sel, k):
     return tx("{0} piece(s): layer {1}", len(both), int(k))
 
 
-class AC9_OT_SimSequenceLayer(bpy.types.Operator):
+class ZHILAN_OT_SimSequenceLayer(bpy.types.Operator):
     """为所选裁片分配模拟顺序，或选取同一层的裁片"""
     bl_idname = "zhilan.sequence_layer"
     bl_label = "顺序层"
@@ -1335,8 +1335,8 @@ class AC9_OT_SimSequenceLayer(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        from ..dress import AC9_OT_SimDress
-        return not AC9_OT_SimDress.running() and store.text(context) is not None
+        from ..dress import ZHILAN_OT_SimDress
+        return not ZHILAN_OT_SimDress.running() and store.text(context) is not None
 
     def invoke(self, context, event):
         self.extend = event.shift
@@ -1362,7 +1362,7 @@ class AC9_OT_SimSequenceLayer(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimLayersToZero(bpy.types.Operator):
+class ZHILAN_OT_SimLayersToZero(bpy.types.Operator):
     """将当前服装的所有裁片移回第 0 层，保留裁片和缝线"""
     bl_idname = "zhilan.layers_to_zero"
     bl_label = "全部归零"
@@ -1370,8 +1370,8 @@ class AC9_OT_SimLayersToZero(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        from ..dress import AC9_OT_SimDress
-        if AC9_OT_SimDress.running():
+        from ..dress import ZHILAN_OT_SimDress
+        if ZHILAN_OT_SimDress.running():
             return False
         spec = store.get(context)[0]
         return spec is not None and any(bom_to_spec.S.piece_layer(p) for p in spec.get('pieces', []))
@@ -1416,7 +1416,7 @@ def set_piece_elastic(context, sel, percent):
     return tx("{0} piece(s): ", len(sel)) + (tx("elastic {0:g} %", percent) if r < 1.0 else tx("not elastic"))
 
 
-class AC9_OT_SimProposeRoles(bpy.types.Operator):
+class ZHILAN_OT_SimProposeRoles(bpy.types.Operator):
     """Propose every piece's role (front, placket, collar stand, cuff ...) from the pattern's shape and the source's hints. Roles you set yourself are kept; the uncertain ones are marked to check"""
     bl_idname = "zhilan.propose_roles"
     bl_label = "Propose Roles"
@@ -1443,7 +1443,7 @@ def _role_items(self, context):
     return [(k, RO.EN[k], RO.VOCAB[k][0]) for k in RO.VOCAB]
 
 
-class AC9_OT_SimSetRole(bpy.types.Operator):
+class ZHILAN_OT_SimSetRole(bpy.types.Operator):
     """Set the role of the selected pattern pieces (and their mirrored twins)"""
     bl_idname = "zhilan.set_role"
     bl_label = "Set Role"
@@ -1475,7 +1475,7 @@ class AC9_OT_SimSetRole(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimSetStart(bpy.types.Operator):
+class ZHILAN_OT_SimSetStart(bpy.types.Operator):
     """How the selected pattern pieces (and their mirrored twins) start against the pieces they are sewn to. As Placed: from where they were placed. On Edge: placed as a ring, Simulate pulls them onto the sewn edge by their seams (Band on Edge lays them there first)"""
     bl_idname = "zhilan.set_start"
     bl_label = "Set Start"
@@ -1557,7 +1557,7 @@ def _fabric_spec(context):
     gets its default from the old Dress panel's Weight / Bending)."""
     spec, _ = store.get(context)
     spec = bom_to_spec.S.loads(bom_to_spec.S.dumps(spec))
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     FA.migrate(spec, props.fabric_weight, props.fabric_bending)
     return spec
 
@@ -1595,7 +1595,7 @@ def _bond_items(self, context):
     return _keep(items, owner='bond')
 
 
-class AC9_OT_SimPieceFabric(bpy.types.Operator):
+class ZHILAN_OT_SimPieceFabric(bpy.types.Operator):
     """The fabric of the selected pattern pieces (a mirrored pair takes it together): one of this garment's fabrics,
     a preset (added to the garment's list), or the garment's default. Used at the next simulation"""
     bl_idname = "zhilan.piece_fabric"
@@ -1716,7 +1716,7 @@ def piece_fabric_item(spec, name):
     return f"id:{f['id']}" if f and not (d and f['id'] == d['id']) else 'DEFAULT'
 
 
-class AC9_OT_SimPieceInterlining(bpy.types.Operator):
+class ZHILAN_OT_SimPieceInterlining(bpy.types.Operator):
     """The interlining of the selected pattern pieces (a collar, a stand, a cuff): its weight and bending are added
     to the piece's fabric. A mirrored pair takes it together. Used at the next simulation"""
     bl_idname = "zhilan.piece_interlining"
@@ -1774,7 +1774,7 @@ def piece_bond_item(spec, name):
     return f"preset:{b['preset']}" if b.get('preset') and FA.preset('interlinings', b['preset']) else 'OFF'
 
 
-class AC9_OT_SimFabricAdd(bpy.types.Operator):
+class ZHILAN_OT_SimFabricAdd(bpy.types.Operator):
     """Add a preset fabric to this garment's list (its numbers are copied in: a later preset change leaves it as it is)"""
     bl_idname = "zhilan.fabric_add"
     bl_label = "Add Fabric"
@@ -1798,7 +1798,7 @@ class AC9_OT_SimFabricAdd(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimFabricRemove(bpy.types.Operator):
+class ZHILAN_OT_SimFabricRemove(bpy.types.Operator):
     """Take this fabric off the garment's list; its pieces go to the default. The default stays (make another one
     the default first)"""
     bl_idname = "zhilan.fabric_remove"
@@ -1828,7 +1828,7 @@ class AC9_OT_SimFabricRemove(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimFabricDefault(bpy.types.Operator):
+class ZHILAN_OT_SimFabricDefault(bpy.types.Operator):
     """Make this fabric the garment's default: every piece without a fabric of its own takes it at the next
     simulation"""
     bl_idname = "zhilan.fabric_default"
@@ -1876,7 +1876,7 @@ def _select_pieces(context, names, extend):
     return n
 
 
-class AC9_OT_SimFabricSelect(bpy.types.Operator):
+class ZHILAN_OT_SimFabricSelect(bpy.types.Operator):
     """Select the pieces on this fabric in the viewport and show the fabric in Properties > Tool (Shift: add them to
     the selection)"""
     bl_idname = "zhilan.fabric_select"
@@ -1915,7 +1915,7 @@ class AC9_OT_SimFabricSelect(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimColliderSelect(bpy.types.Operator):
+class ZHILAN_OT_SimColliderSelect(bpy.types.Operator):
     """Select this collision object in the viewport (Shift: add it to the selection)"""
     bl_idname = "zhilan.collider_select"
     bl_label = "Select Collision Object"
@@ -1945,7 +1945,7 @@ class AC9_OT_SimColliderSelect(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimFabricNew(bpy.types.Operator):
+class ZHILAN_OT_SimFabricNew(bpy.types.Operator):
     """A new fabric with the default fabric's numbers (pick a preset or edit it in Properties > Tool)"""
     bl_idname = "zhilan.fabric_new"
     bl_label = "New Fabric"
@@ -1970,7 +1970,7 @@ def _preset_items(self, context):
                   for p in FA.presets()['fabrics']], owner='fabric_preset')
 
 
-class AC9_OT_SimFabricPreset(bpy.types.Operator):
+class ZHILAN_OT_SimFabricPreset(bpy.types.Operator):
     """This fabric takes a preset's name and numbers (every piece on it takes them at the next simulation)"""
     bl_idname = "zhilan.fabric_preset"
     bl_label = "Fabric Preset"
@@ -2001,7 +2001,7 @@ class AC9_OT_SimFabricPreset(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimFabricEdit(bpy.types.Operator):
+class ZHILAN_OT_SimFabricEdit(bpy.types.Operator):
     """Change this fabric's numbers (every piece on it takes them at the next simulation). An edited preset is
     no longer the preset: its name gets (edited)"""
     bl_idname = "zhilan.fabric_edit"
@@ -2107,7 +2107,7 @@ def _interlining_preset_items(self, context):
                   for p in FA.presets()['interlinings']], owner='interlining_preset')
 
 
-class AC9_OT_SimInterliningNew(bpy.types.Operator):
+class ZHILAN_OT_SimInterliningNew(bpy.types.Operator):
     """A new interlining for this garment (pick a preset or edit it in Properties > Tool); give it to pieces in
     their Interlining field"""
     bl_idname = "zhilan.interlining_new"
@@ -2128,7 +2128,7 @@ class AC9_OT_SimInterliningNew(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimInterliningPreset(bpy.types.Operator):
+class ZHILAN_OT_SimInterliningPreset(bpy.types.Operator):
     """This interlining takes a preset's name and numbers (every piece with it takes them at the next simulation)"""
     bl_idname = "zhilan.interlining_preset"
     bl_label = "Interlining Preset"
@@ -2157,7 +2157,7 @@ class AC9_OT_SimInterliningPreset(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimInterliningEdit(bpy.types.Operator):
+class ZHILAN_OT_SimInterliningEdit(bpy.types.Operator):
     """Change this interlining's numbers (every piece with it takes them at the next simulation). An edited preset
     is no longer the preset: its name gets (edited)"""
     bl_idname = "zhilan.interlining_edit"
@@ -2221,7 +2221,7 @@ class AC9_OT_SimInterliningEdit(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimInterliningRemove(bpy.types.Operator):
+class ZHILAN_OT_SimInterliningRemove(bpy.types.Operator):
     """Take this interlining off the garment's list; its pieces have none then"""
     bl_idname = "zhilan.interlining_remove"
     bl_label = "Remove Interlining"
@@ -2248,7 +2248,7 @@ class AC9_OT_SimInterliningRemove(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimInterliningSelect(bpy.types.Operator):
+class ZHILAN_OT_SimInterliningSelect(bpy.types.Operator):
     """Select the pieces with this interlining in the viewport and show it in Properties > Tool (Shift: add them
     to the selection)"""
     bl_idname = "zhilan.interlining_select"
@@ -2287,13 +2287,13 @@ class AC9_OT_SimInterliningSelect(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (AC9_OT_SimSetUnits, AC9_OT_SimFoldMatchMirror, AC9_OT_SimLayersToZero, AC9_OT_SimProposeRoles,AC9_OT_SimSetRole, AC9_OT_SimSetStart, AC9_OT_SimImportBOM, AC9_OT_SimUseSelectedPieces, AC9_OT_SimGarmentFromSelection,
-           AC9_OT_SimSequenceLayer, AC9_OT_SimSelectGarment, AC9_OT_SimRenameGarment, AC9_OT_SimSwitchGarment, AC9_OT_SimEnableAllPieces,
-           AC9_OT_SimSeamsFromBOM, AC9_OT_SimReadDrape, AC9_OT_SimSeamEdit, AC9_OT_SimSeamPath, AC9_OT_SimSeamPathPart, AC9_OT_SimSeamAttach, AC9_OT_SimSeamAttachUntil, AC9_OT_SimSetFold, AC9_OT_SimPiecesOnOff, AC9_OT_SimFreeze, AC9_OT_SimPieceState, AC9_OT_SimInvertPieceSelection, AC9_OT_SimSelectPiece, AC9_OT_SimRefresh,
-           AC9_OT_SimPieceMesh, AC9_OT_SimPieceElastic, AC9_OT_ElasticEdge, AC9_OT_SimPieceFabric, AC9_OT_SimPieceInterlining,
-           AC9_OT_SimFabricAdd, AC9_OT_SimFabricRemove, AC9_OT_SimFabricDefault, AC9_OT_SimFabricSelect, AC9_OT_SimColliderSelect, AC9_OT_SimFabricNew,
-           AC9_OT_SimFabricPreset, AC9_OT_SimFabricEdit, AC9_OT_SimInterliningNew, AC9_OT_SimInterliningPreset,
-           AC9_OT_SimInterliningEdit, AC9_OT_SimInterliningRemove, AC9_OT_SimInterliningSelect)
+CLASSES = (ZHILAN_OT_SimSetUnits, ZHILAN_OT_SimFoldMatchMirror, ZHILAN_OT_SimLayersToZero, ZHILAN_OT_SimProposeRoles,ZHILAN_OT_SimSetRole, ZHILAN_OT_SimSetStart, ZHILAN_OT_SimImportBOM, ZHILAN_OT_SimUseSelectedPieces, ZHILAN_OT_SimGarmentFromSelection,
+           ZHILAN_OT_SimSequenceLayer, ZHILAN_OT_SimSelectGarment, ZHILAN_OT_SimRenameGarment, ZHILAN_OT_SimSwitchGarment, ZHILAN_OT_SimEnableAllPieces,
+           ZHILAN_OT_SimSeamsFromBOM, ZHILAN_OT_SimReadDrape, ZHILAN_OT_SimSeamEdit, ZHILAN_OT_SimSeamPath, ZHILAN_OT_SimSeamPathPart, ZHILAN_OT_SimSeamAttach, ZHILAN_OT_SimSeamAttachUntil, ZHILAN_OT_SimSetFold, ZHILAN_OT_SimPiecesOnOff, ZHILAN_OT_SimFreeze, ZHILAN_OT_SimPieceState, ZHILAN_OT_SimInvertPieceSelection, ZHILAN_OT_SimSelectPiece, ZHILAN_OT_SimRefresh,
+           ZHILAN_OT_SimPieceMesh, ZHILAN_OT_SimPieceElastic, ZHILAN_OT_ElasticEdge, ZHILAN_OT_SimPieceFabric, ZHILAN_OT_SimPieceInterlining,
+           ZHILAN_OT_SimFabricAdd, ZHILAN_OT_SimFabricRemove, ZHILAN_OT_SimFabricDefault, ZHILAN_OT_SimFabricSelect, ZHILAN_OT_SimColliderSelect, ZHILAN_OT_SimFabricNew,
+           ZHILAN_OT_SimFabricPreset, ZHILAN_OT_SimFabricEdit, ZHILAN_OT_SimInterliningNew, ZHILAN_OT_SimInterliningPreset,
+           ZHILAN_OT_SimInterliningEdit, ZHILAN_OT_SimInterliningRemove, ZHILAN_OT_SimInterliningSelect)
 
 
 def register():

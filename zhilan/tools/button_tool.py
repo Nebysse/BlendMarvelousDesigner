@@ -207,7 +207,7 @@ def _selected(context, spec):
     return BU.selected_ids(context, spec) if spec.get('buttons') else []
 
 
-# ---------------------------------------------------------------- the hover (called by toolbar.AC9_OT_SimToolHover)
+# ---------------------------------------------------------------- the hover (called by toolbar.ZHILAN_OT_SimToolHover)
 
 def _point(context, mx, my, spec, outlines):
     """(piece, layout mm) under region (mx, my), or (None, None); the click's dot on the cloth (garment_mark) is
@@ -286,7 +286,7 @@ def clear():
 
 # ---------------------------------------------------------------- Edit Buttons: pick, drag, box
 
-class AC9_OT_SimButtonEditPress(bpy.types.Operator):
+class ZHILAN_OT_SimButtonEditPress(bpy.types.Operator):
     """(internal) Edit Buttons' press: a click picks the button or hole under it (Shift: add / take out), a drag
     moves it, a drag on nothing picks those in the box"""
     bl_idname = "zhilan.button_edit_press"
@@ -410,7 +410,7 @@ class AC9_OT_SimButtonEditPress(bpy.types.Operator):
 
 # ---------------------------------------------------------------- Add Buttons
 
-class AC9_OT_SimButtonPlace(bpy.types.Operator):
+class ZHILAN_OT_SimButtonPlace(bpy.types.Operator):
     """(internal) Add Buttons' click: the button (or the row) there, then a click where its hole goes"""
     bl_idname = "zhilan.button_place"
     bl_label = "Add Buttons"
@@ -525,7 +525,7 @@ class AC9_OT_SimButtonPlace(bpy.types.Operator):
 
 # ---------------------------------------------------------------- X / Del and the right-click menu
 
-class AC9_OT_SimButtonDeleteKey(bpy.types.Operator):
+class ZHILAN_OT_SimButtonDeleteKey(bpy.types.Operator):
     """Delete the button under the cursor (and its hole), only the hole under it (the button stays, for show), or
     the picked buttons"""
     bl_idname = "zhilan.button_delete_key"
@@ -554,9 +554,9 @@ class AC9_OT_SimButtonDeleteKey(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_MT_SimButtonContext(bpy.types.Menu):
+class ZHILAN_MT_SimButtonContext(bpy.types.Menu):
     bl_label = "Buttons"
-    bl_idname = "AC9_MT_sim_button_context"
+    bl_idname = "ZHILAN_MT_sim_button_context"
 
     def draw(self, context):
         lay = self.layout
@@ -574,7 +574,7 @@ class AC9_MT_SimButtonContext(bpy.types.Menu):
         op.button = ''
 
 
-class AC9_OT_SimButtonContext(bpy.types.Operator):
+class ZHILAN_OT_SimButtonContext(bpy.types.Operator):
     """(internal) The right-click on a button tool: the button under the cursor picked if it is not, then its menu"""
     bl_idname = "zhilan.button_context"
     bl_label = "Button Menu"
@@ -590,7 +590,7 @@ class AC9_OT_SimButtonContext(bpy.types.Operator):
         if not _selected(context, spec):
             self.report({'WARNING'}, MSG.message("Click a button first"))
             return {'CANCELLED'}
-        bpy.ops.wm.call_menu(name=AC9_MT_SimButtonContext.bl_idname)
+        bpy.ops.wm.call_menu(name=ZHILAN_MT_SimButtonContext.bl_idname)
         return {'FINISHED'}
 
 
@@ -625,7 +625,7 @@ def draw_add_settings(context, layout):
     row.prop(sc, "ac9_button_target", expand=True)
 
 
-class AC9_WT_EditButtons(bpy.types.WorkSpaceTool):
+class ZHILAN_WT_EditButtons(bpy.types.WorkSpaceTool):
     bl_space_type = 'VIEW_3D'
     bl_context_mode = 'OBJECT'
     bl_idname = "zhilan.edit_buttons_tool"
@@ -641,7 +641,7 @@ class AC9_WT_EditButtons(bpy.types.WorkSpaceTool):
         TB.header_hint(layout, 'EDIT_BUTTONS')
 
 
-class AC9_WT_AddButtons(bpy.types.WorkSpaceTool):
+class ZHILAN_WT_AddButtons(bpy.types.WorkSpaceTool):
     bl_space_type = 'VIEW_3D'
     bl_context_mode = 'OBJECT'
     bl_idname = "zhilan.add_button_tool"
@@ -750,8 +750,8 @@ def _draw():
 
 # ---------------------------------------------------------------- registration
 
-CLASSES = (AC9_OT_SimButtonEditPress, AC9_OT_SimButtonPlace, AC9_OT_SimButtonDeleteKey, AC9_MT_SimButtonContext,
-           AC9_OT_SimButtonContext)
+CLASSES = (ZHILAN_OT_SimButtonEditPress, ZHILAN_OT_SimButtonPlace, ZHILAN_OT_SimButtonDeleteKey, ZHILAN_MT_SimButtonContext,
+           ZHILAN_OT_SimButtonContext)
 
 PROPS = dict(
     ac9_button_layout=lambda: bpy.props.EnumProperty(

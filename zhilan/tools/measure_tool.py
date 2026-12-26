@@ -197,7 +197,7 @@ def remeasure_all(context, ob, data, cache):
 
 
 def _body(context):
-    return context.scene.ac9_cloth_sim.body
+    return context.scene.zhilan.body
 
 
 def _round(P, nd=1):
@@ -423,7 +423,7 @@ def _pattern_rows(spec, outlines):
 
 # ---------------------------------------------------------------- operators
 
-class AC9_OT_MeasureBody(bpy.types.Operator):
+class ZHILAN_OT_MeasureBody(bpy.types.Operator):
     """Measure the body: heights, girths (a tape measure round the bust, waist, hip, neck, arms and legs) and the
     back length. The girths are drawn round the body. The avatar must stand upright, facing -Y"""
     bl_idname = "zhilan.measure_body"
@@ -458,7 +458,7 @@ class AC9_OT_MeasureBody(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_MeasureResetLevels(bpy.types.Operator):
+class ZHILAN_OT_MeasureResetLevels(bpy.types.Operator):
     """Put every level back where Measure Body finds it"""
     bl_idname = "zhilan.measure_reset_levels"
     bl_label = "Reset Positions"
@@ -503,7 +503,7 @@ def _nearest_poly(polys, xy):
     return best
 
 
-class AC9_OT_MeasureMoveLevel(bpy.types.Operator):
+class ZHILAN_OT_MeasureMoveLevel(bpy.types.Operator):
     """Edit a measurement on the body: drag a measured line up or down the body, or a tape you laid to another place (a ring slides with the cursor, the nearest point of a tape follows it). release keeps, Esc or right-click puts it back"""
     bl_idname = "zhilan.measure_move_level"
     bl_label = "Edit Measure"
@@ -531,7 +531,7 @@ class AC9_OT_MeasureMoveLevel(bpy.types.Operator):
         """{'item:<key>' | 'tape:<name>': screen points} of what can be dragged (not a height)."""
         geo = read(self.ob, GEO)
         its = self.data.get('items', {})
-        mp = context.scene.ac9_cloth_sim_measure
+        mp = context.scene.zhilan_measure
         P = {'item:' + k: v for k, v in _screen_polys(context, self.ob, geo.get('items', {}) if mp.show_body else {}).items()
              if its.get(k, {}).get('kind') != 'height' and k != 'back_length'}
         P.update({'tape:' + k: v for k, v in _screen_polys(context, self.ob, geo.get('tapes', {}) if mp.show else {}).items()})
@@ -712,7 +712,7 @@ PLANES = [('AUTO', "Auto", "Across the nearest limb, or level round the torso"),
           ('SIDE', "Side", "A vertical ring seen from the side")]
 
 
-class AC9_OT_MeasureTape(bpy.types.Operator):
+class ZHILAN_OT_MeasureTape(bpy.types.Operator):
     """Tape round the body: choose three points, or one point with a direction in Tool Settings"""
     bl_idname = "zhilan.measure_tape"
     bl_label = "Tape"
@@ -928,7 +928,7 @@ class AC9_OT_MeasureTape(bpy.types.Operator):
         return {'RUNNING_MODAL'}
 
 
-class AC9_OT_MeasureTapeRemove(bpy.types.Operator):
+class ZHILAN_OT_MeasureTapeRemove(bpy.types.Operator):
     """Remove this tape"""
     bl_idname = "zhilan.measure_tape_remove"
     bl_label = "Remove Tape"
@@ -939,8 +939,8 @@ class AC9_OT_MeasureTapeRemove(bpy.types.Operator):
     def execute(self, context):
         ob = _body(context)
         data = read(ob)
-        if context.scene.ac9_cloth_sim_measure.sel == 'tape:' + self.name:
-            context.scene.ac9_cloth_sim_measure.sel = ''
+        if context.scene.zhilan_measure.sel == 'tape:' + self.name:
+            context.scene.zhilan_measure.sel = ''
         data['tapes'] = [t for t in data.get('tapes', []) if t['name'] != self.name]
         geo = read(ob, GEO)
         geo.get('tapes', {}).pop(self.name, None)
@@ -950,7 +950,7 @@ class AC9_OT_MeasureTapeRemove(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_MeasureGarment(bpy.types.Operator):
+class ZHILAN_OT_MeasureGarment(bpy.types.Operator):
     """Measure the dressed garment round the body's measured lines (as it is on screen now): its girth there, and
     the ease -- how much longer than the body it is"""
     bl_idname = "zhilan.measure_garment"
@@ -1019,7 +1019,7 @@ def _measurement_job(go):
 def _auto_garment(scene, depsgraph=None):
     # Measure a completed result, not a run being assigned or displayed. Do
     # not consume its identity here: completion will trigger the measurement.
-    if dress.AC9_OT_SimDress._active_instance is not None:
+    if dress.ZHILAN_OT_SimDress._active_instance is not None:
         return
     try:
         objs = [o for o in scene.objects if o.type == 'MESH' and o.name.startswith(dress.GARMENT_PREFIX)]
@@ -1034,7 +1034,7 @@ def _auto_garment(scene, depsgraph=None):
         if _jobs[key] == job:
             continue
         _jobs[key] = job
-        bo = scene.ac9_cloth_sim.body
+        bo = scene.zhilan.body
         if not job or bo is None or not read(bo).get('items'):
             continue
         _pending_results[key] = dict(name=go.name, uid=go.session_uid, scene=scene.name, job=job)
@@ -1044,7 +1044,7 @@ def _auto_garment(scene, depsgraph=None):
 
 def _measure_completed():
     """Heavy measurement never runs inside evaluated_depsgraph_get / Start."""
-    if dress.AC9_OT_SimDress._active_instance is not None:
+    if dress.ZHILAN_OT_SimDress._active_instance is not None:
         return 0.1
     for key, request in list(_pending_results.items()):
         _pending_results.pop(key, None)
@@ -1053,7 +1053,7 @@ def _measure_completed():
         if (go is None or scene is None or go.session_uid != request['uid']
                 or _measurement_job(go) != request['job']):
             continue
-        bo = scene.ac9_cloth_sim.body
+        bo = scene.zhilan.body
         if bo is None:
             continue
         try:
@@ -1064,7 +1064,7 @@ def _measure_completed():
     return None
 
 
-class AC9_OT_MeasureSetTarget(bpy.types.Operator):
+class ZHILAN_OT_MeasureSetTarget(bpy.types.Operator):
     """The finished size this measurement should have (from the size chart); 0 clears it"""
     bl_idname = "zhilan.measure_set_target"
     bl_label = "Target"
@@ -1103,7 +1103,7 @@ class AC9_OT_MeasureSetTarget(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_MeasureHighlight(bpy.types.Operator):
+class ZHILAN_OT_MeasureHighlight(bpy.types.Operator):
     """Show where this is measured on the body"""
     bl_idname = "zhilan.measure_highlight"
     bl_label = "Highlight"
@@ -1153,7 +1153,7 @@ def _snap_outline(context, outlines, xy, step=2.0):
     return best
 
 
-class AC9_OT_MeasurePattern(bpy.types.Operator):
+class ZHILAN_OT_MeasurePattern(bpy.types.Operator):
     """Measure on the flat pattern: click two points on piece outlines. Kept as a row of the pattern lengths
     (straight, and along the outline when both are on one piece). Esc ends"""
     bl_idname = "zhilan.measure_pattern"
@@ -1240,7 +1240,7 @@ class AC9_OT_MeasurePattern(bpy.types.Operator):
         return {'RUNNING_MODAL'}
 
 
-class AC9_OT_MeasurePatternRemove(bpy.types.Operator):
+class ZHILAN_OT_MeasurePatternRemove(bpy.types.Operator):
     """Remove this pattern length"""
     bl_idname = "zhilan.measure_pattern_remove"
     bl_label = "Remove Length"
@@ -1268,7 +1268,7 @@ def _set_show_tapes(props, visible):
     props['show'] = visible
 
 
-class AC9MeasureProps(bpy.types.PropertyGroup):
+class ZhilanMeasureProps(bpy.types.PropertyGroup):
     sel: StringProperty(options={'HIDDEN', 'SKIP_SAVE'},
                         description="The picked measurement: item:<key> | tape:<name> | pattern:<name> (measure_edit)")
     show: BoolProperty(name=OP.label("show"), default=True, update=lambda s, c: _redraw(c),
@@ -1293,20 +1293,20 @@ def _target(spec, key):
     return (spec or {}).get('measure', {}).get('targets', {}).get(key) if spec else None
 
 
-class AC9_PT_SimMeasure(bpy.types.Panel):
+class ZHILAN_PT_SimMeasure(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = "织岚"
     bl_label = "Measure"
     bl_translation_context = CTX
     # folded under the Body panel, whose field and Add Avatar it used to hold (user 2026-11-28)
-    bl_parent_id = "AC9_PT_SimBody"
+    bl_parent_id = "ZHILAN_PT_SimBody"
     bl_options = {'DEFAULT_CLOSED'}
 
     def draw(self, context):
         layout = self.layout
-        props = context.scene.ac9_cloth_sim
-        mp = context.scene.ac9_cloth_sim_measure
+        props = context.scene.zhilan
+        mp = context.scene.zhilan_measure
         row = layout.row(align=True)
         row.operator("zhilan.measure_body", text="Measure Body")
         row.operator("zhilan.measure_garment", text="Measure Garment")
@@ -1359,12 +1359,12 @@ class AC9_PT_SimMeasure(bpy.types.Panel):
             box.label(text=tx("Cloth: frame {0}", gdat['frame']), icon='TIME')
 
 
-class AC9_PT_SimMeasureGarment(bpy.types.Panel):
+class ZHILAN_PT_SimMeasureGarment(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = "织岚"
     bl_label = "Size Check"
-    bl_parent_id = "AC9_PT_SimMeasure"
+    bl_parent_id = "ZHILAN_PT_SimMeasure"
     bl_options = {'DEFAULT_CLOSED'}
 
     @classmethod
@@ -1441,7 +1441,7 @@ def _build(context):
     """The world (m) lines to draw, rebuilt when the stored data or the body's place changes."""
     global _draw_cache
     ob = _body(context)
-    mp = context.scene.ac9_cloth_sim_measure
+    mp = context.scene.zhilan_measure
     spec, outlines = store.get(context)
     go = garment_object(context)
     visible_pattern = VV.pattern_names(context, spec)
@@ -1456,12 +1456,12 @@ def _build(context):
     key = (ob.name if ob else None, ob[PROP] if ob is not None and PROP in ob else None,
            ob[GEO] if ob is not None and GEO in ob else None, tuple(map(tuple, ob.matrix_world)) if ob else None,
            go[PROP] if go is not None and PROP in go else None, id(spec), _ui['hot'],
-           context.scene.ac9_cloth_sim_measure.sel, visible_pattern, body_visible, garment_visible, mp.show_body, mp.show,
+           context.scene.zhilan_measure.sel, visible_pattern, body_visible, garment_visible, mp.show_body, mp.show,
            (context.scene.unit_settings.system, context.scene.unit_settings.length_unit))   # labels in the unit
     if _draw_cache['key'] == key:
         return _draw_cache
     from ..operators import measure_edit as MEE
-    sel = context.scene.ac9_cloth_sim_measure.sel
+    sel = context.scene.zhilan_measure.sel
     out = {'key': key, 'body': [], 'hot': [], 'sel': [], 'tapes': [], 'garment': [], 'labels': [], 'pattern': [],
            'polys': [], 'sources': {}}
 
@@ -1519,7 +1519,7 @@ def _build(context):
 
 
 def _preview_allowed(context):
-    if not context.scene.ac9_cloth_sim_measure.show:
+    if not context.scene.zhilan_measure.show:
         return False
     if _ui['preview_domain'] == 'WORLD':
         return VV.object_decoration_allowed(context, bpy.data.objects.get(_ui['preview_owner'] or ''))
@@ -1530,9 +1530,9 @@ def _preview_allowed(context):
 
 def _draw_view():
     context = bpy.context
-    mp = getattr(context.scene, 'ac9_cloth_sim_measure', None)
+    mp = getattr(context.scene, 'zhilan_measure', None)
     from ..views import overlay
-    if mp is None or not (mp.show_body or mp.show) or not overlay.master_here(context, context.scene.ac9_cloth_sim):
+    if mp is None or not (mp.show_body or mp.show) or not overlay.master_here(context, context.scene.zhilan):
         return
     g = _build(context)
     region = context.region
@@ -1571,9 +1571,9 @@ def _draw_view():
 
 def _draw_px():
     context = bpy.context
-    mp = getattr(context.scene, 'ac9_cloth_sim_measure', None)
+    mp = getattr(context.scene, 'zhilan_measure', None)
     from ..views import overlay
-    if mp is None or not (mp.show_body or mp.show) or not overlay.master_here(context, context.scene.ac9_cloth_sim):
+    if mp is None or not (mp.show_body or mp.show) or not overlay.master_here(context, context.scene.zhilan):
         return
     g = _build(context)
     labels = list(g['labels']) if g else []
@@ -1604,10 +1604,10 @@ def _redraw(context):
 
 # ---------------------------------------------------------------- registration
 
-CLASSES = (AC9MeasureProps, AC9_OT_MeasureBody, AC9_OT_MeasureResetLevels, AC9_OT_MeasureMoveLevel, AC9_OT_MeasureTape,
-           AC9_OT_MeasureTapeRemove, AC9_OT_MeasureGarment, AC9_OT_MeasureSetTarget, AC9_OT_MeasureHighlight,
-           AC9_OT_MeasurePattern, AC9_OT_MeasurePatternRemove, AC9_PT_SimMeasure,
-           AC9_PT_SimMeasureGarment)
+CLASSES = (ZhilanMeasureProps, ZHILAN_OT_MeasureBody, ZHILAN_OT_MeasureResetLevels, ZHILAN_OT_MeasureMoveLevel, ZHILAN_OT_MeasureTape,
+           ZHILAN_OT_MeasureTapeRemove, ZHILAN_OT_MeasureGarment, ZHILAN_OT_MeasureSetTarget, ZHILAN_OT_MeasureHighlight,
+           ZHILAN_OT_MeasurePattern, ZHILAN_OT_MeasurePatternRemove, ZHILAN_PT_SimMeasure,
+           ZHILAN_PT_SimMeasureGarment)
 
 
 @bpy.app.handlers.persistent
@@ -1622,7 +1622,7 @@ def register():
     bpy.app.handlers.redo_post.append(_measurement_undo)
     for c in CLASSES:
         bpy.utils.register_class(c)
-    bpy.types.Scene.ac9_cloth_sim_measure = PointerProperty(type=AC9MeasureProps)
+    bpy.types.Scene.zhilan_measure = PointerProperty(type=ZhilanMeasureProps)
     _handles.append(bpy.types.SpaceView3D.draw_handler_add(_draw_view, (), 'WINDOW', 'POST_VIEW'))
     _handles.append(bpy.types.SpaceView3D.draw_handler_add(_draw_px, (), 'WINDOW', 'POST_PIXEL'))
     bpy.app.handlers.depsgraph_update_post.append(_auto_garment)
@@ -1646,6 +1646,6 @@ def unregister():
         if getattr(h, '__name__', '') == '_auto_garment':
             bpy.app.handlers.depsgraph_update_post.remove(h)
     _jobs.clear()
-    del bpy.types.Scene.ac9_cloth_sim_measure
+    del bpy.types.Scene.zhilan_measure
     for c in reversed(CLASSES):
         bpy.utils.unregister_class(c)

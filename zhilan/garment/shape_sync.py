@@ -191,7 +191,7 @@ def require_write_source(ob, *, spec=None, prepared=None, material_target=None):
     except SyncError:
         if ob.data.get('ac9_material_topology_schema') is not None:raise
     if prepared is None:
-        prepared = DR.prepare(bpy.context,bpy.context.scene.ac9_cloth_sim.mesh_size,shapes_only=True,placed_only=True)
+        prepared = DR.prepare(bpy.context,bpy.context.scene.zhilan.mesh_size,shapes_only=True,placed_only=True)
     return require_input(ob.data,str(ob.get(PV.PROP,ob.name)),expected_vertices=ob.get(PV.NV_PROP),
                          spec=spec,prepared=prepared,twin=ob.get(PV.TWIN_PROP),linked=any(m.type=='MIRROR' for m in ob.modifiers))
 
@@ -226,7 +226,7 @@ def _consume_if_complete(context, prepared):
     from .. import store, dress as DR
     from ..tools import draft_tool as DT
     spec = store.get(context)[0]
-    if spec is None or not context.scene.ac9_cloth_sim.sync_pending:
+    if spec is None or not context.scene.zhilan.sync_pending:
         return
     # A partial placed-shape operation cannot consume a pending transfer of the dressed result.
     g = DR.garment(spec)
@@ -313,7 +313,7 @@ def refresh(context, spec, names, *, prepared=None, preparation=None, sync_folds
             with DR.preparation(context) as owner:
                 return refresh(context, spec, names, prepared=prepared, preparation=owner, sync_folds=sync_folds)
         except Exception:
-            context.scene.ac9_cloth_sim.sync_pending = True
+            context.scene.zhilan.sync_pending = True
             raise
     active = getattr(preparation, '_shape_sync_active', set())
     obs = PV.objects(spec)
@@ -337,7 +337,7 @@ def refresh(context, spec, names, *, prepared=None, preparation=None, sync_folds
     missing = {n for n in requested if n in spec.get('placement',{}) and n not in obs}
     unknown = [n for n in missing if sources.get(n) not in obs or obs[sources[n]].get(PV.PROP) != sources[n]]
     if unknown:
-        context.scene.ac9_cloth_sim.sync_pending = True
+        context.scene.zhilan.sync_pending = True
         raise MSG.error(SyncError, "adjusted shape not updated: {0}", ', '.join(sorted(unknown)))
     todo = sorted(n for n in requested if ((n in obs and obs[n].get(PV.PROP) == n) or n in missing) and n not in active)
     if not todo:
@@ -361,7 +361,7 @@ def refresh(context, spec, names, *, prepared=None, preparation=None, sync_folds
                 if ob.data.get('ac9_material_topology_schema') is not None:
                     raise
                 legacy.append(ob)
-        res = prepared if prepared is not None else DR.prepare(context, context.scene.ac9_cloth_sim.mesh_size,
+        res = prepared if prepared is not None else DR.prepare(context, context.scene.zhilan.mesh_size,
                     shapes_only=True, placed_only=True, preparation=preparation)
         for ob in dict.fromkeys(legacy):
             if not legacy_topology_proven_mesh(ob.data,ob.get(PV.PROP),spec,res,twin=ob.get(PV.TWIN_PROP),linked=any(m.type=='MIRROR' for m in ob.modifiers)):
@@ -476,7 +476,7 @@ def refresh(context, spec, names, *, prepared=None, preparation=None, sync_folds
         return Result(res, tuple(updated), tuple(unchanged), tuple(deferred))
     except Exception as exc:
         backup.rollback()
-        context.scene.ac9_cloth_sim.sync_pending = True
+        context.scene.zhilan.sync_pending = True
         if isinstance(exc, SyncError):raise
         raise SyncError(str(exc)) from exc
     finally:

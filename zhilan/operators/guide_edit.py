@@ -28,7 +28,7 @@ from ..core import guide_kind as GK
 from ..core import guide_shape as GS
 from ..core import spec as S
 
-GUIDE_COLL = "AC9_ClothSim_Guides"
+GUIDE_COLL = "Zhilan_Guides"
 PROP = "ac9_guide"             # the guide's name on its object
 MM = 0.001
 SEG = 32
@@ -333,7 +333,7 @@ def _write(context, deleted=False):
         return False
     _state['owner'], note = store.commit(context, sp, owner=owner)
     if note:
-        MSG.set_status(context.scene.ac9_cloth_sim, note)
+        MSG.set_status(context.scene.zhilan, note)
     overlay.invalidate()
     return True
 
@@ -388,7 +388,7 @@ def _mirror_moved(scene):
     obs = objects()
     if not obs:
         return
-    props = scene.ac9_cloth_sim
+    props = scene.zhilan
     moved = [n for n, ob in obs.items() if _state['mat'].get(n) != tuple(map(tuple, ob.matrix_world))]
     if not moved:
         return
@@ -437,7 +437,7 @@ def _flush():
                 if a.type == 'VIEW_3D':
                     a.tag_redraw()
     except store.EditChanged as exc:
-        MSG.set_status(bpy.context.scene.ac9_cloth_sim, str(exc))
+        MSG.set_status(bpy.context.scene.zhilan, str(exc))
     return None
 
 
@@ -462,7 +462,7 @@ def _restore_session():
     return None
 
 
-class AC9_OT_SimEditGuides(bpy.types.Operator):
+class ZHILAN_OT_SimEditGuides(bpy.types.Operator):
     """Edit the placement guides by hand: click a cylinder to pick it (orange), move and turn it with the gizmo, set
     its thickness and length in the Tool tab. With Mirror on, a left / right pair follows as its mirror image (light
     orange). Done puts the adjusted shapes back on the new guides"""
@@ -498,7 +498,7 @@ class AC9_OT_SimEditGuides(bpy.types.Operator):
                 # (Fable docs/reviews/REVIEW_fable_move_by_hand_unified_2026-10-22.md §1-e)
                 try:
                     with PB.operation(context) as preparation:
-                        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+                        res = D.prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
                         g = D.garment(sp)
                         from ..garment import placement
                         placement.replace_prepared(context, sp, res, reset=had,
@@ -554,7 +554,7 @@ def _tool_before(context):
 def _use_tool(context, idname):
     """The 3D views' tool set to idname (an Zhilan tool only while the pattern tools are shown). True when set."""
     from ..ui import toolbar as TB
-    if not idname or (idname in TB.ALL_TOOL_IDS and not context.scene.ac9_cloth_sim.pattern_tools):
+    if not idname or (idname in TB.ALL_TOOL_IDS and not context.scene.zhilan.pattern_tools):
         return False
     area = context.area if context.area is not None and context.area.type == 'VIEW_3D' else next(
         (a for a in context.screen.areas if a.type == 'VIEW_3D'), None) if context.screen else None
@@ -587,7 +587,7 @@ def _change(context, fn, pick=None):
     except store.EditChanged as exc:        # another scene or document: said, not an error window (Fable A-8)
         return MSG.exception_message(exc)
     if note:
-        MSG.set_status(context.scene.ac9_cloth_sim, note)
+        MSG.set_status(context.scene.zhilan, note)
     coll = bpy.data.collections.get(GUIDE_COLL)
     for ob in list(objects().values()):
         me = ob.data
@@ -684,7 +684,7 @@ def _set_name(self, value):
     before = set(sp['guides'])
     why = rename(sp, n[0], value)
     if why:
-        MSG.set_status(context.scene.ac9_cloth_sim, why)
+        MSG.set_status(context.scene.zhilan, why)
         return
     gone, new = sorted(before - set(sp['guides'])), sorted(set(sp['guides']) - before)
     _state['owner'], note = store.commit(context, sp, owner=_state['owner'])
@@ -703,7 +703,7 @@ def _set_name(self, value):
     _state['mat'] = {k: tuple(map(tuple, ob.matrix_world)) for k, ob in objects().items()}
     overlay.invalidate()
     if note:
-        MSG.set_status(context.scene.ac9_cloth_sim, note)
+        MSG.set_status(context.scene.zhilan, note)
 
 
 def _picked_ob():
@@ -824,7 +824,7 @@ def draw_tool_tab(layout, context):
     row.operator("zhilan.guide_remove_picked", icon='X')
 
 
-class AC9_OT_SimGuideRemovePicked(bpy.types.Operator):
+class ZHILAN_OT_SimGuideRemovePicked(bpy.types.Operator):
     """Remove the picked guide and its left / right partner (the six found on the Body too: Rebuild Auto Guides
     makes those again). Not while pieces are placed round them"""
     bl_idname = "zhilan.guide_remove_picked"
@@ -852,7 +852,7 @@ class AC9_OT_SimGuideRemovePicked(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimGuideMakePair(bpy.types.Operator):
+class ZHILAN_OT_SimGuideMakePair(bpy.types.Operator):
     """Add the picked guide's mirror image on the other side of the body as its partner (named _L / _R); the two then
     move together with L/R together on"""
     bl_idname = "zhilan.guide_make_pair"
@@ -908,7 +908,7 @@ def set_shape(spec, name, shp):
     return ''
 
 
-class AC9_OT_SimGuideSetShape(bpy.types.Operator):
+class ZHILAN_OT_SimGuideSetShape(bpy.types.Operator):
     """Make the picked guide (and its partner) a cylinder, which pieces wrap round, or a box, each of whose faces is a
     floor a piece is laid flat on (its face out; with Inside, in)"""
     bl_idname = "zhilan.guide_set_shape"
@@ -967,7 +967,7 @@ def duplicate(spec, name):
     return new[name], ''
 
 
-class AC9_OT_SimGuideDuplicate(bpy.types.Operator):
+class ZHILAN_OT_SimGuideDuplicate(bpy.types.Operator):
     """Add a copy of the picked guide (a left / right pair: of both) in front of it, to move into place"""
     bl_idname = "zhilan.guide_duplicate"
     bl_label = "Duplicate Guide"
@@ -993,8 +993,8 @@ class AC9_OT_SimGuideDuplicate(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (AC9_OT_SimEditGuides, AC9_OT_SimGuideRemovePicked, AC9_OT_SimGuideMakePair, AC9_OT_SimGuideSetShape,
-           AC9_OT_SimGuideDuplicate)
+CLASSES = (ZHILAN_OT_SimEditGuides, ZHILAN_OT_SimGuideRemovePicked, ZHILAN_OT_SimGuideMakePair, ZHILAN_OT_SimGuideSetShape,
+           ZHILAN_OT_SimGuideDuplicate)
 
 
 def register():

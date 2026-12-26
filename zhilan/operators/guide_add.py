@@ -183,7 +183,7 @@ def _bones_attr(arm, run):
 
 def add_from_bones(context, spec, base):
     """New guides in spec (changed in place) along the selected bones. Returns (keys added, notes)."""
-    body = context.scene.ac9_cloth_sim.body
+    body = context.scene.zhilan.body
     arm, why = armature_of(body)
     if arm is None:
         raise MSG.MessageError(why)
@@ -291,7 +291,7 @@ def mirror_point(spec, p):
 def add_from_points(context, spec, base, a, b):
     """New guides in spec (changed in place) through the body's sections at the skin points a and b (world mm), and
     their mirror image on the other side. Returns (keys added, notes). Raises MessageError."""
-    body = context.scene.ac9_cloth_sim.body
+    body = context.scene.zhilan.body
     if body is None or body.type != 'MESH':
         raise MSG.MessageError("Set the Body first")
     B = _body(context, body)
@@ -365,7 +365,7 @@ def _commit(context, spec, remember_bones=False):
     return ''
 
 
-class AC9_OT_SimAddGuideCursor(bpy.types.Operator):
+class ZHILAN_OT_SimAddGuideCursor(bpy.types.Operator):
     """Make a new guide: an upright cylinder standing on the 3D cursor, to move and scale with Edit Guides. It does
     not belong to the Body, so pieces can be placed round it with no body (a bag)"""
     bl_idname = "zhilan.add_guide_cursor"
@@ -440,7 +440,7 @@ def _views(context):
     return [x for x in win.screen.areas if x.type == 'VIEW_3D'] if win is not None else []
 
 
-class AC9_OT_SimAddGuidePoints(bpy.types.Operator):
+class ZHILAN_OT_SimAddGuidePoints(bpy.types.Operator):
     """Add a guide between two points clicked on the Body (a shoulder and a wrist): it goes through the Body's middle
     there, as thick as the Body round it, and on the other side too. It follows the Body when it is posed: Detect
     measures it again"""
@@ -452,14 +452,14 @@ class AC9_OT_SimAddGuidePoints(bpy.types.Operator):
     def poll(cls, context):
         if store.get(context)[0] is None:
             return False
-        ob = context.scene.ac9_cloth_sim.body
+        ob = context.scene.zhilan.body
         if ob is None or ob.type != 'MESH':
             cls.poll_message_set(tx("Set the Body first"))
             return False
         return context.area is not None and context.area.type == 'VIEW_3D'
 
     def invoke(self, context, event):
-        self.ob = context.scene.ac9_cloth_sim.body
+        self.ob = context.scene.zhilan.body
         self.pts = []
         self.hover = None
         from ..views import placed_view as PLV
@@ -572,7 +572,7 @@ class AC9_OT_SimAddGuidePoints(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimAddGuideBones(bpy.types.Operator):
+class ZHILAN_OT_SimAddGuideBones(bpy.types.Operator):
     """Add a guide along the bones selected on the Body's armature (one side: the other side is found by name or
     place). Each connected run of bones gives one cylinder, as thick as the Body round it"""
     bl_idname = "zhilan.add_guide_bones"
@@ -585,7 +585,7 @@ class AC9_OT_SimAddGuideBones(bpy.types.Operator):
     def poll(cls, context):
         if store.get(context)[0] is None:
             return False
-        arm, why = armature_of(context.scene.ac9_cloth_sim.body)
+        arm, why = armature_of(context.scene.zhilan.body)
         if arm is None:
             cls.poll_message_set(MSG.render(why))
             return False
@@ -622,7 +622,7 @@ def _guide_items(self, context):
     return [(k, k, "") for k in keys] or [('', "(none)", "")]
 
 
-class AC9_OT_SimRemoveGuide(bpy.types.Operator):
+class ZHILAN_OT_SimRemoveGuide(bpy.types.Operator):
     """Remove a guide and its left / right partner, the six found on the Body too (Rebuild Auto Guides makes those
     again). Not while pieces are placed round them"""
     bl_idname = "zhilan.remove_guide"
@@ -682,7 +682,7 @@ class AC9_OT_SimRemoveGuide(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (AC9_OT_SimAddGuideCursor, AC9_OT_SimAddGuidePoints, AC9_OT_SimAddGuideBones, AC9_OT_SimRemoveGuide)
+CLASSES = (ZHILAN_OT_SimAddGuideCursor, ZHILAN_OT_SimAddGuidePoints, ZHILAN_OT_SimAddGuideBones, ZHILAN_OT_SimRemoveGuide)
 
 
 def register():

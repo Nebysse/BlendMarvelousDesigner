@@ -478,14 +478,14 @@ def _draw_view(st):
         ob = bpy.data.objects.get(st.get('ob') or '')
         if ob is None or st.get('off'):
             return
-        from ..dress import AC9_OT_SimDress
-        if getattr(AC9_OT_SimDress._active_instance, '_pinlive', None) is not st:
+        from ..dress import ZHILAN_OT_SimDress
+        if getattr(ZHILAN_OT_SimDress._active_instance, '_pinlive', None) is not st:
             return                                    # not the running Live's pins
         from ..views import view_visibility as VV
         if not VV.object_allowed(bpy.context, ob):     # only the views that show the garment
             return
         from ..views import overlay as OV
-        if not OV.shows(getattr(bpy.context.scene, 'ac9_cloth_sim', None), 'show_pins'):
+        if not OV.shows(getattr(bpy.context.scene, 'zhilan', None), 'show_pins'):
             return                                    # Overlays > Pins off (owner 12/15)
         from ..ui.pin_list import color as _color
         mw = np.array(ob.matrix_world, np.float64)

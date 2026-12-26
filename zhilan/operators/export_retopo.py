@@ -192,7 +192,7 @@ def _garment(context):
     return D.garment(spec) if spec else None
 
 
-class AC9_OT_SimExportRetopo(bpy.types.Operator):
+class ZHILAN_OT_SimExportRetopo(bpy.types.Operator):
     """Make an AC9 Cloth Retopo Guide from the dressed garment (seams closed exactly, flat ShapeKey added, set as the Guide if Cloth Retopo is on)"""
     bl_idname = "zhilan.export_retopo"
     bl_label = "To AC9 Cloth Retopo"
@@ -217,7 +217,7 @@ class AC9_OT_SimExportRetopo(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (AC9_OT_SimExportRetopo,)
+CLASSES = (ZHILAN_OT_SimExportRetopo,)
 
 
 def register():

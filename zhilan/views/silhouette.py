@@ -38,7 +38,7 @@ def _eye(p):
 def sources(context):
     """Registered sources, independent of local collections in the flat view."""
     from .. import dress
-    p = context.scene.ac9_cloth_sim
+    p = context.scene.zhilan
     body = p.body
     if body is not None and (body.type != 'MESH' or context.scene.objects.get(body.name) != body):
         body = None
@@ -110,7 +110,7 @@ def snapshot(context):
 def layout_bounds(context):
     """(low, high) corners, in the pattern layout's coordinates (m), of the silhouettes as drawn now; None when none
     are drawn. CPU only (no masks): the Work Screen frames the pattern view on it."""
-    p = getattr(context.scene, 'ac9_cloth_sim', None)
+    p = getattr(context.scene, 'zhilan', None)
     if not p or not _eye(p) or not (p.show_silhouette_avatar or p.show_silhouette_collisions):
         return None
     data = snapshot(context)
@@ -131,7 +131,7 @@ def layout_bounds(context):
 
 
 def enabled_ids(context, data):
-    p = context.scene.ac9_cloth_sim
+    p = context.scene.zhilan
     return tuple(ob.session_uid for ob in data['objects']
                  if (ob == data['body'] and p.show_silhouette_avatar)
                  or (ob != data['body'] and p.show_silhouette_collisions))
@@ -139,7 +139,7 @@ def enabled_ids(context, data):
 
 def position(context, data):
     """Read only. A cache rebuild can change reference geometry, never a saved position."""
-    p = context.scene.ac9_cloth_sim
+    p = context.scene.zhilan
     if p.silhouette_positioned:
         return p.silhouette_position
     legacy = _legacy_positions.get(context.scene.session_uid)
@@ -172,7 +172,7 @@ def initialize_position(context, *, scene=None, migration=False):
             return False
         with bpy.context.temp_override(scene=scene, view_layer=scene.view_layers[0]):
             return initialize_position(bpy.context, migration=migration)
-    p = context.scene.ac9_cloth_sim
+    p = context.scene.zhilan
     if p.silhouette_positioned or context.scene.library is not None:
         return False
     data = snapshot(context)
@@ -306,7 +306,7 @@ def _image_shader():
 
 def draw():
     context = bpy.context
-    p = getattr(context.scene, 'ac9_cloth_sim', None)
+    p = getattr(context.scene, 'zhilan', None)
     if (not p or not _eye(p) or not (p.show_silhouette_avatar or p.show_silhouette_collisions)
             or not pattern_view(context)):
         return
@@ -359,7 +359,7 @@ def hit_position(context, region, xy):
     return (float(local.x), float(local.y))
 
 
-class AC9_OT_SilhouettePosition(bpy.types.Operator):
+class ZHILAN_OT_SilhouettePosition(bpy.types.Operator):
     bl_idname = 'zhilan.silhouette_position'
     bl_label = OP.label('silhouette_position')
     bl_description = OP.note('silhouette_position')
@@ -368,7 +368,7 @@ class AC9_OT_SilhouettePosition(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        p = getattr(context.scene, 'ac9_cloth_sim', None)
+        p = getattr(context.scene, 'zhilan', None)
         if _active is not None:
             cls.poll_message_set(tx("The silhouettes are being moved"))
             return False
@@ -433,7 +433,7 @@ class AC9_OT_SilhouettePosition(bpy.types.Operator):
                 _active['pos'] = pos
                 self._area.tag_redraw()
                 if event.type == 'LEFTMOUSE':
-                    p = self._scene.ac9_cloth_sim
+                    p = self._scene.zhilan
                     p.silhouette_position = pos
                     p.silhouette_positioned = True
                     self._finish()
@@ -445,7 +445,7 @@ class AC9_OT_SilhouettePosition(bpy.types.Operator):
 
 
 def register():
-    bpy.utils.register_class(AC9_OT_SilhouettePosition)
+    bpy.utils.register_class(ZHILAN_OT_SilhouettePosition)
     _handles.append(bpy.types.SpaceView3D.draw_handler_add(draw, (), 'WINDOW', 'POST_VIEW'))
     bpy.app.handlers.load_post.append(_initialize_positions)
     bpy.app.handlers.save_pre.append(_initialize_positions)
@@ -478,4 +478,4 @@ def unregister():
     _cache.clear()
     _shader = None
     _active = None
-    bpy.utils.unregister_class(AC9_OT_SilhouettePosition)
+    bpy.utils.unregister_class(ZHILAN_OT_SilhouettePosition)

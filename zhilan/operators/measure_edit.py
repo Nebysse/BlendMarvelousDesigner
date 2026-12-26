@@ -5,7 +5,7 @@ Fable docs/reviews/REVIEW_fable_tools_measure_2026-10-21.md and REVIEW_fable_sel
 One kind of thing, "a measurement": the body's measured lines (Measure Body: bust, waist, ...), the tapes laid by hand
 (round the body, along it, straight), and the lengths taken on the flat pattern. Each is picked by a click on its line
 (the Tape tools, Edit Measure) or its row in the list, and the Properties editor's Tool tab shows it (AC9 Measurement:
-name, kind, values, target, tilt, Mirror, Delete). The pick is kept as one string, scene.ac9_cloth_sim_measure.sel:
+name, kind, values, target, tilt, Mirror, Delete). The pick is kept as one string, scene.zhilan_measure.sel:
 "item:<key>" | "tape:<name>" | "pattern:<name>" ('' none), so it does not shift when others are added or removed.
 
 The Tape Around tool shows the ring under the cursor before the click (the line only; the length in the header), and
@@ -35,7 +35,7 @@ _hover = {'xy': None, 'key': None}
 # ---------------------------------------------------------------- what is picked
 
 def sel(context):
-    mp = getattr(context.scene, 'ac9_cloth_sim_measure', None)
+    mp = getattr(context.scene, 'zhilan_measure', None)
     return mp.sel if mp is not None else ''
 
 
@@ -59,7 +59,7 @@ def selected(context):
 
 def select(context, key, origin='click'):
     """Pick a measurement ('' unpicks); the Tool tab shows it."""
-    context.scene.ac9_cloth_sim_measure.sel = key or ''
+    context.scene.zhilan_measure.sel = key or ''
     from ..ui import tool_tab as TT
     if key:
         TT.publish(context, 'MEASURE', origin=origin)
@@ -92,7 +92,7 @@ def pick(context, xy, items_only=False, kinds=None):
         if d < bd:
             best, bd = key, d
     s = selected(context)
-    if (context.scene.ac9_cloth_sim_measure.show
+    if (context.scene.zhilan_measure.show
             and not items_only and (kinds is None or 'tape' in kinds) and s is not None and s[0] == 'tape'
             and s[2].get('method') == 'THREE_POINTS' and MT.VV.object_decoration_allowed(context, MT._body(context))):
         points = MT._project(context, MT._to_world(MT._body(context), s[2]['pts']))
@@ -192,7 +192,7 @@ def clear_hover(context):
         MT._redraw(context)
 
 
-class AC9_OT_TapeTilt(bpy.types.Operator):
+class ZHILAN_OT_TapeTilt(bpy.types.Operator):
     """Tilt the ring forward / back"""
     bl_idname = "zhilan.tape_tilt"
     bl_label = "Tilt Ring"
@@ -210,7 +210,7 @@ class AC9_OT_TapeTilt(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_MeasureTiltRing(bpy.types.Operator):
+class ZHILAN_OT_MeasureTiltRing(bpy.types.Operator):
     """Edit Measure: tilt the ring under the cursor (else the picked one) forward / back"""
     bl_idname = "zhilan.measure_tilt_ring"
     bl_label = "Tilt Ring"
@@ -238,7 +238,7 @@ class AC9_OT_MeasureTiltRing(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_TapePlane(bpy.types.Operator):
+class ZHILAN_OT_TapePlane(bpy.types.Operator):
     """Change the ring's direction (Auto, Level, Front-back, Side)"""
     bl_idname = "zhilan.tape_plane"
     bl_label = "Ring Direction"
@@ -257,7 +257,7 @@ class AC9_OT_TapePlane(bpy.types.Operator):
 
 # ---------------------------------------------------------------- the operators
 
-class AC9_OT_MeasureSelect(bpy.types.Operator):
+class ZHILAN_OT_MeasureSelect(bpy.types.Operator):
     """Pick this measurement: its settings show in the Properties editor's Tool tab"""
     bl_idname = "zhilan.measure_select"
     bl_label = "Select Measurement"
@@ -296,12 +296,12 @@ def delete_selected(context, report=None):
         cache = MT.body_cache(context, ob)             # first: on a reshaped body it takes everything again
         data = MT.read(ob)
         data['offsets'].pop(name, None)
-        MT.measure_body(context, ob, data, cache, only=MT.AC9_OT_MeasureMoveLevel._only(name))
+        MT.measure_body(context, ob, data, cache, only=MT.ZHILAN_OT_MeasureMoveLevel._only(name))
         MT._redraw(context)
     return True
 
 
-class AC9_OT_MeasureDelete(bpy.types.Operator):
+class ZHILAN_OT_MeasureDelete(bpy.types.Operator):
     """Delete the picked tape or pattern length; a measured line goes back to where Measure Body puts it"""
     bl_idname = "zhilan.measure_delete"
     bl_label = "Delete Measurement"
@@ -324,7 +324,7 @@ def _mirror_pts(P, cx):
     return P
 
 
-class AC9_OT_MeasureMirror(bpy.types.Operator):
+class ZHILAN_OT_MeasureMirror(bpy.types.Operator):
     """Copy the picked tape to the mirror position on the other side of the body (the copy is a tape of its own)"""
     bl_idname = "zhilan.measure_mirror"
     bl_label = "Mirror"
@@ -435,7 +435,7 @@ def _set_name(self, value):
         return
     ok = (_rename_tape if s[0] == 'tape' else _rename_pattern)(context, s[1], value)
     if ok:
-        context.scene.ac9_cloth_sim_measure.sel = f"{s[0]}:{value}"
+        context.scene.zhilan_measure.sel = f"{s[0]}:{value}"
         from ..ui import tool_tab as TT
         TT.publish(context, 'MEASURE')
         MT._redraw(context)
@@ -583,7 +583,7 @@ def draw_list(layout, context):
         layout.label(text_ctxt=CTX, text="Measure Body (Measure panel), or lay a tape", icon='INFO')
 
 
-CLASSES = (AC9_OT_TapeTilt, AC9_OT_MeasureTiltRing, AC9_OT_TapePlane, AC9_OT_MeasureSelect, AC9_OT_MeasureDelete, AC9_OT_MeasureMirror)
+CLASSES = (ZHILAN_OT_TapeTilt, ZHILAN_OT_MeasureTiltRing, ZHILAN_OT_TapePlane, ZHILAN_OT_MeasureSelect, ZHILAN_OT_MeasureDelete, ZHILAN_OT_MeasureMirror)
 
 
 def register():

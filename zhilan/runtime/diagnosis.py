@@ -118,14 +118,14 @@ def fingerprint(context, spec, shapes):
     h = hashlib.sha256()
     h.update(S.dumps(spec).encode('utf8'))
     h.update(str(context.scene.frame_current).encode())
-    h.update(str(context.scene.ac9_cloth_sim.mesh_size).encode())
+    h.update(str(context.scene.zhilan.mesh_size).encode())
     h.update(repr(start_signature(context, spec)).encode())
     for name, f in sorted(shapes.items()):
         h.update((name + ':' + f['source'] + ':' + str(f['owner'].session_uid)).encode())
         h.update(str(f['flat_checked']).encode())
         for key in ('V', 'T', 'Y', 'ids'):
             h.update(np.ascontiguousarray(f[key]).tobytes())
-    body = context.scene.ac9_cloth_sim.body
+    body = context.scene.zhilan.body
     h.update(str((body.session_uid, body.data.session_uid) if body is not None else None).encode())
     co, tri = PL.body_arrays(context, body)
     h.update(np.ascontiguousarray(co).tobytes())
@@ -163,7 +163,7 @@ def start_signature(context, spec):
 def cheap_stamp(context, spec):
     from .. import dress as D
     from ..views import display_state as DS, view_visibility as VV, placed_view as PV
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     body = props.body
     garment = D.garment(spec)
     cols = D.collider_objects(context, exclude=garment)
@@ -184,8 +184,8 @@ def cheap_stamp(context, spec):
 def dependencies(context, spec, shapes):
     from .. import dress as D
     obs = {f['owner'] for f in shapes.values()}
-    if context.scene.ac9_cloth_sim.body is not None:
-        obs.add(context.scene.ac9_cloth_sim.body)
+    if context.scene.zhilan.body is not None:
+        obs.add(context.scene.zhilan.body)
     obs.update(D.collider_objects(context, exclude=D.garment(spec)))
     return {x.session_uid for ob in obs for x in (ob, ob.data) if x is not None}
 
@@ -342,7 +342,7 @@ def run(context, spec):
     names = selected(context, spec, shapes)
     bvh, skip = C.body(context, spec)
     found = measure(shapes, names, bvh, skip, seam_masks(context, spec, shapes))
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     body_requested = props.body is not None or props.floor or bool(D.collider_objects(context, exclude=D.garment(spec)))
     for f in found.values():
         f['body_applicable'] = body_requested
@@ -509,7 +509,7 @@ def notice(rec):
 
 def draw_display(layout, context):
     """One four-choice selector, at the same place before and after diagnosis."""
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     layout.label(text=tx(DISPLAY_NAME))
     col = layout.column(align=True)
     row = col.row(align=True)
@@ -542,13 +542,13 @@ def draw_result(layout, context, spec, details=False):
         if rec['unavailable']:
             U.draw_state(layout, context, tx("No displayed shape, not checked: {0}", ', '.join(rec['unavailable'])))
         U.draw_state(layout, context, tx("Stretch map: displayed cloth. Values and diamond: at diagnosis."))
-        layout.prop(context.scene.ac9_cloth_sim, 'diagnosis_details')
+        layout.prop(context.scene.zhilan, 'diagnosis_details')
         if rec['start']:
             notes = layout.box()
             notes.label(text=tx("Start-Shape Notes"))
             for level, text, args in rec['start']:
                 U.draw_state(notes, context, tx(text, *args), icon='ERROR' if level in {'WARNING', 'ERROR'} else 'INFO')
-        if details or context.scene.ac9_cloth_sim.diagnosis_details:
+        if details or context.scene.zhilan.diagnosis_details:
             if not rec['start']:
                 U.draw_state(layout, context, tx("No start-shape warnings found"))
             for name, f in rec['found'].items():
