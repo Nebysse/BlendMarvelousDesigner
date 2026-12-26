@@ -1006,9 +1006,10 @@ def _draw_shown_handles(context):
     sh.bind()
     sh.uniform_float('viewportSize', (region.width, region.height))
     sh.uniform_float('lineWidth', 1.5)
-    sh.uniform_float('color', (0.6, 0.85, 1.0, 0.9))
+    sh.uniform_float('color', (0.08, 0.50, 1.0, 1.0))
     batch_for_shader(sh, 'LINES', {'pos': segs}).draw(sh)
-    _marks(context, tips, DARK, 3.5, hollow=True, square=True)
+    _marks(context, tips, DARK, 5.0, square=True)
+    _marks(context, tips, (0.18, 0.77, 1.0, 1.0), 3.3, square=True)
     gpu.state.blend_set('NONE')
 
 
@@ -2483,8 +2484,6 @@ def _draw_view():
             _draw_all_internals(context)
         if PV.layout_empty(context) is not None and TP.editable(TB.active_tool(context) or '', 'element'):
             _draw_all_corners(context)
-        if PV.layout_empty(context) is not None and TP.editable(TB.active_tool(context) or '', 'element'):
-            _draw_shown_handles(context)
         _draw_hover(context)
     except Exception:
         pass
@@ -2501,6 +2500,9 @@ def _draw_view():
     except Exception:
         pass
     try:
+        # Selected edges are thick. Draw handles last so shallow curves remain editable.
+        if PV.layout_empty(context) is not None and TP.editable(TB.active_tool(context) or '', 'element'):
+            _draw_shown_handles(context)
         _draw_hot(context)
     except Exception:
         pass
@@ -6313,6 +6315,8 @@ def draw_edges_tab(layout, context):
     col = layout.column()
     from .shape_tool import fmt
     if sel:
+        from ..ui.precision import draw_edges
+        draw_edges(col, spec, sel)
         col.label(text=tx("Edges: {0}   total {1}", len(sel), fmt(context, sum(x[2] for x in sel))),
                   icon='IPO_LINEAR')
         box = col.column(align=True)

@@ -102,7 +102,7 @@ def mark_ray(context, g, o, d):
     return tuple(v * 1000.0 for v in _mark['uv'])
 
 
-GARMENT_PREFIX = "AC9_Garment_"     # dress.GARMENT_PREFIX (not imported: dress imports the solver side)
+GARMENT_PREFIX = "Zhilan_Garment_"     # dress.GARMENT_PREFIX (not imported: dress imports the solver side)
 
 
 def _in_tri(P, A, B, C):

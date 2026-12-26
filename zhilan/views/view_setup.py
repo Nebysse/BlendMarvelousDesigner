@@ -22,7 +22,7 @@ SCENE_OWNED = 'zhilan_scene_objects'
 def _result_owned(context, obj, spec, *, owner=GO.CURRENT):
     if not spec or obj is None or obj.type != 'MESH' or obj.library is not None:
         return False
-    if context.scene.objects.get(obj.name) != obj or not GO.owns(obj, GO.GARMENT, spec, context=context, owner=owner, legacy_name=spec['name'] if obj.name == 'AC9_Garment_' + spec['name'] else None):
+    if context.scene.objects.get(obj.name) != obj or not GO.owns(obj, GO.GARMENT, spec, context=context, owner=owner, legacy_name=spec['name'] if obj.name == 'Zhilan_Garment_' + spec['name'] else None):
         return False
     attr = obj.data.attributes.get('ac9_piece')
     if attr is None or attr.domain != 'FACE' or attr.data_type != 'INT' or len(attr.data) != len(obj.data.polygons):
@@ -190,10 +190,22 @@ def frame_pattern(context, area, bounds=None):
     w, h = max(hi[0] - lo[0], 0.05) * FRAME_MARGIN, max(hi[1] - lo[1], 0.05) * FRAME_MARGIN
     m = PV.layout_matrix(context)
     rv = sp.region_3d
-    rv.view_location = m @ Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0.0))
+    # The toolbar and sidebar can overlap the window. Center the net pattern
+    # in the exposed canvas; non-overlapping regions need no compensation.
+    left = right = 0
+    for region in area.regions:
+        if region.type == 'TOOLS' and sp.show_region_toolbar:
+            left = max(0, region.x + region.width - reg.x)
+        elif region.type == 'UI' and sp.show_region_ui:
+            right = max(0, reg.x + reg.width - region.x)
+    if reg.width - left - right < 64:
+        left = right = 0
+    scale = max(w / (reg.width - left - right), h / reg.height)
+    cx = (lo[0] + hi[0] + (right - left) * scale) / 2
+    rv.view_location = m @ Vector((cx, (lo[1] + hi[1]) / 2, 0.0))
     # an orthographic view shows dist * 72 / lens across the region's larger side (Blender's 36 mm sensor and the
     # viewport's zoom of 2: dist * 36 / lens framed it at less than half the size, GUI 2026-11-28)
-    across = max(w, h * reg.width / reg.height) if reg.width >= reg.height else max(h, w * reg.height / reg.width)
+    across = scale * max(reg.width, reg.height)
     rv.view_distance = across * sp.lens / 72.0 / max(m.to_scale().x, 1e-9)
     area.tag_redraw()
     return True

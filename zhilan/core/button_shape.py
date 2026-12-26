@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The button library (no bpy): each style a set of values for one shape maker (button_view.py's Geometry Nodes group
-AC9_ButtonShape), not a mesh of its own -- so a later Button Creator edits the same values (user 2026-10-15: the
+Zhilan_ButtonShape), not a mesh of its own -- so a later Button Creator edits the same values (user 2026-10-15: the
 section, the number of holes, the thickness chosen by the user).
 
 A style also keeps the notes every asset carries (DECISIONS cloth-sim-assets-2026-10-15): name, kind, author, url,

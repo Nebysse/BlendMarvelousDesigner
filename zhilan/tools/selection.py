@@ -360,7 +360,7 @@ def project(context, names, active=None, view=None, others=False):
             own = [n for n in (ob.get(PLV.PROP), ob.get(PLV.TWIN_PROP)) if n and n not in worn]
             on = any(n in want for n in own)
             if on and ob.get(LEAD_PROP):            # a pair's following side: its leader carries it
-                c = ob.constraints.get('AC9_Pair')
+                c = ob.constraints.get('Zhilan_Pair')
                 lead = c.target if c is not None else None
                 if lead is not None and any(n in want for n in _names(lead)):
                     on = False
@@ -662,7 +662,7 @@ def to_leader(context):
         return None
     later = []
     for fol in fols:
-        c = fol.constraints.get('AC9_Pair')
+        c = fol.constraints.get('Zhilan_Pair')
         lead = c.target if c is not None else None
         if lead is not None and lead.select_get():
             fol.select_set(False)

@@ -209,6 +209,7 @@ from .tools import measure_tool as _measure_tool         # noqa: E402
 from .operators import measure_edit as _measure_edit         # noqa: E402
 from . import properties as _properties             # noqa: E402
 from .operators import garment as _operators               # noqa: E402
+from .operators import precision as _precision
 from .ui import panels as _ui                             # noqa: E402
 from .ui import tool_tab as _tool_tab                 # noqa: E402
 from .ui import manual_links as _manual_links         # noqa: E402
@@ -251,6 +252,7 @@ def register():
     _properties.register()
     _distribution.register()
     _operators.register()
+    _precision.register()
     _draw_cache.start()
     _seam_tool.register()
     _draft_tool.register()
@@ -360,6 +362,7 @@ def unregister():
     _shape_tool.unregister()
     _draft_tool.unregister()
     _seam_tool.unregister()
+    _precision.unregister()
     _operators.unregister()
     _properties.unregister()
     _distribution.unregister()

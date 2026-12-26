@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Run in an isolated Blender user profile after extension install-file --enable."""
+from importlib import import_module
+from pathlib import Path
+import tempfile
+from xml.etree import ElementTree
+
+import addon_utils
+import bpy
+import numpy as np
+
+PACKAGE = "bl_ext.user_default.zhilan"
+
+
+def check_registration():
+    assert addon_utils.check(PACKAGE) == (True, True)
+    addon = bpy.context.preferences.addons[PACKAGE]
+    assert addon.module == PACKAGE and hasattr(addon.preferences, "simulation_work_dir")
+    assert type(addon.preferences).__module__ == PACKAGE + ".dress"
+    assert hasattr(bpy.types.Scene, "zhilan_measure")
+    assert hasattr(bpy.types, "ZHILAN_PT_precision")
+    for name in ("dress", "toggle_manual_drag", "fit_switch", "work_screen", "add_shape",
+                 "split_outline", "curve_edge", "allowance", "cut_svg"):
+        operator = getattr(bpy.ops.zhilan, name)
+        assert operator.get_rna_type().identifier == "ZHILAN_OT_" + name
+
+
+def check_pattern():
+    sp, outlines = import_module(PACKAGE + ".store").get(bpy.context)
+    assert bpy.context.scene.zhilan.spec_text.name.startswith("Zhilan_Spec")
+    assert len(sp["pieces"]) == 3 and len(sp["pieces"][0]["edges"]) == 7
+    np.testing.assert_allclose(outlines["前片"].L, 320, atol=0.001)
+    assert sp["pieces"][0]["seam_allowance_mm"] == 10
+    assert all("seam_allowance_mm" not in pc for pc in sp["pieces"][1:])
+
+
+def exercise_ops(folder):
+    ops = bpy.ops.zhilan
+    context = bpy.context
+    store = import_module(PACKAGE + ".store")
+    tools = import_module(PACKAGE + ".tools.draft_tool")
+    geometry = import_module(PACKAGE + ".core.precision")
+    overlay = import_module(PACKAGE + ".views.overlay")
+    undo = import_module(PACKAGE + ".runtime.undo_guard")
+    dress = import_module(PACKAGE + ".dress")
+    assert ops.add_shape(kind="RECT", width=100, height=60, piece_name="前片") == {'FINISHED'}
+    tools.select_edge(context, "前片", "E1")
+    tools.select_edge(context, "前片", "E2", extend=True)
+    sp, _ = store.get(context)
+    a, b = tools.selected_edges(sp)
+    assert geometry.edge_angle(sp, *a[:2], *b[:2]) == (90.0, True)
+    tools.select_edge(context, "前片", "E1")
+    assert ops.split_outline(mode="EVEN", parts=4) == {'FINISHED'}
+    before = undo.fingerprint()
+    mesh_key = dress._build_key(store.get(context)[0], 10)
+    assert ops.allowance(width=10, all_pieces=True) == {'FINISHED'}
+    assert undo.fingerprint() != before
+    assert dress._build_key(store.get(context)[0], 10) == mesh_key
+    sp, outlines = store.get(context)
+    np.testing.assert_allclose([e[1] for e in list(outlines["前片"].edges.values())[:4]], [25] * 4)
+    np.testing.assert_allclose(np.ptp(overlay._build(context, sp, outlines)["cut_lines"], axis=0),
+                               [0.12, 0.08, 0], atol=1e-6)
+    svg = folder / "纸样.svg"
+    assert ops.cut_svg(filepath=str(svg)) == {'FINISHED'}
+    doc = ElementTree.parse(svg).getroot()
+    assert (doc.get("width"), doc.get("height")) == ("122mm", "82mm")
+    target = dict(piece="前片", edge="E3")
+    assert ops.curve_edge(**target, mode="FIT") == {'FINISHED'}
+    assert ("前片", "E3", 0) in tools.shown_handles(store.get(context)[0])
+    assert ops.curve_edge(**target, mode="BEND", rise=12) == {'FINISHED'}
+    sp, outlines = store.get(context)
+    assert outlines["前片"].L > 320
+    cut = overlay._build(context, sp, outlines)["cut_lines"]
+    assert abs(np.ptp(cut, axis=0)[1] - 0.092) < 0.0001
+    assert ops.cut_svg(filepath=str(svg)) == {'FINISHED'}
+    assert abs(float(ElementTree.parse(svg).getroot().get("height")[:-2]) - 94) < 0.1
+    assert ops.curve_edge(**target, mode="HANDLES", start=(-20, 8), end=(15, 6)) == {'FINISHED'}
+    assert ops.curve_edge(**target, mode="STRAIGHT") == {'FINISHED'}
+    assert ops.add_shape(kind="TRAPEZOID", width=100, top_width=70, height=120,
+                         offset=20, piece_name="后片") == {'FINISHED'}
+    assert ops.split_outline(piece="后片", edge="E1", mode="STEP", distance=30) == {'FINISHED'}
+    sp, outlines = store.get(context)
+    np.testing.assert_allclose([e[1] for e in list(outlines["后片"].edges.values())[:4]], [30, 30, 30, 10])
+    assert ops.add_shape(kind="ELLIPSE", width=60, height=30, piece_name="领片") == {'FINISHED'}
+    assert ops.allowance(width=5) == {'FINISHED'}
+    assert store.get(context)[0]["pieces"][-1]["seam_allowance_mm"] == 5
+    assert ops.allowance(width=0) == {'FINISHED'}
+    check_pattern()
+    path = str(folder / "织岚制版测试.blend")
+    assert bpy.ops.wm.save_as_mainfile(filepath=path, copy=True, relative_remap=False) == {'FINISHED'}
+    assert bpy.ops.wm.open_mainfile(filepath=path, load_ui=False) == {'FINISHED'}
+    check_pattern()
+
+
+def main():
+    check_registration()
+    native = import_module(PACKAGE + ".core.perf_native")
+    assert native.available(), native.status()
+    screen = import_module(PACKAGE + ".ui.work_screen")
+    with bpy.data.libraries.load(screen.FILE) as (src, _):
+        assert screen.TEMPLATE_NAME in src.workspaces
+    with bpy.data.libraries.load(screen.AVATAR_FILE) as (src, _):
+        assert screen.AVATAR_COLLECTION in src.collections
+    with tempfile.TemporaryDirectory() as tmp:
+        exercise_ops(Path(tmp))
+        errors = []
+        addon_utils.disable(PACKAGE, handle_error=errors.append)
+        assert not errors and not addon_utils.check(PACKAGE)[1], errors
+        assert not hasattr(bpy.types.Scene, "zhilan")
+        addon_utils.enable(PACKAGE, handle_error=errors.append)
+        assert not errors, errors
+        check_registration()
+        check_pattern()
+    print("Zhilan Blender smoke test passed")
+
+
+if __name__ == "__main__":
+    main()

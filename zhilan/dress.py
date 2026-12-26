@@ -67,7 +67,7 @@ from .solver.stop_control import PREP_QUIET_S, STAGE_START_S, STUCK_MIN_S, Pendi
 from .solver.stop_control import retired_running as _legacy_retired_running
 from .tools import selection as SEL
 
-GARMENT_PREFIX = "AC9_Garment_"
+GARMENT_PREFIX = "Zhilan_Garment_"
 COLLIDER_PROP = "ac9_collider"      # on an object: it is a static obstacle for the next Dress (an inner layer)
 # on the garment: the pieces Reset with a selection put back (JSON list). The next Simulate / Live starts them from
 # their adjusted shapes and sews them on, the rest goes on from the result (user 2026-10-14: one piece changed is no
@@ -3703,8 +3703,8 @@ def resume_modifiers(ob):
     return n
 
 
-THICK_MOD = THICK_VG = "AC9_Thickness"
-THICK_SHELL, THICK_RIM = "AC9_ThicknessShell", "AC9_ThicknessRim"     # written by the Solidify (show_thickness)
+THICK_MOD = THICK_VG = "Zhilan_Thickness"
+THICK_SHELL, THICK_RIM = "Zhilan_ThicknessShell", "Zhilan_ThicknessRim"     # written by the Solidify (show_thickness)
 
 
 THICK_OFFSET = {'INSIDE': -1.0, 'CENTER': 0.0, 'OUTSIDE': 1.0}
@@ -4318,7 +4318,7 @@ def attach_cache(context, ob, pc2, n_frames):
     for m in list(ob.modifiers):
         if m.type == 'MESH_CACHE':
             ob.modifiers.remove(m)
-    m = ob.modifiers.new("AC9_Drape", 'MESH_CACHE')
+    m = ob.modifiers.new("Zhilan_Drape", 'MESH_CACHE')
     m.cache_format = 'PC2'
     m.filepath = _rel(pc2)
     m.frame_start = 1.0
@@ -4404,11 +4404,11 @@ def shown_shape(context, ob):
     return garment_co(context, ob).astype(np.float64) * 1000.0
 
 
-ANOMALY_ATTR = 'AC9_Anomaly'
+ANOMALY_ATTR = 'Zhilan_Anomaly'
 # the vertex group must not share the color attribute's name: a vertex group is an attribute too, and the viewport's
 # Attribute color then showed the group's weights (black / white) instead of the red (2026-10-05, user test). Since
 # 2026-11-02 the red is drawn by the Overlays' Problems (diagnose.py); the attribute is no longer written
-ANOMALY_GROUP = 'AC9_Anomaly_area'
+ANOMALY_GROUP = 'Zhilan_Anomaly_area'
 ANOMALY_RADIUS = 0.015                            # m round the stitches that pulled hardest
 
 
@@ -4793,7 +4793,7 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
             g = garment(store.get(context)[0])
             # the pieces switched Off this run leaves out of the result: their shape on screen now, kept below
             if g is not None and any(m.type=='MESH_CACHE' and not (m.cache_format=='PC2' and
-                    (m.name.startswith('AC9_Drape') or os.path.basename(m.filepath)=='drape.pc2'))
+                    (m.name.startswith('Zhilan_Drape') or os.path.basename(m.filepath)=='drape.pc2'))
                     for m in g.modifiers):
                 raise ValueError('服装带有其他网格缓存，请使用单独的服装副本进行模拟。')
             off_kept = off_shapes(context, g, store.get(context)[0])
@@ -6533,7 +6533,7 @@ def frames_hide_edits(context):
     (REVIEW_fable_edit_frame_ux_2026-11-02 B: told, not frozen by itself)."""
     ob = context.object
     return (ob is not None and ob.type == 'MESH' and ob.mode in ('SCULPT', 'EDIT')
-            and any(m.type == 'MESH_CACHE' and m.name == 'AC9_Drape' and m.show_viewport for m in ob.modifiers))
+            and any(m.type == 'MESH_CACHE' and m.name == 'Zhilan_Drape' and m.show_viewport for m in ob.modifiers))
 
 
 def frozen(g):
@@ -6648,8 +6648,8 @@ def off_shapes(context, g, spec):
 # fields, Mirror Placement work on them as before a Dress) and their part of the garment hidden by this modifier (the
 # "reposition the selected pattern", user 2026-10-20). The next Simulate writes the objects' shapes into the garment
 # (flush_placed), takes them away and sews those pieces on from there.
-HIDE_MOD = "AC9_ResetHidden"
-HIDE_GROUP = "AC9_reset_hidden"
+HIDE_MOD = "Zhilan_ResetHidden"
+HIDE_GROUP = "Zhilan_reset_hidden"
 
 
 def _piece_ranges(g):

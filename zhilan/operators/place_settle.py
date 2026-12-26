@@ -36,7 +36,7 @@ CAP = 10.0         # mm: deeper in the body than this is not pushed out
 NEAR = 10.0        # mm: a vertex this near a partner counts for its side and is kept on it
 LEN_BAND = 0.05    # edges back into +-5 % of their pattern length
 ITERS = 12
-LEFT_GROUP = "AC9_settle_left"
+LEFT_GROUP = "Zhilan_settle_left"
 RED = (1.0, 0.25, 0.2, 1.0)
 OK = (0.55, 0.75, 1.0, 1.0)
 

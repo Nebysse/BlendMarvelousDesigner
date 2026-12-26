@@ -60,7 +60,7 @@ def assign(dll,job,process):
 
 class WindowsJob:
     def __init__(self):
-        self.dll=api();self.name='Local\\AC9_Solver_'+uuid.uuid4().hex
+        self.dll=api();self.name='Local\\Zhilan_Solver_'+uuid.uuid4().hex
         self.handle=checked(self.dll.CreateJobObjectW(None,self.name))
         limits=ExtendedLimits();limits.basic.flags=0x2000  # KILL_ON_JOB_CLOSE
         try:checked(self.dll.SetInformationJobObject(self.handle,9,C.byref(limits),C.sizeof(limits)))
@@ -141,7 +141,7 @@ def join_owned_job():
     prefer_fast_cores()
     name=os.environ.get(ENV_KEY)
     if os.name!='nt' or not name:return
-    if not name.startswith('Local\\AC9_Solver_'):raise ValueError('Invalid solver job ownership')
+    if not name.startswith('Local\\Zhilan_Solver_'):raise ValueError('Invalid solver job ownership')
     dll=api();handle=checked(dll.OpenJobObjectW(0x0001|0x0004,False,name))
     try:assign(dll,handle,dll.GetCurrentProcess())
     finally:checked(dll.CloseHandle(handle))

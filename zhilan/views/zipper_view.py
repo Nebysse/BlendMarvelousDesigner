@@ -2,8 +2,8 @@
 """The zippers drawn on the dressed garment (user 2026-10-15, DECISIONS cloth-sim-fasteners-alpha-2026-10-15: the
 teeth a texture, to be swapped for a 3D shape later).
 
-Each side of a zipper is a strip WIDTH_MM wide along its edges, inside its piece: the object AC9_Zippers_<garment>,
-whose vertices carry their layout point as ac9_uv. The Geometry Nodes group AC9_ZipperPlace puts each vertex on the
+Each side of a zipper is a strip WIDTH_MM wide along its edges, inside its piece: the object Zhilan_Zippers_<garment>,
+whose vertices carry their layout point as ac9_uv. The Geometry Nodes group Zhilan_ZipperPlace puts each vertex on the
 garment at that point (Sample UV Surface on the garment's UV map, the layout mm / 1000, as the buttons are), lifted
 LIFT_M along the cloth's blurred normal turned away from the body -- every vertex pinned to its own cloth point, so
 the strip follows the drape frame by frame and never jumps to another layer. The strip's texture: the tape, and the
@@ -20,9 +20,9 @@ from mathutils.bvhtree import BVHTree
 from . import button_view as BV
 from ..core import zippers as ZP
 
-PLACE = "AC9_ZipperPlace"
-MAT = "AC9_Zipper"
-IMG = "AC9_ZipperTeeth"
+PLACE = "Zhilan_ZipperPlace"
+MAT = "Zhilan_Zipper"
+IMG = "Zhilan_ZipperTeeth"
 WIDTH_MM = 6.0                # the tape and teeth seen beside the edge
 EDGE_IN_MM = 0.5              # the strip's outer line just inside the piece (Sample UV Surface at the very edge misses)
 STEP_MM = 2.0
@@ -32,7 +32,7 @@ GROUP_V = 2
 
 
 def points_name(garment_name):
-    return f"AC9_Zippers_{garment_name}"
+    return f"Zhilan_Zippers_{garment_name}"
 
 
 def place_group():

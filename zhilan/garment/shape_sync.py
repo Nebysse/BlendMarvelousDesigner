@@ -444,7 +444,7 @@ def refresh(context, spec, names, *, prepared=None, preparation=None, sync_folds
                 for modifier in list(ob.modifiers):
                     if modifier.type=='MIRROR':ob.modifiers.remove(modifier)
                 for constraint in list(ob.constraints):
-                    if constraint.name=='AC9_Pair':ob.constraints.remove(constraint)
+                    if constraint.name=='Zhilan_Pair':ob.constraints.remove(constraint)
                 PV._collection(context).objects.link(ob);obs[n]=ob
             PV.publish_remesh(ob, candidate, V, T)
             if not PV.is_moved(ob):ob[PV.BODY_PROP] = fp
