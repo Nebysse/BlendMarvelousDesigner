@@ -3,7 +3,7 @@
 names, each tool's header says what it works on, and over something it cannot work on a note by the cursor says
 so. A tool works by what is clicked (the pattern, the body, the garment), not by which view it is in (Fable review
 REVIEW_fable_ui_layout_r2_2026-10-13 §2). All the Zhilan tools are in the toolbar only while the "Pattern Tools"
-switch at the top of the sidebar is on (scene.ac9_cloth_sim.pattern_tools), which turns on by itself the first time
+switch at the top of the sidebar is on (scene.zhilan.pattern_tools), which turns on by itself the first time
 the file has a garment: a file that only has the add-on installed shows none of them (user 2026-12-01; the measure
 tapes and 3D Placement were always shown before).
 
@@ -84,7 +84,7 @@ KIND_TEXT = {'BODY': "the body", 'GARMENT': "the garment", 'OBSTACLE': "an obsta
 _hint = {'text': None, 'xy': None, 'area': None, 'until': 0.0, 't0': 0.0}
 _first = {'on': False, 'event': None}
 _handles = []
-_KEEP = "ac9_cloth_sim_pattern_tools"     # bpy.app.driver_namespace: the pattern tools were shown before F3
+_KEEP = "zhilan_pattern_tools"     # bpy.app.driver_namespace: the pattern tools were shown before F3
 _trace = []                 # the last clicks (tool, kind, object, value, shift): for the GUI probe
 _registered = []
 
@@ -173,7 +173,7 @@ def under(context, mx, my):
             return 'PLACED', ob, idx
         if t_plane is not None and t_plane < (loc - o).length - 1e-4:
             return 'PLANE', None, -1
-        body = context.scene.ac9_cloth_sim.body
+        body = context.scene.zhilan.body
         if body is not None and ob == body:
             return 'BODY', ob, idx
         if ob.name.startswith(GARMENT_PREFIX):
@@ -219,7 +219,7 @@ def placement_guides(context, spec):
     if not spec or not spec.get('guides'):
         return {}
     from ..views import view_visibility as VV
-    props = getattr(getattr(context, 'scene', None), 'ac9_cloth_sim', None)
+    props = getattr(getattr(context, 'scene', None), 'zhilan', None)
     body = getattr(props, 'body', None)
     if not VV.allows_world(context, spec):
         return {}
@@ -241,12 +241,12 @@ def _guide_under(context, event):
     o = np.array(region_2d_to_origin_3d(context.region, context.region_data, xy)) * 1000.0
     d = np.array(region_2d_to_vector_3d(context.region, context.region_data, xy))
     from ..core import guide_shape as GS
-    inside = bool(getattr(context.scene.ac9_cloth_sim, 'place_inside', False))
+    inside = bool(getattr(context.scene.zhilan, 'place_inside', False))
     return GS.guide_hit(guides, o, d, inside) is not None
 
 
 def hold_places(context, kind, event):
-    """True when a hold of the Place tool at event starts placing (AC9_OT_SimPlacePress), for the press and the
+    """True when a hold of the Place tool at event starts placing (ZHILAN_OT_SimPlacePress), for the press and the
     hover's preview alike (place_preview): not on the pattern's plane, not in the pattern view, and on something
     -- a body, a guide, an object, or the ground where it takes pieces (empty space: a click deselects there)."""
     if kind == 'PLANE' or in_pattern_view(context):
@@ -316,7 +316,7 @@ def pieces_under(context, mx, my):
     o = region_2d_to_origin_3d(region, rv3d, (mx, my))
     d = region_2d_to_vector_3d(region, rv3d, (mx, my)).normalized()
     graph = context.evaluated_depsgraph_get()
-    body = context.scene.ac9_cloth_sim.body
+    body = context.scene.zhilan.body
     hits, wall = [], float('inf')
     for ob in context.view_layer.objects:
         if ob.type != 'MESH':
@@ -643,7 +643,7 @@ DRAW_SNAP = {'DRAW_PIECE': ('corner', 'notch', 'mid', 'edge'), 'DRAW_LINE': _SHA
              'ELLIPSE': _SHAPE_SNAP, 'IRECT': _SHAPE_SNAP, 'IELLIPSE': _SHAPE_SNAP}
 
 
-class AC9_OT_SimToolHover(bpy.types.Operator):
+class ZHILAN_OT_SimToolHover(bpy.types.Operator):
     """(internal) An Zhilan tool: the note by the cursor over what it cannot work on"""
     bl_idname = "zhilan.tool_hover"
     bl_label = "Zhilan Tool Hover"
@@ -690,7 +690,7 @@ def _branch_done(name, res):
     return res
 
 
-_press = {'kind': None, 'ob': None, 'idx': -1, 'event': None}   # the Place tool's press (AC9_OT_SimPlacePress)
+_press = {'kind': None, 'ob': None, 'idx': -1, 'event': None}   # the Place tool's press (ZHILAN_OT_SimPlacePress)
 
 # 3D Placement holds the picked pieces (user 2026-12-11, Fable docs/reviews/REVIEW_fable_click_to_place_2026-12-11.md):
 # while held their outline follows the cursor and a click anywhere places them there; once placed they are deselected
@@ -742,7 +742,7 @@ _timers = {'live': 0}            # window timers the presses hold now (read by t
 _skipped_worn = []               # the pieces on the dressed garment Place left out of its last drag (said in one line)
 
 
-class AC9_OT_SimPlaceEscape(bpy.types.Operator):
+class ZHILAN_OT_SimPlaceEscape(bpy.types.Operator):
     """Put the held pieces down where they were: deselect"""
     bl_idname = "zhilan.place_escape"
     bl_label = "Deselect"
@@ -761,7 +761,7 @@ class AC9_OT_SimPlaceEscape(bpy.types.Operator):
         return {'CANCELLED'}                 # a selection change: no undo step (as a click)
 
 
-class AC9_OT_SimPlacePress(bpy.types.Operator):
+class ZHILAN_OT_SimPlacePress(bpy.types.Operator):
     """Click selection and drag placement use distinct input paths; a drag keeps the press's logical selection."""
     bl_idname = "zhilan.place_press"
     bl_label = "Select"
@@ -925,7 +925,7 @@ class AC9_OT_SimPlacePress(bpy.types.Operator):
         return _branch_done(branch, {'CANCELLED'})          # Place makes the undo step
 
 
-class AC9_OT_SimToolClick(bpy.types.Operator):
+class ZHILAN_OT_SimToolClick(bpy.types.Operator):
     """(internal) An Zhilan tool's click: what it does depends on what is clicked"""
     bl_idname = "zhilan.tool_click"
     bl_label = "Zhilan Tool Click"
@@ -1007,7 +1007,7 @@ class AC9_OT_SimToolClick(bpy.types.Operator):
                 return _branch_done('pick_pattern', {'FINISHED'})
             # a click picks, a drag places (user 2026-11-17, DECISIONS cloth-sim-place-click-drag-box-2026-11-17):
             # the press itself does nothing; its release (a click) or the first move past the drag threshold (a drag)
-            # decides, in AC9_OT_SimPlacePress. Selecting by mistake costs another click (a click leaves no undo step,
+            # decides, in ZHILAN_OT_SimPlacePress. Selecting by mistake costs another click (a click leaves no undo step,
             # user 2026-11-17), placing by mistake a Ctrl+Z.
             from ..garment import place_preview as PP
             PP.now(context, event)      # what shows while it is held is what a hold places
@@ -1021,7 +1021,7 @@ class AC9_OT_SimToolClick(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimPatternToolsSwitch(bpy.types.Operator):
+class ZHILAN_OT_SimPatternToolsSwitch(bpy.types.Operator):
     """Make the tool the active one (turning the pattern tools on for one of them); pressed again, back to Whole
     Pieces"""
     bl_idname = "zhilan.use_tool"
@@ -1041,7 +1041,7 @@ class AC9_OT_SimPatternToolsSwitch(bpy.types.Operator):
             region = next((r for r in area.regions if r.type == 'WINDOW'), None)
             with context.temp_override(area=area, region=region):
                 return self.execute(bpy.context)
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         if active_tool(context) == self.tool:
             # pressed again: back to Whole Pieces, the tool that picks pieces (Blender's Select Box does not pick
             # them, user 2026-11-17); Whole Pieces pressed again stays
@@ -1093,7 +1093,7 @@ def _pattern_eye(props):
 
 def pattern_seams(context):
     from ..core import tool_policy as TP
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     return TP.pattern_seams(active_tool(context) or '', props.show_pattern_seams_always,
                             enabled=_pattern_eye(props))
 
@@ -1179,7 +1179,7 @@ def header_hint(layout, tool):
 
 def _one_point_ring(context):
     """Is the tape under the cursor, or else the picked one, a ring laid from one point (the only kind Ctrl+wheel
-    tilts, measure_edit.AC9_OT_MeasureTiltRing)?"""
+    tilts, measure_edit.ZHILAN_OT_MeasureTiltRing)?"""
     from ..operators import measure_edit as MEE
     from ..tools import measure_tool as MT
     key = MT._ui.get('hot') or MEE.sel(context) or ''
@@ -1215,7 +1215,7 @@ KEYS = {
 }
 
 
-MENU_TOOLS = {'MOVE_LEVEL', 'PLACE', 'EDIT_BUTTONS', 'ADD_BUTTON'}       # these show a right-click menu (draft_tool.AC9_MT_SimContext)
+MENU_TOOLS = {'MOVE_LEVEL', 'PLACE', 'EDIT_BUTTONS', 'ADD_BUTTON'}       # these show a right-click menu (draft_tool.ZHILAN_MT_SimContext)
 
 
 def draw_seam_settings(context, layout):
@@ -1230,7 +1230,7 @@ def draw_seam_settings(context, layout):
 # X / Delete, Shift+D and F2 in every Zhilan tool, and Blender's object copy / join / parent / move keys stopped on a
 # pattern piece: one table, core/tool_policy.COMMON_KEYS and GUARDED_KEYS (user 2026-10-21 for X / Del, 2026-12-10 for
 # the rest). X / Del: the corner, notch or line end under the cursor, else the picked internal line, seam, measurement
-# or pieces (draft_tool.AC9_OT_SimDeleteSelected); never the objects themselves
+# or pieces (draft_tool.ZHILAN_OT_SimDeleteSelected); never the objects themselves
 def with_common_keys(items):
     """A tool's own key items, then the shared ones it does not have yet, then the guard of Blender's object keys."""
     from ..core import tool_policy as TP
@@ -1243,11 +1243,11 @@ def with_common_keys(items):
             kw = {"value": 'PRESS', **k}
             if (op, same(kw)) not in have:
                 out.append((op, kw, None))
-    out += [(AC9_OT_PatternKeyGuard.bl_idname, {"value": 'PRESS', **k}, None) for k in TP.GUARDED_KEYS]
+    out += [(ZHILAN_OT_PatternKeyGuard.bl_idname, {"value": 'PRESS', **k}, None) for k in TP.GUARDED_KEYS]
     return tuple(out)
 
 
-class AC9_OT_PatternKeyGuard(bpy.types.Operator):
+class ZHILAN_OT_PatternKeyGuard(bpy.types.Operator):
     """Blender's object copy, join, parent and move to a collection are not used on pattern pieces: use the AC9 commands (Shift+D copies pieces)"""
     bl_idname = "zhilan.pattern_key_guard"
     bl_label = "Pattern Pieces Are Not Blender Objects"
@@ -1273,7 +1273,7 @@ DRAW_MENU_KEYS = (
 )
 
 
-class AC9_WT_DrawPiece(bpy.types.WorkSpaceTool):
+class ZHILAN_WT_DrawPiece(bpy.types.WorkSpaceTool):
     bl_space_type = 'VIEW_3D'
     bl_context_mode = 'OBJECT'
     bl_idname = "zhilan.draw_piece_tool"
@@ -1291,7 +1291,7 @@ class AC9_WT_DrawPiece(bpy.types.WorkSpaceTool):
         header_hint(layout, 'DRAW_PIECE')
 
 
-class AC9_WT_DrawLine(bpy.types.WorkSpaceTool):
+class ZHILAN_WT_DrawLine(bpy.types.WorkSpaceTool):
     bl_space_type = 'VIEW_3D'
     bl_context_mode = 'OBJECT'
     bl_idname = "zhilan.draw_line_tool"
@@ -1308,7 +1308,7 @@ class AC9_WT_DrawLine(bpy.types.WorkSpaceTool):
         header_hint(layout, 'DRAW_LINE')
 
 
-class AC9_WT_AddSeam(bpy.types.WorkSpaceTool):
+class ZHILAN_WT_AddSeam(bpy.types.WorkSpaceTool):
     bl_space_type = 'VIEW_3D'
     bl_context_mode = 'OBJECT'
     bl_idname = "zhilan.add_seam_tool"
@@ -1330,7 +1330,7 @@ class AC9_WT_AddSeam(bpy.types.WorkSpaceTool):
         header_hint(layout, 'ADD_SEAM')
 
 
-class AC9_WT_AddSeamMN(bpy.types.WorkSpaceTool):
+class ZHILAN_WT_AddSeamMN(bpy.types.WorkSpaceTool):
     bl_space_type = 'VIEW_3D'
     bl_context_mode = 'OBJECT'
     bl_idname = "zhilan.add_seam_mn_tool"
@@ -1361,7 +1361,7 @@ def _tape_keymap(tool):
     ) + DRAW_MENU_KEYS
 
 
-class AC9_WT_Measure(bpy.types.WorkSpaceTool):
+class ZHILAN_WT_Measure(bpy.types.WorkSpaceTool):
     """Tape Around (its id stays measure_tool: the keymaps and workspaces keep it)."""
     bl_space_type = 'VIEW_3D'
     bl_context_mode = 'OBJECT'
@@ -1390,7 +1390,7 @@ class AC9_WT_Measure(bpy.types.WorkSpaceTool):
         header_hint(layout, 'MEASURE')
 
 
-class AC9_WT_TapeAlong(bpy.types.WorkSpaceTool):
+class ZHILAN_WT_TapeAlong(bpy.types.WorkSpaceTool):
     bl_space_type = 'VIEW_3D'
     bl_context_mode = 'OBJECT'
     bl_idname = "zhilan.tape_along_tool"
@@ -1405,7 +1405,7 @@ class AC9_WT_TapeAlong(bpy.types.WorkSpaceTool):
         header_hint(layout, 'TAPE_ALONG')
 
 
-class AC9_WT_TapeStraight(bpy.types.WorkSpaceTool):
+class ZHILAN_WT_TapeStraight(bpy.types.WorkSpaceTool):
     bl_space_type = 'VIEW_3D'
     bl_context_mode = 'OBJECT'
     bl_idname = "zhilan.tape_straight_tool"
@@ -1421,7 +1421,7 @@ class AC9_WT_TapeStraight(bpy.types.WorkSpaceTool):
         header_hint(layout, 'TAPE_STRAIGHT')
 
 
-class AC9_WT_MoveLevel(bpy.types.WorkSpaceTool):
+class ZHILAN_WT_MoveLevel(bpy.types.WorkSpaceTool):
     bl_space_type = 'VIEW_3D'
     bl_context_mode = 'OBJECT'
     bl_idname = "zhilan.move_level_tool"
@@ -1442,7 +1442,7 @@ class AC9_WT_MoveLevel(bpy.types.WorkSpaceTool):
         header_hint(layout, 'MOVE_LEVEL')
 
 
-class AC9_WT_Place(bpy.types.WorkSpaceTool):
+class ZHILAN_WT_Place(bpy.types.WorkSpaceTool):
     bl_space_type = 'VIEW_3D'
     bl_context_mode = 'OBJECT'
     bl_idname = "zhilan.place_tool"
@@ -1471,7 +1471,7 @@ class AC9_WT_Place(bpy.types.WorkSpaceTool):
     def draw_settings(context, layout, tool):
         # outside (default) / inside of the guides (user 2026-12-11): how the tool places, not what is picked
         row = layout.row(align=True)
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         row.prop(props, "place_inside", text="Inside", toggle=True, icon='MOD_SOLIDIFY')
         header_hint(layout, 'PLACE')
 
@@ -1479,17 +1479,17 @@ class AC9_WT_Place(bpy.types.WorkSpaceTool):
 def _pattern_tools():
     from ..tools import button_tool, draft_tool, seam_edit_tool, shape_tool as ST
     # (class, starts a group); a group's later members follow its first
-    return [(draft_tool.AC9_WT_TransformPattern, False), (draft_tool.AC9_WT_EditPattern, False), (AC9_WT_DrawPiece, True), (ST.AC9_WT_Rect, None),
-            (ST.AC9_WT_Ellipse, None), (AC9_WT_DrawLine, True), (ST.AC9_WT_IRect, None), (ST.AC9_WT_IEllipse, None),
-            (seam_edit_tool.AC9_WT_EditSeams, True), (AC9_WT_AddSeam, None),
-            (AC9_WT_AddSeamMN, None), (button_tool.AC9_WT_EditButtons, True), (button_tool.AC9_WT_AddButtons, None)]
+    return [(draft_tool.ZHILAN_WT_TransformPattern, False), (draft_tool.ZHILAN_WT_EditPattern, False), (ZHILAN_WT_DrawPiece, True), (ST.ZHILAN_WT_Rect, None),
+            (ST.ZHILAN_WT_Ellipse, None), (ZHILAN_WT_DrawLine, True), (ST.ZHILAN_WT_IRect, None), (ST.ZHILAN_WT_IEllipse, None),
+            (seam_edit_tool.ZHILAN_WT_EditSeams, True), (ZHILAN_WT_AddSeam, None),
+            (ZHILAN_WT_AddSeamMN, None), (button_tool.ZHILAN_WT_EditButtons, True), (button_tool.ZHILAN_WT_AddButtons, None)]
 
 
 def _always_tools():
     # Edit Measure and the tapes in one group, like Edit Seams / Add Seam (user 2026-10-21). The name is kept from
     # when they were always shown; since 2026-12-01 they follow the switch like the pattern tools
-    return [(AC9_WT_MoveLevel, True), (AC9_WT_Measure, None), (AC9_WT_TapeAlong, None), (AC9_WT_TapeStraight, None),
-            (AC9_WT_Place, False)]
+    return [(ZHILAN_WT_MoveLevel, True), (ZHILAN_WT_Measure, None), (ZHILAN_WT_TapeAlong, None), (ZHILAN_WT_TapeStraight, None),
+            (ZHILAN_WT_Place, False)]
 
 
 WHOLE_PIECES_ID = "zhilan.transform_pattern_tool"
@@ -1590,7 +1590,7 @@ def sync(context=None):
     scene = getattr(context, 'scene', None)
     if auto_on(context):
         return                          # the switch's update ran sync with it on
-    show = bool(scene is not None and hasattr(scene, 'ac9_cloth_sim') and scene.ac9_cloth_sim.pattern_tools)
+    show = bool(scene is not None and hasattr(scene, 'zhilan') and scene.zhilan.pattern_tools)
     exp = _experimental_on()
     want = {c.bl_idname for c, _g in _wanted_tools(show, exp)}
     if want == {c.bl_idname for c in _registered}:
@@ -1606,7 +1606,7 @@ def auto_on(context):
     """The first time the file has a garment, the Pattern Tools switch on (user 2026-10-22). True when it was turned
     on now. Cheap: one property read once it is decided."""
     scene = getattr(context, 'scene', None)
-    props = getattr(scene, 'ac9_cloth_sim', None) if scene is not None else None
+    props = getattr(scene, 'zhilan', None) if scene is not None else None
     if props is None or props.pattern_tools_set or props.pattern_tools:
         return False
     from .. import store
@@ -1778,13 +1778,13 @@ def _on_load(_):
     bpy.app.timers.register(_sync_later, first_interval=0.0)
 
 
-class AC9_OT_SimPickObject(bpy.types.Operator):
+class ZHILAN_OT_SimPickObject(bpy.types.Operator):
     """Pick the object with the eyedropper: click it in a 3D view (Esc / right click: cancel)"""
     bl_idname = "zhilan.pick_object"
     bl_label = "Pick Object"
     bl_options = {'REGISTER', 'UNDO'}
 
-    # the scene property (scene.ac9_cloth_sim) it sets. Blender's own eyedropper is drawn only in an empty object
+    # the scene property (scene.zhilan) it sets. Blender's own eyedropper is drawn only in an empty object
     # field, so a field already set (the body) gets this button (user 2026-11-17)
     prop: StringProperty(default="body", options={'HIDDEN', 'SKIP_SAVE'})
 
@@ -1835,7 +1835,7 @@ class AC9_OT_SimPickObject(bpy.types.Operator):
             return {'CANCELLED'}
         if event.type == 'LEFTMOUSE' and event.value == 'PRESS':
             ob = self._hit(context, event)
-            props = context.scene.ac9_cloth_sim
+            props = context.scene.zhilan
             ok = (ob is not None and ob.type == 'MESH' and PV.PIECE_PROP not in ob and PLACED_PROP not in ob
                   and not ob.name.startswith('AC9_') or (ob is not None and ob == props.body))
             if not ok:
@@ -1851,8 +1851,8 @@ class AC9_OT_SimPickObject(bpy.types.Operator):
         return {'RUNNING_MODAL'}
 
 
-CLASSES = (AC9_OT_PatternKeyGuard, AC9_OT_SimToolHover, AC9_OT_SimToolClick, AC9_OT_SimPlacePress, AC9_OT_SimPlaceEscape, AC9_OT_SimPatternToolsSwitch,
-           AC9_OT_SimPickObject)
+CLASSES = (ZHILAN_OT_PatternKeyGuard, ZHILAN_OT_SimToolHover, ZHILAN_OT_SimToolClick, ZHILAN_OT_SimPlacePress, ZHILAN_OT_SimPlaceEscape, ZHILAN_OT_SimPatternToolsSwitch,
+           ZHILAN_OT_SimPickObject)
 
 
 def register():

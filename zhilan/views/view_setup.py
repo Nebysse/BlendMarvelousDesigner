@@ -9,14 +9,14 @@ import bpy
 from . import pattern_view as PV
 from ..garment import garment_owner as GO
 
-RESULTS = 'AC9_ClothSim_Results'
-OWNED = 'ac9_cloth_sim_results'
-SCREEN = 'ac9_cloth_sim_separated'
+RESULTS = 'Zhilan_Results'
+OWNED = 'zhilan_results'
+SCREEN = 'zhilan_separated'
 # Objects found directly under the Scene Collection go here when the Work Screen is set up. A collection can be
 # hidden per view; an object directly under the Scene Collection cannot, so it would show in the pattern view.
 # Avatars, accessories and collision objects brought in by the user often land there.
 SCENE_OBJECTS = 'Scene Objects'
-SCENE_OWNED = 'ac9_cloth_sim_scene_objects'
+SCENE_OWNED = 'zhilan_scene_objects'
 
 
 def _result_owned(context, obj, spec, *, owner=GO.CURRENT):

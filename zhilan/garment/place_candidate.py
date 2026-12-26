@@ -45,7 +45,7 @@ def _require_bindings(context, candidate):
 def _environment(context, spec):
     """Exactly the evaluated body/obstacle inputs read by shape preparation, with no retirement commit."""
     from . import placement as PL, control_basis as CB
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     probe = PB.PreparationBuild(context, lambda _: None)
     try:
         co, tri = PL.body_arrays(context, props.body)
@@ -87,7 +87,7 @@ def build(context, spec, selected, cache=None, in_body=True):
     previous = [copy.deepcopy(v) for v in diagnostics]
     owner = None if cache is not None and 'inputs' in cache else D.Preparation(context)
     try:
-        res = D._prepare(context, context.scene.ac9_cloth_sim.mesh_size,
+        res = D._prepare(context, context.scene.zhilan.mesh_size,
                          shapes_only=True, placed_only=True, _build=owner.build if owner else None, _owner=owner,
                          _preview_spec=shape_spec, _preview_cache=cache,
                          _preview_in_body=in_body)

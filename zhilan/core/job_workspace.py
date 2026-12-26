@@ -34,7 +34,7 @@ def work_root(preference, blender_temp):
     value = str(preference or '').strip() or str(blender_temp or '').strip()
     if not value:
         raise ValueError('No simulation working directory is available')
-    return Path(value).expanduser().resolve() / 'AC9_ClothSim_work'
+    return Path(value).expanduser().resolve() / 'Zhilan_work'
 
 
 def _write(path, value):
@@ -231,7 +231,7 @@ def archive_finished(source, target, cancelled=None):
     source, target = PW.resolve(source), PW.resolve(target)
     if source == target or source in target.parents or target in source.parents:
         raise ValueError('Working and saved jobs must be separate directories')
-    if source.name != target.name or target.parent.name != 'AC9_ClothSim_jobs':
+    if source.name != target.name or target.parent.name != 'Zhilan_jobs':
         raise ValueError('The archive must keep the unique job id')
     seal = json.loads(PW.io_path(source / SEAL).read_text(encoding='utf8')) if PW.io_path(source / SEAL).exists() else None
     names = _names(source)

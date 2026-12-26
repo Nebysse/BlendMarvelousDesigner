@@ -7,7 +7,7 @@ applied after physical(). A test that worked did not say the screen would (2026-
 screen's Dress, the jacket's ring placement was only in a test's environment). Now:
 
 - a *settings set* is a dict of the keys in DEFAULTS. PRESETS names the sets; 'default' is what the screen runs.
-- the scene's ac9_cloth_sim.preset names the set (empty = 'default'); the screen never sets it, a test sets it
+- the scene's zhilan.preset names the set (empty = 'default'); the screen never sets it, a test sets it
   (or saves a blend with it set, and then the screen runs that set too). It may also hold JSON
   {"base": "<set name>", <key>: <value>, ...} for a one-off variant of a named set.
 - resolve() turns that into the full settings of a job: the set over DEFAULTS, then (for now) the old environment
@@ -216,7 +216,7 @@ def fixed_fabric(value):
 def resolve(value, panel=None, environ=None):
     """The full settings of a job: DEFAULTS < the named set < the old environment variables, then the panel's
     values for the fabric keys left None. panel: an object with physical_fabric, fabric_weight, fabric_bending,
-    watch (the scene's ac9_cloth_sim) or None. environ: None reads os.environ; the screen passes {} (a Blender
+    watch (the scene's zhilan) or None. environ: None reads os.environ; the screen passes {} (a Blender
     started from a shell with test variables set must not run them unseen, Fable review 2026-10-08)."""
     name, st = named(value)
     bad = sorted(set(st) - set(DEFAULTS))

@@ -159,7 +159,7 @@ def _keep_color(self, context):
         self.color = self.color_ref
 
 
-class AC9ClothSimSeamItem(PropertyGroup):
+class ZhilanSeamItem(PropertyGroup):
     """A row of the seam list (a mirror of the spec; the spec text is the source of truth)."""
     seam_id: StringProperty()
     label: StringProperty()
@@ -576,7 +576,7 @@ def sync_looks(context=None):
     from .garment import look_apply as LA
     from .core import look as LK
     context = context or bpy.context
-    props = getattr(context.scene, 'ac9_cloth_sim', None) if context.scene else None
+    props = getattr(context.scene, 'zhilan', None) if context.scene else None
     if props is None:
         return
     spec, n, _ = _act(context)
@@ -619,10 +619,10 @@ def _set_bond(self, i):
         _ops().set_piece_bond(bpy.context, sel, items[i][0])
 
 
-class AC9ClothSimProps(PropertyGroup):
+class ZhilanProps(PropertyGroup):
     spec_text: PointerProperty(type=bpy.types.Text, name="Spec",
                                description="The garment spec (JSON) this scene uses")
-    seams: CollectionProperty(type=AC9ClothSimSeamItem)
+    seams: CollectionProperty(type=ZhilanSeamItem)
     seam_index: IntProperty(name="Seam", default=0, translation_context=CTX, update=_seam_picked)
     seams_selected_only: BoolProperty(name="Selected Pieces Only", default=False,
                                       description="List only the seams on the selected pieces")
@@ -934,7 +934,7 @@ class AC9ClothSimProps(PropertyGroup):
     collider_pick: PointerProperty(type=bpy.types.Object, name="Add", poll=_collider_poll, update=_collider_picked,
                                    description="Add a collision object: pick it with the eyedropper or by name")
     # Whole Pieces' gizmo: one kind at a time, so each is drawn whole (user 2026-11-19: move and rotate together
-    # left only the arrows' tips). W switches it (draft_tool.AC9_WT_TransformPattern)
+    # left only the arrows' tips). W switches it (draft_tool.ZHILAN_WT_TransformPattern)
     whole_gizmo: EnumProperty(name="Gizmo", default='MOVE', translation_context=CTX, update=_whole_gizmo_changed,
                               items=[('MOVE', "Move", "Show the move gizmo on what is picked (W: rotate)", 'EMPTY_ARROWS', 0),
                                      ('ROTATE', "Rotate", "Show the rotate gizmo on what is picked (W: move)",
@@ -949,45 +949,16 @@ class AC9ClothSimProps(PropertyGroup):
                                                   "the active object)")
 
 
-CLASSES = (AC9ClothSimSeamItem, AC9ClothSimProps)
-
-
-@bpy.app.handlers.persistent
-def _fast_live_off(*_args):
-    """Keep the serialized values of both GPU tiers and retire the old default."""
-    for sc in bpy.data.scenes:
-        p=getattr(sc,'ac9_cloth_sim',None)
-        if p is None or sc.library:
-            continue
-        for key in ('fast_live','native_three','accurate_research'):
-            if p.get(key):
-                p.property_unset(key)
-        if p.get('nedo_mode',1) not in (1,2):
-            p.nedo_mode='QUICK'
-
-        # a file from before the pattern's own eye (user 2026-11-29): it follows the one eye the file had
-        if not p.is_property_set('show_overlays_pattern'):
-            p.show_overlays_pattern = p.show_overlays
-    legacy=bpy.data.workspaces.get('AC9 Cloth Sim')
-    if legacy and legacy.get('ac9_ws_version') and not legacy.library and bpy.data.workspaces.get('织岚') is None:
-        legacy.name='织岚' 
-
-
-def _drop_handler():
-    for h in [h for h in bpy.app.handlers.load_post if getattr(h, '__name__', '') == '_fast_live_off']:
-        bpy.app.handlers.load_post.remove(h)
+CLASSES = (ZhilanSeamItem, ZhilanProps)
 
 
 def register():
     for c in CLASSES:
         bpy.utils.register_class(c)
-    bpy.types.Scene.ac9_cloth_sim = PointerProperty(type=AC9ClothSimProps)
-    _drop_handler()                     # by name: the one of an add-on reloaded with F3 too
-    bpy.app.handlers.load_post.append(_fast_live_off)
+    bpy.types.Scene.zhilan = PointerProperty(type=ZhilanProps)
 
 
 def unregister():
-    _drop_handler()
-    del bpy.types.Scene.ac9_cloth_sim
+    del bpy.types.Scene.zhilan
     for c in reversed(CLASSES):
         bpy.utils.unregister_class(c)

@@ -171,7 +171,7 @@ def _remake_one(context, spec, name, *, preparation=None):
     PLV.remove([name], spec)
     from .. import dress as D
     try:
-        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+        res = D.prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
         return [tx("placed object not made again ({0}): place the piece again", exc)]
@@ -207,7 +207,7 @@ def give_shape(context, spec, names, *, preparation=None):
     have = set(PLV.objects(spec))
     if set(new) - have:
         try:
-            res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+            res = D.prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
         except ValueError:
             PB.cancel(preparation)
             return spec, []
@@ -288,7 +288,7 @@ def _reset_on_garment(context, spec, names, *, preparation=None):
     if not todo:
         return out
     try:
-        done = D.reset_to_placed(context, g, spec, todo, context.scene.ac9_cloth_sim.mesh_size, preparation=preparation)
+        done = D.reset_to_placed(context, g, spec, todo, context.scene.zhilan.mesh_size, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
         return out + [tx("not reset ({0})", exc)]
@@ -327,7 +327,7 @@ def remake(context, spec, names, prepared_out=None, *, preparation=None):
     edited = sorted({obs[n][PLV.PROP] for n in hit if PLV.has_edits(obs[n])})
     from .. import dress as D
     try:
-        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+        res = D.prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
         return [tx("placed objects not made again ({0}): place the pieces again", exc)]
@@ -345,7 +345,7 @@ def body_fingerprint(context):
     """A short key of the body as a placement sees it (the evaluated mesh, world mm, to 0.01 mm): stamped on the
     placed objects made on it (placed_view.BODY_PROP)."""
     import hashlib
-    ob = context.scene.ac9_cloth_sim.body
+    ob = context.scene.zhilan.body
     if ob is None:
         return "none"
     co, tri = body_arrays(context, ob)
@@ -423,7 +423,7 @@ def show_start(context, spec, names=(), *, preparation=None):
     redo = {n for n in with_pairs(spec, names) if n in obs}
     edited = sorted({obs[n][PLV.PROP] for n in redo if PLV.has_edits(obs[n])})
     try:
-        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+        res = D.prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
         return [tx("placed objects not made ({0}): place the pieces again", exc)]
@@ -469,7 +469,7 @@ def _start_notes(context, spec, res, selected=None):
     return out
 
 
-class AC9_OT_SimDetectGuides(bpy.types.Operator):
+class ZHILAN_OT_SimDetectGuides(bpy.types.Operator):
     """Make the six guides found on the Body again (torso, neck, arms, legs), hand edits of them dropped; the guides you
     added stay as they are. The avatar must stand upright, facing -Y"""
     bl_idname = "zhilan.detect_guides"
@@ -478,7 +478,7 @@ class AC9_OT_SimDetectGuides(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        ob = context.scene.ac9_cloth_sim.body
+        ob = context.scene.zhilan.body
         if ob is None:
             cls.poll_message_set(tx("Choose the body first (Body)"))
             return False
@@ -492,7 +492,7 @@ class AC9_OT_SimDetectGuides(bpy.types.Operator):
 
     def execute(self, context):
         try:
-            level, msg = detect(context, context.scene.ac9_cloth_sim.body)
+            level, msg = detect(context, context.scene.zhilan.body)
         except MSG.MessageError as exc:
             self.report({'ERROR'}, exc.message)
             return {'CANCELLED'}
@@ -561,7 +561,7 @@ def keep_on_body(guides):
 def remember_body_default(context, spec):
     """The garment's guides kept on the body set, when they are that body's (not guides of another body carried over):
     after a guide is added along its bones, removed, or corrected by hand (Edit Guides' Done)."""
-    body = context.scene.ac9_cloth_sim.body
+    body = context.scene.zhilan.body
     if spec is None or body is None or body.type != 'MESH' or not GK.auto(spec.get('guides')):
         return False
     if (spec.get('body') or {}).get('no_auto'):
@@ -649,7 +649,7 @@ def detect(context, ob, reuse=False):
 def guide_state(context, spec):
     """What the Body panel says of the garment's guides: 'none' (no body or no garment), 'missing' (a body, no guides),
     'other' (found on another body than the one set), 'ok'."""
-    ob = context.scene.ac9_cloth_sim.body
+    ob = context.scene.zhilan.body
     if spec is None or ob is None:
         return 'none'
     gs = spec.get('guides')
@@ -670,7 +670,7 @@ def auto_guides(context):
     whose levels are not found leaves the Body panel's line and button."""
     try:
         spec = store.get(context)[0]
-        ob = context.scene.ac9_cloth_sim.body
+        ob = context.scene.zhilan.body
         # placed round one of the body's six or laid flat: kept; a bag's pieces round a guide of its own do not stop it
         if spec is None or ob is None or ob.type != 'MESH' or any(
                 GK.is_auto(p.get('guide')) or S.is_flat(p) for p in (spec.get('placement') or {}).values()):
@@ -691,7 +691,7 @@ def garment_started(context):
     U.set_preferred_if_default(context)
     msg = auto_guides(context)
     if msg:
-        MSG.set_status(context.scene.ac9_cloth_sim, msg)
+        MSG.set_status(context.scene.zhilan, msg)
 
 
 def remake_missing(context, spec, names):
@@ -709,7 +709,7 @@ def remake_missing(context, spec, names):
                 show_placed(context, placed_only=True, preparation=preparation,
                             report=lambda level, m: lines.append(m) if 'ERROR' in level else None)
                 return [tx("placed objects not made ({0}): place the pieces again", m) for m in lines]
-            res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True,
+            res = D.prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True,
                             preparation=preparation)
             PLV.build(context, sp, res['pat'], res['tris'], res['X'], res['pairs'], only=set(names))
             D.sync_hidden(g, sp)
@@ -733,13 +733,13 @@ def _surface_name(name):
     return tx(GROUND) if name == GROUND else name
 
 
-class AC9_OT_SimPlace(bpy.types.Operator):
+class ZHILAN_OT_SimPlace(bpy.types.Operator):
     """Place the selected pieces: press on a guide round the avatar, drag to slide them round and along it, release to keep. Several pieces go side by side"""
     bl_idname = "zhilan.place"
     bl_label = "Place"
     bl_options = {'REGISTER', 'UNDO'}
 
-    # started by the Place tool's drag (toolbar.AC9_OT_SimPlacePress): the press already moved past the drag
+    # started by the Place tool's drag (toolbar.ZHILAN_OT_SimPlacePress): the press already moved past the drag
     # threshold, so its release places; a release where it was pressed is not a click here
     dragged: BoolProperty(options={'HIDDEN', 'SKIP_SAVE'})
     # started on the press itself (user 2026-11-30, plan B): the outline shows at once; a release within the drag
@@ -1093,7 +1093,7 @@ class AC9_OT_SimPlace(bpy.types.Operator):
         self.guides = self.spec.get('guides') or {}
         self.kind = None                  # 'guide' / 'flat' once pressed (a drag stays the kind it was pressed as)
         # Inside (the tool's setting, user 2026-12-11): on the inside of a guide, face in -- a lining
-        self.inside = bool(context.scene.ac9_cloth_sim.place_inside)
+        self.inside = bool(context.scene.zhilan.place_inside)
         self.move_flat = False            # moving pieces already laid flat: the ground stays (ground_allowed)
         self._drag_guide = None          # a new gesture may choose a new guide; the held gesture may not
         self._drag_face_guide = None     # the same for a guide's faces
@@ -1341,7 +1341,7 @@ def placeable_surface(context, ob):
     Any other object -- an avatar not set as the Body, a reference object -- is passed through, as empty space."""
     if ob is None:
         return False
-    if ob == context.scene.ac9_cloth_sim.body:
+    if ob == context.scene.zhilan.body:
         return True
     return TB.COLLIDER_PROP in ob or ob.name.startswith(TB.GARMENT_PREFIX)
 
@@ -1401,7 +1401,7 @@ def flat_hit(context, mx, my, ground=None, only_guide=None):
     if only_guide is not None:
         gd = {only_guide: gd[only_guide]} if only_guide in gd else {}
     if gd:
-        fh = GS.ray_face(gd, np.array(o) * 1000.0, np.array(d), bool(context.scene.ac9_cloth_sim.place_inside))
+        fh = GS.ray_face(gd, np.array(o) * 1000.0, np.array(d), bool(context.scene.zhilan.place_inside))
         if fh is not None and (best is None or fh[3] * 0.001 < best[0]):
             best = (fh[3] * 0.001, Vector((fh[1] * 0.001).tolist()), Vector(fh[2].tolist()), fh[0], fh[4], fh[5])
     if best is not None:
@@ -1614,7 +1614,7 @@ def flat_where(context, spec, outlines, name):
     return {'o': [round(float(v), 3) for v in P[0]], 'R': [[round(float(v), 6) + 0.0 for v in r] for r in (ex, ey, n)]}
 
 
-class AC9_OT_SimUnplace(bpy.types.Operator):
+class ZHILAN_OT_SimUnplace(bpy.types.Operator):
     """Remove selected pieces from 3D so they can be placed again. Nothing selected: every placed piece, after a question. Linked pairs return together. Keep the 2D patterns, internal lines, fold settings, seams and fabrics; discard their 3D placement and hand edits. Ctrl+Z restores the change"""
     bl_idname = "zhilan.unplace"
     bl_label = S.UNPLACE_NAME
@@ -1745,7 +1745,7 @@ class AC9_OT_SimUnplace(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimClearPlacement(bpy.types.Operator):
+class ZHILAN_OT_SimClearPlacement(bpy.types.Operator):
     """Lay the selected pieces flat where they are: each keeps its place and turn in 3D, unrolled from its guide (or the garment) into the plane under its center. Nothing selected: every placed piece, after a question. Their hand moves and edits made on the adjusted shape are dropped; Ctrl+Z restores the change"""
     bl_idname = "zhilan.clear_placement"
     bl_label = "Back to Flat"
@@ -1840,7 +1840,7 @@ class AC9_OT_SimClearPlacement(bpy.types.Operator):
 
 def _dress_running():
     from .. import dress as D
-    return D.AC9_OT_SimDress.running()
+    return D.ZHILAN_OT_SimDress.running()
 
 
 @PB.prepared_consumer
@@ -1850,7 +1850,7 @@ def show_placed(context, *, placed_only=True, report=None, preparation=None):
     from .. import dress as D
     sync(context, preparation=preparation)
     try:
-        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True,
+        res = D.prepare(context, context.scene.zhilan.mesh_size, shapes_only=True,
                          placed_only=placed_only, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
@@ -1868,7 +1868,7 @@ def show_placed(context, *, placed_only=True, report=None, preparation=None):
     return {'FINISHED'}
 
 
-class AC9_OT_SimShowPlaced(bpy.types.Operator):
+class ZHILAN_OT_SimShowPlaced(bpy.types.Operator):
     """Make the placed pieces' start shapes in the scene as objects when they have none (no button: Place and the guides found again make them; for scripts). Pieces already moved by hand are kept"""
     bl_idname = "zhilan.show_placed"
     bl_label = "Make Placed Shapes"
@@ -1896,7 +1896,7 @@ def restore_selection(context, selected, active):
     context.view_layer.objects.active = context.scene.objects.get(active) if active else None
 
 
-class AC9_OT_SimResetPlaced(bpy.types.Operator):
+class ZHILAN_OT_SimResetPlaced(bpy.types.Operator):
     """Rebuild the selected pieces (nothing selected: all) as their placed shapes from the current placement settings, on a guide or laid flat. Discard hand moves and vertex edits. Pieces on the dressed garment first leave the dressed result"""
     bl_idname = "zhilan.reset_placed"
     bl_label = "Back to Placed Shape"
@@ -1965,7 +1965,7 @@ class AC9_OT_SimResetPlaced(bpy.types.Operator):
         # Rebuild only the selected pieces and existing pairs, even without a
         # dressed garment. Other pieces may retain conflicting legacy archives.
         try:
-            res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+            res = D.prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
         except ValueError as exc:
             PB.cancel(preparation)
             self.report({'ERROR'}, MSG.exception_message(exc))
@@ -1994,14 +1994,14 @@ def _align_pair_placement(context, old, spec, source, other, *, preparation=None
             if PLV.has_edits(ob):
                 raise ValueError(rpt('Relinking this placement would replace local shape edits; keep the edited piece as the reference'))
             from .. import dress as D
-            res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size,
+            res = D.prepare(context, context.scene.zhilan.mesh_size,
                             shapes_only=True, placed_only=True, preparation=preparation)
             PLV.remove([other], spec)
             PLV.build(context, spec, res['pat'], res['tris'], res['X'], [], only={other}, link=False)
     PLV.link_pairs(context, spec, prefer=source)
 
 
-class AC9_OT_SimUnlinkPair(bpy.types.Operator):
+class ZHILAN_OT_SimUnlinkPair(bpy.types.Operator):
     """Toggle 3D placement together; relinking mirrors the selected piece's placement and hand movement onto its partner. Pattern linking is separate"""
     bl_idname = "zhilan.unlink_pair"
     bl_label = "Unlink Pair"
@@ -2069,7 +2069,7 @@ class AC9_OT_SimUnlinkPair(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimUnpair(bpy.types.Operator):
+class ZHILAN_OT_SimUnpair(bpy.types.Operator):
     """Forget the pair and both links, keeping the current patterns and 3D shapes"""
     bl_idname = 'zhilan.unpair'
     bl_label = 'Unpair'
@@ -2120,7 +2120,7 @@ def _layout_note(spec, a, b, layout):
     return tx("{0} is drawn as {1}'s mirror image the other way up: placed to match", b, a)
 
 
-class AC9_OT_SimPair(bpy.types.Operator):
+class ZHILAN_OT_SimPair(bpy.types.Operator):
     """Pair two selected pieces with independent patterns and linked 3D placement, including hand movement. Again on a pair: unpair"""
     bl_idname = "zhilan.pair"
     bl_label = "Pair"
@@ -2205,7 +2205,7 @@ def mirror_partner(spec, name):
     return None
 
 
-class AC9_OT_SimSetPose(bpy.types.Operator):
+class ZHILAN_OT_SimSetPose(bpy.types.Operator):
     """Type how far the active placed piece is moved (mm) and turned (degrees, about its own middle) from where its placement put it. A mirrored pair's other half follows"""
     bl_idname = "zhilan.set_pose"
     bl_label = "Move Placed Piece"
@@ -2268,7 +2268,7 @@ def set_pair_middle(spec, a, b, plane=None):
     return S.garment_center(spec)
 
 
-class AC9_OT_SimMirrorPose(bpy.types.Operator):
+class ZHILAN_OT_SimMirrorPose(bpy.types.Operator):
     """Place the active piece's Pair partner (or its twin set apart by Unlink) as its mirror image once: where the active one is and how it is moved and turned, mirrored. It does not follow afterwards. Front / back pieces laid flat: also sets their mirror plane to the middle of the two"""
     bl_idname = "zhilan.mirror_pose"
     bl_label = "Mirror Placement"
@@ -2307,7 +2307,7 @@ class AC9_OT_SimMirrorPose(bpy.types.Operator):
             else:
                 from .. import dress as D
                 try:
-                    res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+                    res = D.prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
                     PLV.build(context, sp, res['pat'], res['tris'], res['X'], res['pairs'])
                 except ValueError as exc:
                     r = [MSG.message("placed object not made again ({0}): place the piece again", exc)]
@@ -2329,7 +2329,7 @@ def side_pairs(spec, names):
     return out
 
 
-class AC9_OT_SimSwapSides(bpy.types.Operator):
+class ZHILAN_OT_SimSwapSides(bpy.types.Operator):
     """Swap the selected pair's sides: each piece goes where its partner was (a hand move and folds stay with the place; a shape moved to its seams, laid on its edge or edited in Edit Mode is made again)"""
     bl_idname = "zhilan.swap_sides"
     bl_label = "Swap Sides"
@@ -2369,7 +2369,7 @@ class AC9_OT_SimSwapSides(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimPairPlane(bpy.types.Operator):
+class ZHILAN_OT_SimPairPlane(bpy.types.Operator):
     """Mirror the selected piece's pair left to right or front to back in 3D. A Mirror Copy's mirrored piece is turned upside down in the pattern for front to back; a Pair's pattern stays as drawn and its other piece is placed the right way up"""
     bl_idname = "zhilan.pair_plane"
     bl_label = "Mirror Plane"
@@ -2479,7 +2479,7 @@ def pair_of(spec, name):
     return None
 
 
-class AC9_OT_SimCenterSelect(bpy.types.Operator):
+class ZHILAN_OT_SimCenterSelect(bpy.types.Operator):
     """Add the garment's mirror center to the selection: G moves it (the other side of each pair laid flat goes the opposite way), or, with the pieces, the whole garment"""
     bl_idname = "zhilan.center_select"
     bl_label = "Select Center"
@@ -2520,7 +2520,7 @@ def off_center(spec, name):
     return lead is not None and S._pair_flat(spec, lead) and not S.uses_center(spec, lead)
 
 
-class AC9_OT_SimCenterAlign(bpy.types.Operator):
+class ZHILAN_OT_SimCenterAlign(bpy.types.Operator):
     """Mirror the selected piece's pair laid flat about the garment's center instead of the body's center or its own plane (a pair from an older file). Makes the center when there is none yet, at the middle of the two sides: the other side moves to the mirror image about the center"""
     bl_idname = "zhilan.center_align"
     bl_label = "Align to Center"
@@ -2841,7 +2841,7 @@ def move_placed(context, names, theta=None, h=None, *, absolute=False):
     return lead, _remade(context, spec, sp, lead)
 
 
-class AC9_OT_SimFlipUpDown(bpy.types.Operator):
+class ZHILAN_OT_SimFlipUpDown(bpy.types.Operator):
     """Tilt the selected placed pieces 180 degrees more about the line round their guide: upside down, a collar's outer edge next to the neck (again: back). Their pairs follow"""
     bl_idname = "zhilan.flip_up_down"
     bl_label = "Flip Up/Down"
@@ -2870,7 +2870,7 @@ class AC9_OT_SimFlipUpDown(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimFlipOver(bpy.types.Operator):
+class ZHILAN_OT_SimFlipOver(bpy.types.Operator):
     """Turn the selected placed pieces over where they are: one laid flat shows its back (on a guide's face it goes to
     the other side of the face), one round a guide goes onto the inside of it, its face in (a lining), or back out.
     Their pairs follow"""
@@ -2901,7 +2901,7 @@ class AC9_OT_SimFlipOver(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimFitWrap(bpy.types.Operator):
+class ZHILAN_OT_SimFitWrap(bpy.types.Operator):
     """Set Wrap, Bottom of the selected open placed pieces from their pattern: a fan-shaped piece (a flared skirt's panel) rolled into a cone with its top edge level. Their pairs follow"""
     bl_idname = "zhilan.fit_wrap"
     bl_label = "Fit to Pattern"
@@ -2929,7 +2929,7 @@ class AC9_OT_SimFitWrap(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimTurnFlat90(bpy.types.Operator):
+class ZHILAN_OT_SimTurnFlat90(bpy.types.Operator):
     """Turn the selected pieces laid flat 90 degrees more on the face they lie on (counter-clockwise seen from that side). Their pairs follow"""
     bl_idname = "zhilan.turn_flat_90"
     bl_label = "Turn 90"
@@ -2959,7 +2959,7 @@ class AC9_OT_SimTurnFlat90(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimMoveOutside(bpy.types.Operator):
+class ZHILAN_OT_SimMoveOutside(bpy.types.Operator):
     """Move the selected pieces 8 mm outward, keeping their shape. A pair moves with its mirror. Press again to move them farther. Pieces that land in the body or through other cloth are moved anyway, and said"""
     bl_idname = "zhilan.move_outside"
     bl_label = "Move Outside"
@@ -2971,7 +2971,7 @@ class AC9_OT_SimMoveOutside(bpy.types.Operator):
         if spec is None:
             return False
         # why it is gray, on the Tool tab's button (it shows grayed there, user 2026-12-15)
-        if context.scene.ac9_cloth_sim.body is None:
+        if context.scene.zhilan.body is None:
             cls.poll_message_set(tx("Set the body first (Body panel)"))
             return False
         if _dress_running():
@@ -3001,10 +3001,10 @@ class AC9_OT_SimMoveOutside(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (AC9_OT_SimDetectGuides, AC9_OT_SimPlace, AC9_OT_SimClearPlacement, AC9_OT_SimUnplace, AC9_OT_SimShowPlaced,
-           AC9_OT_SimResetPlaced, AC9_OT_SimUnlinkPair, AC9_OT_SimUnpair, AC9_OT_SimPair, AC9_OT_SimSetPose,
-           AC9_OT_SimMirrorPose, AC9_OT_SimSwapSides, AC9_OT_SimFlipUpDown, AC9_OT_SimFlipOver, AC9_OT_SimFitWrap, AC9_OT_SimTurnFlat90, AC9_OT_SimMoveOutside,
-           AC9_OT_SimPairPlane, AC9_OT_SimCenterSelect, AC9_OT_SimCenterAlign)
+CLASSES = (ZHILAN_OT_SimDetectGuides, ZHILAN_OT_SimPlace, ZHILAN_OT_SimClearPlacement, ZHILAN_OT_SimUnplace, ZHILAN_OT_SimShowPlaced,
+           ZHILAN_OT_SimResetPlaced, ZHILAN_OT_SimUnlinkPair, ZHILAN_OT_SimUnpair, ZHILAN_OT_SimPair, ZHILAN_OT_SimSetPose,
+           ZHILAN_OT_SimMirrorPose, ZHILAN_OT_SimSwapSides, ZHILAN_OT_SimFlipUpDown, ZHILAN_OT_SimFlipOver, ZHILAN_OT_SimFitWrap, ZHILAN_OT_SimTurnFlat90, ZHILAN_OT_SimMoveOutside,
+           ZHILAN_OT_SimPairPlane, ZHILAN_OT_SimCenterSelect, ZHILAN_OT_SimCenterAlign)
 
 
 def register():

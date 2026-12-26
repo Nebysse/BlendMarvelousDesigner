@@ -12,7 +12,7 @@ MASTER = TITLE
 MASTER_KEYS = {'PATTERN': 'show_overlays_pattern', 'WORLD': 'show_overlays'}
 MASTER_NOTES = {'PATTERN': "Draw the add-on's overlays on the pattern (seams, piece colors, names, ...)",
                 'WORLD': "Draw the add-on's overlays in 3D (seams, piece colors, guides, ...)"}
-MASTER_ENTRANCES = ('ui.draw_overlay_switch', 'ui.AC9_PT_SimOverlays')
+MASTER_ENTRANCES = ('ui.draw_overlay_switch', 'ui.ZHILAN_PT_SimOverlays')
 SHARED = 'Shared across views of this scene'
 BOTH_NOTE = 'Also draws in the other view: the same setting'
 OFF = 'Overlays are off'
@@ -33,7 +33,7 @@ GROUPS = (('seams', 'Seams'), ('pieces', 'Pieces'), ('measure', 'Measure'),
 # cloth-sim-3d-show-toggles-garment-term-2026-11-29). In the 3D view's header only, outside the Overlays eye.
 SHOW = 'show3d'
 SHOW_TITLE = 'Show in 3D'
-SHOW_ENTRANCES = ('view_show.AC9_PT_View3DShow', 'view_show.draw_buttons')
+SHOW_ENTRANCES = ('view_show.ZHILAN_PT_View3DShow', 'view_show.draw_buttons')
 # where a setting draws, as icons left of its name: the pattern slot, then the 3D slot (an empty slot keeps the names
 # lined up, user 2026-11-29)
 DOMAIN_ICONS = {'PATTERN': ('UV', 'BLANK1'), 'WORLD': ('BLANK1', 'VIEW3D'), 'BOTH': ('UV', 'VIEW3D'),
@@ -41,7 +41,7 @@ DOMAIN_ICONS = {'PATTERN': ('UV', 'BLANK1'), 'WORLD': ('BLANK1', 'VIEW3D'), 'BOT
 
 
 def _entry(key, label, group, domain, *, owner='cloth', parent=None, note='', extra=(), kind='PROP', icon=None):
-    base = SHOW_ENTRANCES if group == SHOW else ('ui.AC9_PT_SimOverlays',)
+    base = SHOW_ENTRANCES if group == SHOW else ('ui.ZHILAN_PT_SimOverlays',)
     return dict(key=key, label=label, group=group, domain=domain, owner=owner, icon=icon,
                 parent=parent, note=note, entrances=base + extra, kind=kind)
 
@@ -72,10 +72,10 @@ ENTRIES = (
            note="Hatch the back of the pieces in 3D in black and white, whatever the fabric's color"),
     _entry('show_body', 'Body & Garment Measurements', 'measure', 'WORLD', owner='measure',
            note='Show body measurement lines and labels, and corresponding garment measurement lines in 3D',
-           extra=('measure_tool.AC9_PT_SimMeasure',)),
+           extra=('measure_tool.ZHILAN_PT_SimMeasure',)),
     _entry('show', 'Measuring Tapes', 'measure', 'BOTH', owner='measure',
            note='Show manual tapes in 3D and measurement lines and values on the pattern',
-           extra=('measure_tool.AC9_PT_SimMeasure',)),
+           extra=('measure_tool.ZHILAN_PT_SimMeasure',)),
     _entry('show_guides', 'Placement Guides', 'placement', 'WORLD',
            note='Show placement guides in 3D'),
     _entry('show_silhouette_avatar', 'Avatar Silhouette', 'placement', 'PATTERN',
@@ -86,7 +86,7 @@ ENTRIES = (
            note='Click on the pattern to move the silhouettes; Esc cancels'),
     _entry('diagnosis_display', 'Diagnosis Display', 'diagnosis', 'MODE',
            note='Problem areas: pattern and 3D; stretch and face side: 3D',
-           extra=('ui.AC9_PT_SimDiagnosis',)),
+           extra=('ui.ZHILAN_PT_SimDiagnosis',)),
     _entry('show_garment_3d', 'Garment', SHOW, 'WORLD', owner='view', kind='VIEW', icon='MOD_CLOTH',
            note='Show the garments and placed pieces in this 3D view; the simulation, collisions and seams do not change'),
     _entry('show_body_3d', 'Body', SHOW, 'WORLD', owner='view', kind='VIEW', icon='ARMATURE_DATA',

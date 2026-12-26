@@ -14,7 +14,7 @@ never takes over the old pattern or config.
 It also keeps the folders the garment's runs and pattern carries wrote (ac9_job_history), each with the .blend that
 was open when it was written, so that the old ones are deleted when a newer one is there: the latest only per
 garment, unless Keep Old Runs is on in the Preferences. Only folders written while this .blend was open are ever
-deleted (several .blend files can share one AC9_ClothSim_jobs folder, and a file saved under a new name keeps the
+deleted (several .blend files can share one Zhilan_jobs folder, and a file saved under a new name keeps the
 older file's folders in its history), and never one any object reads, one the saved .blend on disk reads (until it
 is saved again), or one still being copied.
 An undo back to a deleted folder marks the garment as having lost it (dress._drop_missing_cache): it goes on from
@@ -33,7 +33,7 @@ CONFIG_PROP = 'ac9_last_config'        # json: the solver config of the last sta
 SPEC_PROP = 'ac9_dressed_spec'         # the pattern (spec text) the garment's mesh shows
 HISTORY_PROP = 'ac9_job_history'       # json list of {path, file}: the folders written, and the .blend open then
 KEY_PROP = 'ac9_record_key'            # which result the record is: the pieces and their vertex counts
-JOBS_DIR = 'AC9_ClothSim_jobs'
+JOBS_DIR = 'Zhilan_jobs'
 
 # the folders the saved .blend on disk reads (set on load and on save): kept until the file is saved again, so that
 # closing without saving finds the folders the file names
@@ -205,7 +205,7 @@ def note(g, *paths):
 
 
 def _temp_roots():
-    """The AC9_ClothSim_jobs folders of no .blend: the system temp folder, Live's working and kept copies."""
+    """The Zhilan_jobs folders of no .blend: the system temp folder, Live's working and kept copies."""
     import tempfile
     out = {_canon(os.path.join(tempfile.gettempdir(), JOBS_DIR))}
     try:
@@ -332,7 +332,7 @@ def clean_on_save(*_):
         try:
             from .. import dress as DR
             from .. import job_archive as JA
-            if DR.AC9_OT_SimDress.running() is None:
+            if DR.ZHILAN_OT_SimDress.running() is None:
                 JA.request_sweep(snapshot())
         except Exception as exc:                      # noqa: BLE001 -- a save never fails over this
             print("Zhilan: old runs not cleaned up:", exc)

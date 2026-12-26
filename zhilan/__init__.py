@@ -13,9 +13,6 @@ def zhilan_companion_state(context):
     return snapshot(context)
 
 
-# Older integrations use this read-only entry point.
-ac9_companion_state = zhilan_companion_state
-
 try:
     import bpy  # noqa: F401
 except ImportError:          # core/ is plain Python: tests import it without Blender
@@ -30,12 +27,7 @@ if bpy is not None:
     from . import _addon  # noqa: E402
 
     def register():
-        # Legacy .blend files keep their original RNA properties. Only one
-        # extension can own those properties and the associated panels.
-        if hasattr(bpy.types.Scene, "ac9_cloth_sim"):
-            raise RuntimeError("请先停用旧版 AC9 / 织岚（ac9_cloth_sim），再启用织岚。")
         _addon.register()
 
     def unregister():
         _addon.unregister()
-AC9_GUIDANCE_BUILD = "35476177a9be5f5b96ae6fad206d152b7d74d6b2d336d780150418c7c42182bd"

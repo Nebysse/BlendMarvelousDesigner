@@ -30,7 +30,7 @@ from ..views import pattern_view as PV
 from ..tools import selection as SEL
 
 NAME = "织岚"
-LEGACY_NAME = "AC9 Cloth Sim"
+TEMPLATE_NAME = "AC9 Cloth Sim"
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets")
 FILE = os.path.join(ASSETS, "workspace.blend")
 VERSION = 6            # workspace.blend's ac9_ws_version (1: the 2026-10-21 layout with the Outliner, no mark;
@@ -59,7 +59,7 @@ def _same_file(path):
 def _load():
     """The workspace from workspace.blend, sizes and panels as saved; the Library entry the load leaves is removed."""
     with bpy.data.libraries.load(FILE, link=False) as (_src, dst):
-        dst.workspaces = [LEGACY_NAME]
+        dst.workspaces = [TEMPLATE_NAME]
     for lib in [lib for lib in bpy.data.libraries if _same_file(lib.filepath)]:
         bpy.data.libraries.remove(lib)
     dst.workspaces[0].name = NAME
@@ -229,7 +229,7 @@ def _configure_window(win, view, moved=None):
     return None
 
 
-class AC9_OT_SimWorkScreen(bpy.types.Operator):
+class ZHILAN_OT_SimWorkScreen(bpy.types.Operator):
     """Show the Zhilan workspace: the 3D view on the left, the pattern in the middle with the tools and the sidebar, the Properties editor's Tool tab (the selected piece's or seam's settings) on the right. Made anew on every press: anything changed in it is put back as it was"""
     bl_idname = "zhilan.work_screen"
     bl_label = "织岚工作区"
@@ -300,7 +300,7 @@ def _already_text(have):
                tx(OP.BY_KEY['show_others_3d']['label']))
 
 
-class AC9_OT_SimAddAvatar(bpy.types.Operator):
+class ZHILAN_OT_SimAddAvatar(bpy.types.Operator):
     """Add the add-on's avatar (CC0) to this scene, to dress. It is set as the Body when none is set"""
     bl_idname = "zhilan.add_avatar"
     bl_label = "Add Avatar"
@@ -354,20 +354,20 @@ class AC9_OT_SimAddAvatar(bpy.types.Operator):
                     del body[key]
             body.select_set(True)
             context.view_layer.objects.active = body
-            props = getattr(context.scene, 'ac9_cloth_sim', None)
+            props = getattr(context.scene, 'zhilan', None)
             if props is not None and props.body is None:
                 props.body = body
         return {'FINISHED'}
 
 
-CLASSES = (AC9_OT_SimWorkScreen, AC9_OT_SimAddAvatar)
+CLASSES = (ZHILAN_OT_SimWorkScreen, ZHILAN_OT_SimAddAvatar)
 
 
 def _set_gizmo(space, scene, tool_id=None):
     """The Work Screen's 3D view shows Whole Pieces' gizmo of one kind, move or rotate (properties whole_gizmo). Not
     the pattern view (user 2026-11-29, Fable docs/reviews/REVIEW_fable_overlay_per_view_gizmo_2026-11-29.md): its flat
     pieces are locked and take no gizmo, so only the other things it shows could carry one, and those move in 3D."""
-    props = getattr(scene, 'ac9_cloth_sim', None)
+    props = getattr(scene, 'zhilan', None)
     rotate = props is not None and props.whole_gizmo == 'ROTATE'
     r3d = getattr(space, 'region_3d', None)
     pattern = r3d is not None and r3d.lock_rotation           # the pattern view (toolbar._work_view)

@@ -309,7 +309,7 @@ def settle_piece(context, spec, piece, Y, got, bvh=None):
         return None, tx("{0} is not placed", piece)
     i, V, T, fixed, partners, others = context_of(context, spec, piece, got)
     if bvh is None:
-        co, tri = PL.body_arrays(context, context.scene.ac9_cloth_sim.body)
+        co, tri = PL.body_arrays(context, context.scene.zhilan.body)
         bvh = D.body_bvh(co, tri)
     before = measure(Y, V, T, fixed, bvh, others)
     Y2, num = settle(Y, V, T, fixed, bvh, partners, others)
@@ -326,7 +326,7 @@ def report(piece, num, left):
     return msg
 
 
-class AC9_OT_SimSettle(bpy.types.Operator):
+class ZHILAN_OT_SimSettle(bpy.types.Operator):
     """Tidy selected placed pieces without physics. Use Diagnose afterwards to inspect the remaining intrusion and crossings"""
     bl_idname = "zhilan.settle_placed"
     bl_label = "Settle"
@@ -339,7 +339,7 @@ class AC9_OT_SimSettle(bpy.types.Operator):
             return False
         from .. import dress as D
         from ..garment import placement as PL
-        if D.AC9_OT_SimDress.running():
+        if D.ZHILAN_OT_SimDress.running():
             cls.poll_message_set(tx("Not while a simulation runs"))
             return False
         sel = PL.selected_pieces(context)
@@ -405,7 +405,7 @@ class AC9_OT_SimSettle(bpy.types.Operator):
         return {'FINISHED'} if ok_any else {'CANCELLED'}
 
 
-CLASSES = (AC9_OT_SimSettle,)
+CLASSES = (ZHILAN_OT_SimSettle,)
 
 
 def register():

@@ -97,7 +97,7 @@ def shapes(context, spec, *, preparation=None, result=True, prepared=None):
     from .. import dress as D
     try:
         res = prepared if prepared is not None else D.prepare(
-            context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+            context, context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
         return None, str(exc)
@@ -144,13 +144,13 @@ def objects_for(context, spec, names, *, preparation=None, prepared=None):
         elif want - have:
             # some pieces shown as objects, these not yet (a band Placed after a skirt was moved by hand: Band on
             # Edge said "Move by Hand first", user 2026-10-25): these alone made, the others left as they are
-            res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+            res = D.prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
             PLV.build(context, spec, res['pat'], res['tris'], res['X'], res['pairs'], only=want - have)
             if prepared is not None:
                 prepared.append(res)
         return store.get(context)[0]
     if want - have:
-        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+        res = D.prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
         PLV.build(context, spec, res['pat'], res['tris'], res['X'], res['pairs'], only=want | have)
         if prepared is not None:
             prepared.append(res)
@@ -243,7 +243,7 @@ def place_by_partners(context, spec, piece, targets=None, *, preparation=None):
         d = np.mean(Q, 0) - np.asarray(g['o'], float)
         sp = put(BA._theta_of(g, d), float(d @ np.asarray(g['R'], float)[2]))
     try:
-        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+        res = D.prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
         store.put(context, old)
@@ -483,7 +483,7 @@ def _move_prepared(context, spec, piece, got=None, bvh=None, targets=None, *, pr
     partners = [(xs[j], got[1][j]) for j in range(len(names)) if names[j] in p['partners']]
     others = [(xs[j], got[1][j]) for j in range(len(names)) if names[j] not in (piece, twin)]
     if bvh is None:
-        co, tri = PL.body_arrays(context, context.scene.ac9_cloth_sim.body)
+        co, tri = PL.body_arrays(context, context.scene.zhilan.body)
         bvh = D.body_bvh(co, tri)
     before = PT.measure(p['X'], V, T, np.zeros(len(V), bool), bvh, others)
     Y, num = PT.settle(p['X'], V, T, fixed, bvh, partners, others)
@@ -565,7 +565,7 @@ def _move_prepared(context, spec, piece, got=None, bvh=None, targets=None, *, pr
     return True, msg
 
 
-class AC9_OT_SimMoveToSeam(bpy.types.Operator):
+class ZHILAN_OT_SimMoveToSeam(bpy.types.Operator):
     """Choose target pieces, then fit the selected pieces to their enabled seams with those targets. Shift-click adds targets, A chooses all, Enter applies, Esc cancels. Other seams stay enabled for simulation"""
     bl_idname = "zhilan.move_to_seam"
     bl_label = "Part to Seam"
@@ -594,7 +594,7 @@ class AC9_OT_SimMoveToSeam(bpy.types.Operator):
             return False
         from .. import dress as D
         from ..garment import placement as PL
-        if D.AC9_OT_SimDress.running():
+        if D.ZHILAN_OT_SimDress.running():
             cls.poll_message_set(tx("Not while a simulation runs"))
             return False
         # why it is grey, on the button's tooltip (user 2026-10-22: could not tell why it could not be pressed)
@@ -753,7 +753,7 @@ class AC9_OT_SimMoveToSeam(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (AC9_OT_SimMoveToSeam,)
+CLASSES = (ZHILAN_OT_SimMoveToSeam,)
 
 
 def register():

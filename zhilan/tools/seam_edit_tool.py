@@ -106,7 +106,7 @@ def to_world(M, P2):
 def select_seam(context, sid, extend=False, origin='click'):
     """Make seam sid the active one. extend (Shift+click): the active one so far stays picked; sid already picked is
     taken out (the active one then passes to another picked seam)."""
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     ids = [it.seam_id for it in props.seams]
     if sid not in ids:
         return False
@@ -141,7 +141,7 @@ def select_seam(context, sid, extend=False, origin='click'):
 
 def unselect_seam(context):
     """No seam selected (user 2026-10-21: a click on anything but a seam; its notches and the seam buttons go)."""
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     store.seam_more.clear()
     if props.seam_index != -1:
         store._seam_sync[0] += 1
@@ -205,7 +205,7 @@ def seam_hit(context, event, kind=None):
     return ('seam', c[0][1], c[0][2]) if c else None
 
 
-class AC9_OT_SimSeamHover(bpy.types.Operator):
+class ZHILAN_OT_SimSeamHover(bpy.types.Operator):
     """(internal) Edit Seams: the seam or end under the cursor"""
     bl_idname = "zhilan.seam_hover"
     bl_label = "Seam Hover"
@@ -227,7 +227,7 @@ class AC9_OT_SimSeamHover(bpy.types.Operator):
 
 # ---------------------------------------------------------------- click: select, or drag an end
 
-class AC9_OT_SimSeamClick(bpy.types.Operator):
+class ZHILAN_OT_SimSeamClick(bpy.types.Operator):
     """Select the seam under the cursor (again: the next one there), or drag an end of the selected seam along its outline (Ctrl: no snapping)"""
     bl_idname = "zhilan.seam_click"
     bl_label = "Select / Move Seam End"
@@ -301,7 +301,7 @@ class AC9_OT_SimSeamClick(bpy.types.Operator):
     def _pick3d(self, context, spec):
         """Select the 3D seam line under the click (the placed pieces' or the garment's, overlay.pick3d): select only,
         its ends are dragged on the pattern."""
-        if not VV.allows_world(context, spec) or not overlay.shows(context.scene.ac9_cloth_sim, 'show_overlay'):
+        if not VV.allows_world(context, spec) or not overlay.shows(context.scene.zhilan, 'show_overlay'):
             return False
         act = store.active_seam(context, spec)
         sid = overlay.pick3d(context, spec, self._mx, self._my, PICK_PX, act['id'] if act else None)
@@ -404,7 +404,7 @@ def commit_seams(context, sp, old, changed):
     names = sorted({x[k]['piece'] for x in sp['seams'] if x['id'] in changed for k in ('a', 'b')}
                    | {x[k]['piece'] for x in old['seams'] if x['id'] in changed for k in ('a', 'b')})
     sid = None
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     if 0 <= props.seam_index < len(props.seams):
         sid = props.seams[props.seam_index].seam_id
     msg = T.commit(context, S.loads(S.dumps(sp)), names, old_spec=old)
@@ -416,7 +416,7 @@ def commit_seams(context, sp, old, changed):
 
 # ---------------------------------------------------------------- move a side
 
-class AC9_OT_SimSeamMoveSide(bpy.types.Operator):
+class ZHILAN_OT_SimSeamMoveSide(bpy.types.Operator):
     """Move one side of the selected seam to another place, on this piece or another: click where it starts (it keeps its length; F: the other way round; Esc cancels)"""
     bl_idname = "zhilan.seam_move_side"
     bl_label = "Move Side"
@@ -428,7 +428,7 @@ class AC9_OT_SimSeamMoveSide(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         spec = store.get(context)[0]
-        return (AC9_OT_SimSeamClick.poll(context) and spec is not None
+        return (ZHILAN_OT_SimSeamClick.poll(context) and spec is not None
                 and store.active_seam(context, spec) is not None)
 
     def invoke(self, context, event):
@@ -543,7 +543,7 @@ class AC9_OT_SimSeamMoveSide(bpy.types.Operator):
 
 # ---------------------------------------------------------------- naming a piece
 
-class AC9_OT_SimPieceLabel(bpy.types.Operator):
+class ZHILAN_OT_SimPieceLabel(bpy.types.Operator):
     """Name a piece (shown on the pattern and in the seam list; the piece's id stays, so seams, results and roles keep it)"""
     bl_idname = "zhilan.piece_label"
     bl_label = "Name Piece"
@@ -628,7 +628,7 @@ def set_label(context, spec, piece, label):
     return True
 
 
-class AC9_OT_SimSeamNotch(bpy.types.Operator):
+class ZHILAN_OT_SimSeamNotch(bpy.types.Operator):
     """Put a notch on the seam under the cursor and its partner on the other side, at the same place of the seam (Ctrl+N: this side only)"""
     bl_idname = "zhilan.seam_notch"
     bl_label = "Notch Pair"
@@ -642,7 +642,7 @@ class AC9_OT_SimSeamNotch(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return AC9_OT_SimSeamClick.poll(context)
+        return ZHILAN_OT_SimSeamClick.poll(context)
 
     def invoke(self, context, event):
         spec, outlines = store.get(context)
@@ -686,7 +686,7 @@ class AC9_OT_SimSeamNotch(bpy.types.Operator):
 
 # ---------------------------------------------------------------- the tool
 
-class AC9_WT_EditSeams(bpy.types.WorkSpaceTool):
+class ZHILAN_WT_EditSeams(bpy.types.WorkSpaceTool):
     bl_space_type = 'VIEW_3D'
     bl_context_mode = 'OBJECT'
     bl_idname = TOOL_ID
@@ -718,7 +718,7 @@ class AC9_WT_EditSeams(bpy.types.WorkSpaceTool):
         TB.header_hint(layout, 'EDIT_SEAMS')
 
 
-class AC9_OT_SimEditSeamsTool(bpy.types.Operator):
+class ZHILAN_OT_SimEditSeamsTool(bpy.types.Operator):
     """Make Edit Seams the active tool: click seams on the flat pattern to select them, drag their ends"""
     bl_idname = "zhilan.edit_seams"
     bl_label = "Edit Seams"
@@ -837,7 +837,7 @@ def _draw_view():
         pass
 
 
-class AC9_OT_SimSeamListPick(bpy.types.Operator):
+class ZHILAN_OT_SimSeamListPick(bpy.types.Operator):
     """Pick this seam; Shift+click adds it to the picked ones or takes it out"""
     bl_idname = "zhilan.seam_list_pick"
     bl_label = "Pick Seam"
@@ -852,7 +852,7 @@ class AC9_OT_SimSeamListPick(bpy.types.Operator):
         return self.execute(context)
 
     def execute(self, context):
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         ids = [it.seam_id for it in props.seams]
         from ..ui import tool_tab
         if (not self.extend and not store.seam_more and 0 <= props.seam_index < len(ids)
@@ -865,8 +865,8 @@ class AC9_OT_SimSeamListPick(bpy.types.Operator):
         return {'FINISHED'} if select_seam(context, self.seam, extend=self.extend, origin='list') else {'CANCELLED'}
 
 
-CLASSES = (AC9_OT_SimSeamHover, AC9_OT_SimSeamClick, AC9_OT_SimSeamMoveSide, AC9_OT_SimPieceLabel, AC9_OT_SimSeamNotch,
-           AC9_OT_SimEditSeamsTool, AC9_OT_SimSeamListPick)
+CLASSES = (ZHILAN_OT_SimSeamHover, ZHILAN_OT_SimSeamClick, ZHILAN_OT_SimSeamMoveSide, ZHILAN_OT_SimPieceLabel, ZHILAN_OT_SimSeamNotch,
+           ZHILAN_OT_SimEditSeamsTool, ZHILAN_OT_SimSeamListPick)
 
 
 def register():

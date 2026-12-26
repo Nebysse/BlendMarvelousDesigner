@@ -903,7 +903,7 @@ def run_pins(ob, names, flat, fp, F, resting=False):
 
 # -- the buttons ------------------------------------------------------------------------------------------------------
 
-class AC9_OT_pin_paint(bpy.types.Operator):
+class ZHILAN_OT_pin_paint(bpy.types.Operator):
     """Paint where the garment is held, on all the pieces. Press again to finish"""
     bl_idname = "zhilan.pin_paint"
     bl_label = "绘制硬固定"
@@ -1000,7 +1000,7 @@ class AC9_OT_pin_paint(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_pin_clear(bpy.types.Operator):
+class ZHILAN_OT_pin_clear(bpy.types.Operator):
     """Remove all the painted pins"""
     bl_idname = "zhilan.pin_clear"
     bl_label = "Remove All Pins"
@@ -1025,7 +1025,7 @@ class AC9_OT_pin_clear(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_pin_brush(bpy.types.Operator):
+class ZHILAN_OT_pin_brush(bpy.types.Operator):
     """Paint adds the pin, Erase takes it away (the brush's weight 1 or 0)"""
     bl_idname = "zhilan.pin_brush"
     bl_label = "Pin Brush"
@@ -1049,7 +1049,7 @@ def _brush_owner(context, attr):
     return wp.brush, attr
 
 
-CLASSES = (AC9_OT_pin_paint, AC9_OT_pin_clear, AC9_OT_pin_brush, NP.AC9_OT_NeDOHardPins)   # the list and the Tool tab: pin_list.py
+CLASSES = (ZHILAN_OT_pin_paint, ZHILAN_OT_pin_clear, ZHILAN_OT_pin_brush, NP.ZHILAN_OT_NeDOHardPins)   # the list and the Tool tab: pin_list.py
 
 
 def register():

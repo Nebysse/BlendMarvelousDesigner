@@ -13,7 +13,7 @@ from ..runtime import diagnosis as DIAG
 from .. import messages as MSG
 
 
-class AC9_UL_SimSeams(bpy.types.UIList):
+class ZHILAN_UL_SimSeams(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         # the seam's color on the pattern (a click on it changes nothing: properties.py puts it back), its id, the
         # pieces (their names when they have one), the lengths and their difference. Widths fixed for the default
@@ -88,8 +88,8 @@ PREP_PHASES = {'imports': "Loading the solver", 'device': "Starting the GPU", 'm
 def _draw_run_progress(layout, D):
     """The one row while a run goes: the compute programs built so far (a first run on this PC), the run's own
     preparation step in words (it only jumps between steps), the run's share done as a bar, else an empty row."""
-    run = D.AC9_OT_SimDress.running()
-    shown = D.AC9_OT_SimDress._shown if run else {}
+    run = D.ZHILAN_OT_SimDress.running()
+    shown = D.ZHILAN_OT_SimDress._shown if run else {}
     prep = D.run_preparing() if run else None
     built = D.run_kernels_built() if prep is not None else 0
     if built:
@@ -122,7 +122,7 @@ from ..core import fold_effect as _FE
 def live_running():
     """True while Simulate or Local Sim runs (the runs that take changes as they go)."""
     from .. import dress as D
-    return D.AC9_OT_SimDress.running_button() in ('LIVE', 'LOCAL')
+    return D.ZHILAN_OT_SimDress.running_button() in ('LIVE', 'LOCAL')
 
 
 def live_icon(live):
@@ -133,11 +133,11 @@ def live_icon(live):
 def draw_run(layout,context,status=True):
     from .. import dress as D
     from ..operators import fit_state as FS, elastic_edge as EE
-    p=context.scene.ac9_cloth_sim
+    p=context.scene.zhilan
     spec=store.get(context)[0]
     if spec is None:
         return
-    run=D.AC9_OT_SimDress.running()
+    run=D.ZHILAN_OT_SimDress.running()
     g=D.garment(spec)
     layout.use_property_decorate=False
     FS.draw(layout,context)
@@ -149,7 +149,7 @@ def draw_run(layout,context,status=True):
     op.mode=op.button='LIVE'
     manual=False
     if not run or run in D.LIVE_MODES:
-        active=D.AC9_OT_SimDress._active_instance
+        active=D.ZHILAN_OT_SimDress._active_instance
         manual=getattr(active,'_manual_drag',False)
         drag=layout.row(align=True)
         drag.scale_y=1.25
@@ -260,10 +260,10 @@ def draw_frames_rows(layout, context):
     col = layout.column(align=True)
     if prefs is not None:
         opt=col.row(align=True)
-        opt.enabled=D.AC9_OT_SimDress.running() is None
+        opt.enabled=D.ZHILAN_OT_SimDress.running() is None
         opt.prop(prefs,'keep_frames',text='保留时间轴动画')
     sub = col.row(align=True)
-    sub.enabled = D.AC9_OT_SimDress.running() is None
+    sub.enabled = D.ZHILAN_OT_SimDress.running() is None
     sub.operator("zhilan.delete_cache", text=D.DELETE_FRAMES_NAME, icon='TRASH')
 
 
@@ -276,7 +276,7 @@ def draw_saved_runs(layout, context):
     row = layout.row(align=True)
     row.label(text=tx(D.SAVED_RUNS_TEXT, mb) if mb is not None else tx(D.SAVED_RUNS_MEASURING), icon='DISK_DRIVE')
     sub = row.row(align=True)
-    sub.enabled = D.AC9_OT_SimDress.running() is None and bool(old)
+    sub.enabled = D.ZHILAN_OT_SimDress.running() is None and bool(old)
     sub.operator("zhilan.clean_up_runs",
                  text=tx(D.DELETE_OLD_RUNS_TEXT, old) if old else tx(D.DELETE_OLD_RUNS_NAME), icon='BRUSH_DATA')
     # Check Start Shapes left this row (user 2026-11-23): Placement > Diagnose reports the same lines
@@ -308,7 +308,7 @@ def draw_run_status(layout, context, spec):
     import textwrap
     from .. import dress as D
     from ..core import spec as S
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     on = [pc['name'] for pc in spec['pieces'] if pc.get('enabled', True)]
     placed = set(spec.get('placement', {}))
     for a, b in S.placement_pairs(spec):
@@ -317,7 +317,7 @@ def draw_run_status(layout, context, spec):
     unplaced = [nm for nm in on if nm not in placed]
     if unplaced:
         layout.label(text=tx("Skipping {0} unplaced", len(unplaced)), icon='INFO')
-    run = D.AC9_OT_SimDress.running()
+    run = D.ZHILAN_OT_SimDress.running()
     if props.dress_status:
         # wrapped to the region width: an anomaly stop reads "stage 3: anomaly at the end: ... (13 stitches)". A run
         # that ended well shows its first part (and its anomalies); the rest is the same every time and is under
@@ -334,7 +334,7 @@ def draw_run_log(body, context):
     The log's last lines are not drawn (user 2026-11-29: the log stays in English, so they put English in the panel;
     Log opens all of it)."""
     from .. import dress as D
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     n = _wrap_width(context)
     if D.status_brief(props.dress_status, props):
         col = body.column(align=True)
@@ -344,7 +344,7 @@ def draw_run_log(body, context):
     draw_saved_runs(body, context)
 
 
-class AC9_PT_SimMissing(bpy.types.Panel):
+class ZHILAN_PT_SimMissing(bpy.types.Panel):
     """The deleted piece objects, above every panel of the tab and only while there are some: no header to fold it
     away (Setup is often folded)."""
     # user 2026-10-27
@@ -364,7 +364,7 @@ class AC9_PT_SimMissing(bpy.types.Panel):
         draw_missing_pieces(self.layout, context, store.get(context)[0])
 
 
-class AC9_PT_SimLegacyOwner(bpy.types.Panel):
+class ZHILAN_PT_SimLegacyOwner(bpy.types.Panel):
     """An unresolved saved 3D result must not silently look like an absent result."""
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
@@ -428,7 +428,7 @@ def draw_bom_box(layout, context):
                  icon='IMPORT')
 
 
-class AC9_PT_SimMain(bpy.types.Panel):
+class ZHILAN_PT_SimMain(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = "织岚"
@@ -436,7 +436,7 @@ class AC9_PT_SimMain(bpy.types.Panel):
 
     def draw(self, context):
         layout = self.layout
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         spec,_=store.get(context)
         if spec is not None:
             row=layout.row(align=True)
@@ -489,7 +489,7 @@ class AC9_PT_SimMain(bpy.types.Panel):
             return
         on = sum(1 for pc in spec['pieces'] if pc.get('enabled', True))
         col = layout.column(align=True)
-        # a menu, not the Text field: picking a garment must also show its pieces (ac9_cloth_sim.switch_garment)
+        # a menu, not the Text field: picking a garment must also show its pieces (zhilan.switch_garment)
         col.label(text=tx("{0}: {1} / {2} pieces on", spec['name'], on, len(spec['pieces'])), icon='MESH_GRID')
         draw_garments(layout, spec)
         draw_overlay_switch(layout.row(align=True), props)
@@ -498,7 +498,7 @@ class AC9_PT_SimMain(bpy.types.Panel):
         layout.operator("zhilan.export_retopo",text="发送至 AC9 Cloth Retopo",icon="EXPORT")
 
 
-class AC9_PT_SimBody(bpy.types.Panel):
+class ZHILAN_PT_SimBody(bpy.types.Panel):
     """Who the garment is dressed on: the body (one per scene, across garments), the guides found on it and, folded
     under it, its measurements. Right under Setup, so a first garment is Setup and this panel only (user 2026-11-28,
     REVIEW_fable_first_run_flow_2026-11-27: Add Avatar was in the folded Measure panel at the foot of the tab, the body
@@ -511,7 +511,7 @@ class AC9_PT_SimBody(bpy.types.Panel):
 
     def draw(self, context):
         layout = self.layout
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         row = layout.row(align=True)
         row.prop(props, "body")
         if props.body is not None:      # Blender's eyedropper shows only in the empty field: ours when it is set
@@ -543,7 +543,7 @@ def draw_guide_tools(layout, context, spec):
     panel with Detect, the guides' other way in (user 2026-12-10: they were in Placement, now 3D Placement). Add from
     Bones stays an operator (F3) and is not shown: the work screen hides the armature its bones are chosen on (user
     2026-12-10 b-1)."""
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     from ..operators import guide_edit as GE
     row = layout.row(align=True)
     row.prop(props, "show_guides", text="", icon='HIDE_OFF')
@@ -626,7 +626,7 @@ def twins_apart(spec):
     return _twin_cache['apart']
 
 
-class AC9_PT_SimDraft(bpy.types.Panel):
+class ZHILAN_PT_SimDraft(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = "织岚"
@@ -646,7 +646,7 @@ class AC9_PT_SimDraft(bpy.types.Panel):
         exp = _D.experimental(context)
         # the toolbar is where a tool is picked: its buttons here are one folded list, closed until opened (user
         # 2026-12-11, DECISIONS cloth-sim-panel-roles-2026-12-11: they were in the way of the toolbar's own)
-        tools_head, tools_body = layout.panel("ac9_cloth_sim_pattern_tools", default_closed=True)
+        tools_head, tools_body = layout.panel("zhilan_pattern_tools", default_closed=True)
         tools_head.label(text_ctxt=CTX, text="Tools", icon='TOOL_SETTINGS')
         if tools_body is not None:
             draw_tool_buttons(tools_body, context, exp)
@@ -702,7 +702,7 @@ def draw_keys(layout, context):
     """Every key of Edit Pieces, closed until opened: the tool's header shows only the keys for what is under the
     cursor (user 2026-10-23, Fable review REVIEW_fable_tool_hints_2026-10-23)."""
     from ..tools import draft_tool as DT
-    head, body = layout.panel("ac9_cloth_sim_pattern_keys", default_closed=True)
+    head, body = layout.panel("zhilan_pattern_keys", default_closed=True)
     head.label(text_ctxt=CTX, text="Keys", icon='EVENT_K')
     if body is None:
         return
@@ -729,18 +729,18 @@ def draw_keys(layout, context):
 def draw_seam_list(layout, context, spec):
     """The seam count and the list. A list only shows and picks: Edit Seams / Add Seam and Seams from BOM are in the
     Pattern panel (user 2026-10-21)."""
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     n_flag = sum(1 for sm in spec['seams'] if sm.get('check'))
     row = layout.row()
     row.label(text_ctxt=CTX, text=tx("{0} seams", len(spec['seams'])) + (tx(", {0} to check", n_flag) if n_flag else ""))
     row.prop(props, "seams_selected_only", text="", icon='RESTRICT_SELECT_OFF')
-    layout.template_list("AC9_UL_SimSeams", "", props, "seams", props, "seam_index", rows=8)
+    layout.template_list("ZHILAN_UL_SimSeams", "", props, "seams", props, "seam_index", rows=8)
 
 
 def draw_seam_attrs(layout, context, spec, act, viewport=True):
     """The selected seam: its sides, lengths, Match length, Flip, On/Off, Confirm, Delete. viewport: drawn in a 3D
     view (the sidebar), where Move A / B can pick the new place; the Properties editor has no viewport to click in"""
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     from ..core import seam_edit as SE
     sel = store.selected_seams(context, spec)
     L = live_running()               # Live takes On / Off as it runs (and a folded seam's angle)
@@ -819,13 +819,13 @@ def draw_seam_attrs(layout, context, spec, act, viewport=True):
     # every seam alike, a dart's or a one-piece sleeve's too (user 2026-10-23)
     # Live takes the angle and the direction of a seam folded when it began (user 2026-11-22, its fold hinges ease
     # to the new angle), not Turns nor a seam it began with unfolded
-    folded = L and str(act['id']) in _D.AC9_OT_SimDress.live_seam_folds()
+    folded = L and str(act['id']) in _D.ZHILAN_OT_SimDress.live_seam_folds()
     live_fold = _FE.live_now("ac9_seam_fold_angle", L, folded)
     # under the Simulation Properties heading, as on internal lines (the three line panels in one grammar, Fable
     # a-9 2026-11-29); what a running Live takes stays live, the rest grays
     ang = context.scene.ac9_seam_fold
     from . import tool_tab as TT_
-    sb = TT_.fold(outer, "ac9_cloth_sim_seam_sim", "Simulation",
+    sb = TT_.fold(outer, "zhilan_seam_sim", "Simulation",
                   f"{abs(ang):.0f}°" if abs(ang) > 1e-6 else tx("Flat"), default_closed=False)
     later = outer.column()           # Experimental, below the heading
     later.enabled = not L
@@ -862,7 +862,7 @@ def _seam_experimental(layout, context, spec, act):
     Experimental heading (user 2026-11-29: it read as an ordinary setting)"""
     from .. import dress as _D
     if _D.experimental(context):
-        head, body = layout.panel("ac9_cloth_sim_seam_experimental", default_closed=True)
+        head, body = layout.panel("zhilan_seam_experimental", default_closed=True)
         head.label(text_ctxt=CTX, text="Experimental", icon='EXPERIMENTAL')
         if body is not None:
             _seam_path_rows(body, spec, act)
@@ -982,7 +982,7 @@ def _seam_attach_rows(box, spec, act):
 ROLE_ROWS = 24          # rows of the Piece Roles list (the uncertain ones first)
 
 
-class AC9_PT_SimRoles(bpy.types.Panel):
+class ZHILAN_PT_SimRoles(bpy.types.Panel):
     """What each piece is (core/roles.py): it decides the stage the piece is sewn in. Reads the spec only (no proposal
     in draw)."""
     bl_space_type = 'VIEW_3D'
@@ -1025,7 +1025,7 @@ class AC9_PT_SimRoles(bpy.types.Panel):
             col.label(text=tx("... {0} more", len(on) - ROLE_ROWS))
 
 
-class AC9_PT_SimDiagnosis(bpy.types.Panel):
+class ZHILAN_PT_SimDiagnosis(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = "织岚"
@@ -1240,7 +1240,7 @@ def draw_piece_list(layout, spec, select=False):
     if n_off and hasattr(layout, 'panel'):
         # folded by default: a BOM keeps every piece of the file (a jacket's 125 unused ones); opened, each piece
         # has its state buttons like the rows above (user 2026-11-11: the old line said "click one" but was a label)
-        head, body = layout.panel("ac9_cloth_sim_off_all_pieces", default_closed=True)
+        head, body = layout.panel("zhilan_off_all_pieces", default_closed=True)
         head.label(text=tx("{0}: {1}", tx(S.state_name('off_all')), n_off), icon=STATE_ICON['off_all'])
         if body is not None:
             bc = body.column(align=True)
@@ -1305,7 +1305,7 @@ def draw_missing_pieces(layout, context, spec):
 def draw_fabric(layout, context, spec, fabric=True):
     """Particle Distance, the garment's default fabric, Watch, a settings set: one column of fields (Fable UI review
     2026-10-21: the pieces' own distance is set in AC9 Piece, the fabrics are listed in Lists > Fabrics)."""
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     # a settings set saved in this file (core/presets.py, set by a test): Dress runs it, not the default. The
     # panel rows it fixes are grayed out (Fable review 2026-10-08)
     from ..core import presets as PR
@@ -1388,7 +1388,7 @@ def draw_fabric_list(layout, context, spec):
     Properties > Tool, where its numbers and buttons are), how many pieces; New below; the pieces with an interlining."""
     from ..core import fabric as FA
     from . import tool_tab as TT
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     fl = spec.get('fabrics', [])
     d = FA.default_fabric(spec)
     if d is None:          # saved before 2026-10-20: the default is made (core/fabric.migrate) at the next change
@@ -1434,7 +1434,7 @@ def draw_obstacles(layout, context):
                       icon='MESH_DATA').name = ob.name
     # the eyedropper takes any object whatever the tool (the Work Screen's 3D view selects only pieces and the
     # objects of this list, user 2026-11-17); Add Selected for several at once
-    layout.prop(context.scene.ac9_cloth_sim, "collider_pick", text="Add", text_ctxt=CTX)  # not math's "Add"
+    layout.prop(context.scene.zhilan, "collider_pick", text="Add", text_ctxt=CTX)  # not math's "Add"
     r2 = layout.row(align=True)
     r2.operator("zhilan.collider", text="Add Selected").use = True
     r2.operator("zhilan.collider", text="Remove").use = False
@@ -1471,7 +1471,7 @@ def draw_result(layout, spec, box=False):
                     "Frames: off (shape kept)"), icon='SEQUENCE')
     if ri['playing']:            # to fix a frame by hand, right under the line saying frames play
         draw_fix_by_hand(box, bpy.context, D.garment(spec),
-                         enabled=D.AC9_OT_SimDress.running() is None)
+                         enabled=D.ZHILAN_OT_SimDress.running() is None)
     if ri.get('temp'):
         box.label(text_ctxt=CTX, text="Frames in a temp folder", icon='ERROR')
     row = box.row(align=True)
@@ -1480,7 +1480,7 @@ def draw_result(layout, spec, box=False):
     return True
 
 
-class AC9_PT_SimLists(bpy.types.Panel):
+class ZHILAN_PT_SimLists(bpy.types.Panel):
     """The lists in one panel with tabs: Seams, Pieces, Obstacles, Tapes. A row picked here shows its settings in
     the Properties editor's Tool tab."""
     # user 2026-10-13, b-3
@@ -1496,7 +1496,7 @@ class AC9_PT_SimLists(bpy.types.Panel):
 
     def draw(self, context):
         layout = self.layout
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         spec, _ = store.get(context)
         # five tabs do not fit one row of the default sidebar ("Obsta..."): 3 + 2
         col = layout.column(align=True)
@@ -1548,24 +1548,24 @@ def draw_overlay_switch(row, props, view=None):
     else:
         on = props.show_overlays or props.show_overlays_pattern
         row.operator("zhilan.overlays_toggle", text="", icon='HIDE_OFF' if on else 'HIDE_ON', depress=on)
-    row.popover(panel="AC9_PT_SimOverlays", text_ctxt=CTX, text=OP.TITLE)
+    row.popover(panel="ZHILAN_PT_SimOverlays", text_ctxt=CTX, text=OP.TITLE)
 
 
-class AC9_OT_SimOverlaysToggle(bpy.types.Operator):
+class ZHILAN_OT_SimOverlaysToggle(bpy.types.Operator):
     """Show or hide the AC9 overlays in both views"""
     bl_idname = "zhilan.overlays_toggle"
     bl_label = "Show Overlays"
     bl_options = {'INTERNAL'}
 
     def execute(self, context):
-        p = context.scene.ac9_cloth_sim
+        p = context.scene.zhilan
         on = not (p.show_overlays or p.show_overlays_pattern)
         p.show_overlays = on
         p.show_overlays_pattern = on
         return {'FINISHED'}
 
 
-class AC9_PT_SimOverlays(bpy.types.Panel):
+class ZHILAN_PT_SimOverlays(bpy.types.Panel):
     """What the add-on draws over the viewports, on the pattern and in 3D alike. A HEADER-region panel: never listed
     in the sidebar, opened with layout.popover() (draw_overlay_switch)."""
     bl_space_type = 'VIEW_3D'
@@ -1582,7 +1582,7 @@ def _header(self, context):
     """Overlays in the 3D viewport header, only in a scene with a garment (a spec): Cloth Retopo adds its own
     Overlays the same way, and the two add-ons are not used on the same file (user 2026-10-14). The Work Screen's
     views draw it first in their own header (_header_tool_settings)."""
-    props = getattr(context.scene, 'ac9_cloth_sim', None)
+    props = getattr(context.scene, 'zhilan', None)
     if props is None or props.spec_text is None or _work_header(context):
         return
     layout = self.layout
@@ -1617,7 +1617,7 @@ def _hint_view(context, tool_id):
 
 
 def _blender_changed(context):
-    """Blender's settings moved into the Blender popover (AC9_PT_ViewBlender) that are not at their defaults: the
+    """Blender's settings moved into the Blender popover (ZHILAN_PT_ViewBlender) that are not at their defaults: the
     popover's button carries a mark then, as the placed pieces' move / rotate and the gizmo read them and they are the
     scene's, changed in another workspace too."""
     try:
@@ -1629,7 +1629,7 @@ def _blender_changed(context):
         return False
 
 
-class AC9_PT_ViewBlender(bpy.types.Panel):
+class ZHILAN_PT_ViewBlender(bpy.types.Panel):
     """Blender's own 3D view settings the Work Screen's 3D view header leaves out: orientation, pivot, snapping,
     proportional editing, object visibility, gizmos, Blender's overlays, X-ray"""
     bl_space_type = 'VIEW_3D'
@@ -1669,7 +1669,7 @@ def _tool_header_guide_edit(self, context):
 def _header_tool_settings(self, context):
     """The Work Screen views' header (_work_header; user 2026-11-29: Blender's header items ran long and the pattern
     tools read none of them). Both: AC9 Overlays first, then the active tool's settings and one-line hint in the view
-    _hint_view picks. The 3D view then has the shading switch and one Blender popover (AC9_PT_ViewBlender) with the
+    _hint_view picks. The 3D view then has the shading switch and one Blender popover (ZHILAN_PT_ViewBlender) with the
     rest of Blender's settings, which the placed pieces' move / rotate and the gizmo read. Blender's own header is
     not drawn (_skip_blender_header), nor the tool's "Drag" popover: an empty drag is the Zhilan tools' own box select."""
     view = _work_header(context)
@@ -1677,7 +1677,7 @@ def _header_tool_settings(self, context):
         return
     layout = self.layout
     from . import toolbar
-    props = getattr(context.scene, 'ac9_cloth_sim', None)
+    props = getattr(context.scene, 'zhilan', None)
     if props is not None and props.spec_text is not None:
         draw_overlay_switch(layout.row(align=True), props, view)
         layout.separator()
@@ -1710,7 +1710,7 @@ def _header_tool_settings(self, context):
     view_show.draw_buttons(layout, context)
     # a mark when one of them is not at its default (a popover button does not take the red of row.alert, GUI
     # 2026-11-29)
-    layout.popover(panel="AC9_PT_ViewBlender", text="Blender", translate=False, text_ctxt=CTX,
+    layout.popover(panel="ZHILAN_PT_ViewBlender", text="Blender", translate=False, text_ctxt=CTX,
                    icon='LAYER_ACTIVE' if _blender_changed(context) else 'NONE')
 
 
@@ -1746,9 +1746,9 @@ def _skip_blender_header(on):
 # the panels' order in the tab is this order (no bl_order): Setup, Body, Pattern, Diagnosis, Lists (user
 # 2026-11-28: a first garment is the two panels at the top, then down the tab in the order of the work; the 3D
 # Placement panel went 2026-12-15)
-CLASSES = (AC9_PT_SimOverlays, AC9_OT_SimOverlaysToggle, AC9_UL_SimSeams, AC9_PT_SimMissing, AC9_PT_SimLegacyOwner, AC9_PT_SimMain, AC9_PT_SimBody,
-           AC9_PT_SimDraft, AC9_PT_SimDiagnosis, AC9_PT_SimLists, AC9_PT_SimRoles,
-           AC9_PT_ViewBlender)
+CLASSES = (ZHILAN_PT_SimOverlays, ZHILAN_OT_SimOverlaysToggle, ZHILAN_UL_SimSeams, ZHILAN_PT_SimMissing, ZHILAN_PT_SimLegacyOwner, ZHILAN_PT_SimMain, ZHILAN_PT_SimBody,
+           ZHILAN_PT_SimDraft, ZHILAN_PT_SimDiagnosis, ZHILAN_PT_SimLists, ZHILAN_PT_SimRoles,
+           ZHILAN_PT_ViewBlender)
 
 
 def register():

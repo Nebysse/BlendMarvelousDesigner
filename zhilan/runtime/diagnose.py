@@ -252,7 +252,7 @@ def view_stretch(context):
 
 def _draw_view():
     context = bpy.context
-    props = getattr(context.scene, 'ac9_cloth_sim', None)
+    props = getattr(context.scene, 'zhilan', None)
     from . import diagnosis
     from ..views import overlay
     mode = diagnosis.mode(props) if overlay.master_here(context, props) else 'NONE'
@@ -906,7 +906,7 @@ def label_places(marks, size):
 
 def _draw_px():
     context = bpy.context
-    props = getattr(context.scene, 'ac9_cloth_sim', None)
+    props = getattr(context.scene, 'zhilan', None)
     from . import diagnosis
     from ..views import overlay
     mode = diagnosis.mode(props) if overlay.master_here(context, props) else 'NONE'

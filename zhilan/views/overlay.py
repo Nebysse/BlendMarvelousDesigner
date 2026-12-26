@@ -453,7 +453,7 @@ def view_eye(context):
 def place_inside_now(context):
     """3D Placement with Inside on: the guides' far side is drawn instead of the near one."""
     from ..ui import toolbar as TB
-    return bool(context.scene.ac9_cloth_sim.place_inside) and TB.active_tool(context) == 'zhilan.place_tool'
+    return bool(context.scene.zhilan.place_inside) and TB.active_tool(context) == 'zhilan.place_tool'
 
 
 _gview = {}       # region pointer -> the guides' lines on the side seen in that view
@@ -625,13 +625,13 @@ def _display_layouts(job, ob, spec, flat, ranges, source):
             pass
     texts.append(BR.dressed_spec_text(ob))
     texts = [text for text in texts if text]
-    if not bpy.context.scene.ac9_cloth_sim.sync_pending:
+    if not bpy.context.scene.zhilan.sync_pending:
         texts.append(None)              # legacy identity still requires mesh/outline verification below
     for text in texts:
       try:
         if not text and text is not None:
             continue
-        if text is None and bpy.context.scene.ac9_cloth_sim.sync_pending:
+        if text is None and bpy.context.scene.zhilan.sync_pending:
             continue
         raw = json.loads(text) if text else None
         saved = S.loads(text) if isinstance(raw, dict) else None
@@ -659,7 +659,7 @@ def _display_layouts(job, ob, spec, flat, ranges, source):
             mapping = LayoutMap(current[name], pc)
             rings = mapping.rings[1]
             boundary = V[np.unique(E)]
-            tol = max(.05, .5 * float(bpy.context.scene.ac9_cloth_sim.mesh_size))
+            tol = max(.05, .5 * float(bpy.context.scene.zhilan.mesh_size))
             if np.min(np.stack([dist_to_ring(boundary, ring) for ring in rings]), axis=0).max() > tol:
                 continue
             if any(dist_to_segments(ring, V[E[:, 0]], V[E[:, 1]]).max() > tol for ring in rings):
@@ -675,7 +675,7 @@ def _display_layouts(job, ob, spec, flat, ranges, source):
 def _same_sewing(old, current, saved, spec, layouts):
     """A saved edge list is reusable only for the same directed material sides."""
     if old is None:
-        return saved is None and not bpy.context.scene.ac9_cloth_sim.sync_pending
+        return saved is None and not bpy.context.scene.zhilan.sync_pending
     for k in ('a', 'b'):
         if old.get(k) != current.get(k):
             return False
@@ -711,7 +711,7 @@ def _material_points(name, points, connected=False):
 def _covered(Q, flat, triangles):
     """A material query must lie on cloth, including a piece's holes."""
     tree = PLV._layout_bvh(flat, triangles)
-    tol = max(.05, .5 * float(bpy.context.scene.ac9_cloth_sim.mesh_size))
+    tol = max(.05, .5 * float(bpy.context.scene.zhilan.mesh_size))
     return all((hit := tree.find_nearest((float(x), float(y), 0.)))[0] is not None and hit[3] <= tol
                for x, y in Q)
 
@@ -753,7 +753,7 @@ def _scene_seam_index(ob, n_verts, spec, outlines):
     offs = np.searchsorted(high, np.arange(len(names)))
     cache_key = (ob.as_pointer(), me.as_pointer(), store._cache['key'], tuple(names),
                  hash(loops.tobytes()), hash(owner.tobytes()), hash(flat.tobytes()),
-                 float(bpy.context.scene.ac9_cloth_sim.mesh_size))
+                 float(bpy.context.scene.zhilan.mesh_size))
     if _scene_index_cache['key'] == cache_key:
         return _scene_index_cache['index']
     if outlines is None:
@@ -766,7 +766,7 @@ def _scene_seam_index(ob, n_verts, spec, outlines):
     tol = TR.SAME_SHAPE_MM
     # Match shape_changed's existing reverse-boundary allowance: the mesher
     # can merge a pattern corner by up to half its requested spacing.
-    coverage_tol = max(tol, 0.5 * float(bpy.context.scene.ac9_cloth_sim.mesh_size))
+    coverage_tol = max(tol, 0.5 * float(bpy.context.scene.zhilan.mesh_size))
     T = loops.reshape(-1, 3)
     ends = list(offs) + [n_verts]
     pieces = {pc['name']: pc for pc in spec['pieces']}
@@ -934,9 +934,9 @@ def _garment_segments(job, spec, n_verts, outlines=None, ob=None):
         generation = None
     owner_key = ((ob.as_pointer(), ob.data.as_pointer(),
                   material_stamp(ob), _generation[0], str(ob.get('ac9_piece_names', '')),
-                  bool(bpy.context.scene.ac9_cloth_sim.sync_pending), ob.get('ac9_record_key'),
+                  bool(bpy.context.scene.zhilan.sync_pending), ob.get('ac9_record_key'),
                   ob.get('ac9_dressed_spec'),
-                  float(bpy.context.scene.ac9_cloth_sim.mesh_size), str(ob.get('ac9_job_generation', '')))
+                  float(bpy.context.scene.zhilan.mesh_size), str(ob.get('ac9_job_generation', '')))
                  if ob is not None else None)
     key = (job, store._cache['key'], n_verts, generation, owner_key)
     if _jobseg['key'] == key:
@@ -1083,7 +1083,7 @@ def garment_seams(context, spec):
     # a run going: its own folder (written before the first frame), so the lines follow the shape as it moves -- a new
     # Dress links the garment to its result only at the end, and the lines stayed where the pieces were placed until
     # then (user 2026-10-14)
-    rj = DR.AC9_OT_SimDress._running_job if DR.AC9_OT_SimDress.running() else None
+    rj = DR.ZHILAN_OT_SimDress._running_job if DR.ZHILAN_OT_SimDress.running() else None
     if rj and rj[0] == ob.name and os.path.exists(os.path.join(rj[1], RR.JOB)):
         job = rj[1]
     if job is None and not DS.result_names(ob):
@@ -1554,7 +1554,7 @@ def _build(context, spec, outlines):
     display = DS.snapshot(spec)
     world_names = VV.world_names(context, spec, display=display)
     world_visible = VV.allows_world(context, spec)
-    body = getattr(context.scene.ac9_cloth_sim, 'body', None)
+    body = getattr(context.scene.zhilan, 'body', None)
     # the guides belong to the body: with no body set they are not drawn (a cylinder shown round an avatar that is not
     # the body offered a placement the run then refused, user 2026-11-30)
     guides_visible = VV.object_decoration_allowed(context, body) if body is not None else False
@@ -1564,7 +1564,7 @@ def _build(context, spec, outlines):
             _geo_views.clear()
         _geo_views[visibility] = {'key': None}
     _geo = _geo_views[visibility]
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     M = np.array(PV.layout_matrix(context))
     act = store.active_seam(context, spec)
     shown = frozenset(n for n, v in display.items() if v['source'] == 'placed')
@@ -1903,7 +1903,7 @@ def _tool_tab_seam(context):
 
 def _draw_view():
     context = bpy.context
-    props = getattr(context.scene, 'ac9_cloth_sim', None)
+    props = getattr(context.scene, 'zhilan', None)
     if props is not None:
         _draw_gone_view(context)
     from ..ui import toolbar as TB
@@ -2084,10 +2084,10 @@ def _draw_px():
     context = bpy.context
     # The manual brush is tool feedback, independent of pattern overlays.
     from .. import dress
-    active = dress.AC9_OT_SimDress._active_instance
+    active = dress.ZHILAN_OT_SimDress._active_instance
     if active is not None and active._manual_drag:
         active._brush.draw(active, context)
-    props = getattr(context.scene, 'ac9_cloth_sim', None)
+    props = getattr(context.scene, 'zhilan', None)
     if props is not None:
         _draw_gone_px(context)
         _draw_hidden_px(context)
@@ -2151,7 +2151,7 @@ def _draw_px():
 def name_boxes(context):
     """The pixel boxes (x0, y0, x1, y1) of the piece names _draw_px puts on the pattern (and the Start line under a
     name), so the numbers on the pattern can keep clear of them (draft_tool.draw_labels)."""
-    props = getattr(context.scene, 'ac9_cloth_sim', None)
+    props = getattr(context.scene, 'zhilan', None)
     if not shows(props, 'show_names'):
         return []
     spec, outlines = store.get(context)

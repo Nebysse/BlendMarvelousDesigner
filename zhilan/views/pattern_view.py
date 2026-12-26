@@ -15,8 +15,8 @@ from mathutils import Matrix, Vector
 
 from ..core import spec as S
 
-LAYOUT_NAME = "AC9_ClothSim_Layout"
-COLL_NAME = "AC9_ClothSim_Pattern"
+LAYOUT_NAME = "Zhilan_Layout"
+COLL_NAME = "Zhilan_Pattern"
 PIECE_PROP = "ac9_piece"
 MM = 0.001
 
@@ -94,7 +94,7 @@ def _groups(context=None):
 @_draw_cache.once
 def piece_objects():
     """Only unambiguous mesh representatives. Never choose a duplicate by collection order."""
-    props = getattr(bpy.context.scene, 'ac9_cloth_sim', None)
+    props = getattr(bpy.context.scene, 'zhilan', None)
     owner = props.spec_text if props is not None else None
     return {name: obs[0] for name, obs in _groups().items()
             if len(obs) == 1 and obs[0].type == 'MESH'
@@ -248,7 +248,7 @@ def restore(context, spec, outlines):
                              and not any(sc != context.scene and _in_scene(SimpleNamespace(scene=sc), c)
                                          for sc in bpy.data.scenes)), None)
             if recovery is None:
-                recovery = bpy.data.collections.new('AC9_ClothSim_Recovery')
+                recovery = bpy.data.collections.new('Zhilan_Recovery')
                 recovery[RECOVERY_COLLECTION] = owner
                 recovery.hide_viewport = recovery.hide_render = True
                 context.scene.collection.children.link(recovery)
@@ -292,7 +292,7 @@ def check_history():
     from ..core import spec as S
     _history_checks.clear()
     for scene in bpy.data.scenes:
-        props = getattr(scene, 'ac9_cloth_sim', None)
+        props = getattr(scene, 'zhilan', None)
         t = props.spec_text if props is not None else None
         if t is not None:
             try:

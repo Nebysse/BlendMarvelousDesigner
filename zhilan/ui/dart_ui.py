@@ -49,13 +49,13 @@ def _identity(P):
 
 
 def _select_seam(context, sid):
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     ids = [it.seam_id for it in props.seams]
     if sid in ids:
         props.seam_index = ids.index(sid)
 
 
-class AC9_OT_SimAddDart(bpy.types.Operator):
+class ZHILAN_OT_SimAddDart(bpy.types.Operator):
     """Put a dart on the outline under the cursor: its mouth along the outline, its apex straight inside, sewn leg to leg (the twin gets the mirror image)"""
     bl_idname = "zhilan.add_dart"
     bl_label = "Add Dart"
@@ -87,7 +87,7 @@ class AC9_OT_SimAddDart(bpy.types.Operator):
                 self.report({'WARNING'}, MSG.message("the edge is gone"))
                 return {'CANCELLED'}
             return T.parameter_open(self, context)
-        if not T.AC9_OT_SimPatternDrag.poll(context):
+        if not T.ZHILAN_OT_SimPatternDrag.poll(context):
             self.report({'WARNING'}, MSG.message("Use it on the flat pattern in a 3D view"))
             return {'CANCELLED'}
         spec, outlines = store.get(context)
@@ -171,7 +171,7 @@ class AC9_OT_SimAddDart(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimMoveDart(bpy.types.Operator):
+class ZHILAN_OT_SimMoveDart(bpy.types.Operator):
     """Move the active dart (pick it in the Seams list) to the point of its piece's outline you click. Pivot: the outline between turns about the apex (the dart closes there and opens here, same angle). Shift: slide it along its own line. The result shows under the cursor before you click"""
     bl_idname = "zhilan.move_dart"
     bl_label = "Move Dart"
@@ -192,7 +192,7 @@ class AC9_OT_SimMoveDart(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return T.AC9_OT_SimPatternDrag.poll(context)
+        return T.ZHILAN_OT_SimPatternDrag.poll(context)
 
     def invoke(self, context, event):
         # the dart under the cursor (M with Edit Pieces: moving a dart changes the piece's shape, so it is an Edit
@@ -366,7 +366,7 @@ class AC9_OT_SimMoveDart(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimCloseDart(bpy.types.Operator):
+class ZHILAN_OT_SimCloseDart(bpy.types.Operator):
     """True the active dart's mouth: shape the outline across it so that, sewn, the line runs on smoothly (the dart cap; the twin too)"""
     bl_idname = "zhilan.close_dart"
     bl_label = "True Mouth"
@@ -399,7 +399,7 @@ _fold = {'on': None}      # (piece, seam) whose folded mouth is drawn (Fold)
 FOLD_MM = 80.0            # the outline drawn either side of the folded mouth
 
 
-class AC9_OT_SimFoldDart(bpy.types.Operator):
+class ZHILAN_OT_SimFoldDart(bpy.types.Operator):
     """Show the active dart folded shut: the outline either side of its mouth as it runs on when sewn (dotted, on the pattern)"""
     bl_idname = "zhilan.fold_dart"
     bl_label = "Fold"
@@ -490,7 +490,7 @@ def draw_dart_rows(layout, context, spec, act, viewport=True):
         box.label(text_ctxt=CTX, text="Move: right-click a leg, Edit Pieces", icon='INFO')
 
 
-CLASSES = (AC9_OT_SimAddDart, AC9_OT_SimMoveDart, AC9_OT_SimCloseDart, AC9_OT_SimFoldDart)
+CLASSES = (ZHILAN_OT_SimAddDart, ZHILAN_OT_SimMoveDart, ZHILAN_OT_SimCloseDart, ZHILAN_OT_SimFoldDart)
 _handles = []
 
 

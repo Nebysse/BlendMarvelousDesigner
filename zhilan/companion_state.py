@@ -24,7 +24,7 @@ def preparation(context, spec):
     from .core import guide_kind as GK, presets, spec as S
     from .ui import panels as ui
     import bpy
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     # Master always uses Properties Tool; older layout-switch builds expose new_layout.
     layout_switch = getattr(ui, 'new_layout', None)
     properties_tool = layout_switch(context) if callable(layout_switch) else True
@@ -80,7 +80,7 @@ def _extended(context, spec, internal, names):
     from .views import placed_view as PLV, pattern_view as PV
     from . import dress
     from .ui import dart_ui
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     placements = spec.get('placement', {}) if spec else {}
     relations = S.pair_relations(spec, any_state=True) if spec else []
     shape_pairs = {frozenset(p) for p in S.twins(dict(spec, symmetry='place'), any_state=True)} if spec else set()
@@ -128,7 +128,7 @@ def _extended(context, spec, internal, names):
                 'seam_ids': [_text(s['id']) for s in spec.get('seams', [])
                              if any(s[k].get('piece') == n and s[k].get('line') == lid for k in ('a','b'))][:12]}
     g = dress.garment(spec) if spec else None
-    cls = dress.AC9_OT_SimDress
+    cls = dress.ZHILAN_OT_SimDress
     running = cls.running()
     # The modal's class globals carry no scene/spec token. A matching object
     # name alone is not enough to attach the global run to this scene.
@@ -168,7 +168,7 @@ def snapshot(context):
     tool = context.workspace.tools.from_space_view3d_mode(context.mode, create=False)
     tool_id = tool.idname if tool else None
     active = bool(tool_id and tool_id.startswith('zhilan.'))
-    t = context.scene.ac9_cloth_sim.spec_text
+    t = context.scene.zhilan.spec_text
     scope = (context.scene.as_pointer(), t.as_pointer() if t else None)
     edges_current = DT._companion_selection_scope.get('edges') == scope
     internal_current = DT._companion_selection_scope.get('internal') == scope

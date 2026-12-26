@@ -16,8 +16,8 @@ def where(layout, key, mode='NONE'):
 
 def draw_setting(layout, context, key, *, destination=True, toggle=False):
     entry = OP.BY_KEY[key]
-    props = context.scene.ac9_cloth_sim
-    owner = getattr(context.scene, 'ac9_cloth_sim_measure', None) if entry['owner']=='measure' else props
+    props = context.scene.zhilan
+    owner = getattr(context.scene, 'zhilan_measure', None) if entry['owner']=='measure' else props
     if owner is None:
         return
     row = layout.row(align=True)
@@ -50,7 +50,7 @@ def _row_on(props, key, view, mode='NONE'):
 
 
 def draw_measure_visibility(layout, context):
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     col = layout.column(align=True)
     off = False
     for key in ('show_body', 'show'):
@@ -78,7 +78,7 @@ def draw(layout, context):
     rows for both marked at their right end (user 2026-11-29); elsewhere every row with its destination icons."""
     from . import toolbar as TB
     from ..views import silhouette
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     view = TB._work_view(context)
     rows = OP.visible_in(view)
     keys = {e['key'] for e in rows}

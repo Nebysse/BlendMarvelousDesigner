@@ -15,7 +15,7 @@ from bpy.app.handlers import persistent
 
 from .core import spec as S
 
-TEXT_NAME = "AC9_ClothSim_Spec"
+TEXT_NAME = "Zhilan_Spec"
 
 _cache = {'key': None, 'spec': None, 'outlines': None, 'error': None, 'quick': None, 'checked': -1.0}
 # get() is called by every panel and every button's poll on each sidebar redraw (~30 times). Reading and hashing the
@@ -26,7 +26,7 @@ RECHECK_S = 0.5
 
 
 def text(context, create=False):
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     t = props.spec_text
     if t is None and create:
         t = bpy.data.texts.new(TEXT_NAME)
@@ -37,7 +37,7 @@ def text(context, create=False):
 def new_text(context, garment_name):
     """A new Text for another garment's spec, made the current one (a scene can hold several garments)."""
     t = bpy.data.texts.new(f"{TEXT_NAME}_{garment_name}")
-    context.scene.ac9_cloth_sim.spec_text = t
+    context.scene.zhilan.spec_text = t
     return t
 
 
@@ -226,7 +226,7 @@ def commit(context, spec, keep=False, seams=True, owner=None):
         refresh(context, spec, seams=seams)
     except Exception as exc:
         note = MSG.message("Pattern saved; display not updated: {0}", exc)
-        MSG.set_status(context.scene.ac9_cloth_sim, note)
+        MSG.set_status(context.scene.zhilan, note)
         return saved_owner, note
     return saved_owner, ''
 
@@ -236,7 +236,7 @@ _seam_sync = [0]
 
 def sync_seam_list(context, spec=None):
     """Rebuild a derived list without publishing user input; retain the selected stable seam ID."""
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     index = props.seam_index
     sid = props.seams[index].seam_id if 0 <= index < len(props.seams) else None
     _seam_sync[0] += 1
@@ -255,7 +255,7 @@ def _fill_seam_list(context, spec=None):
     """Mirror the spec's seams into the UIList collection (id, label, lengths, flag)."""
     if spec is None:
         spec, _ = get(context)
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     coll = props.seams
     coll.clear()
     if spec is None:
@@ -311,7 +311,7 @@ def selected_seams(context, spec):
 
 
 def active_seam(context, spec):
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     if not spec or not (0 <= props.seam_index < len(props.seams)):
         return None
     sid = props.seams[props.seam_index].seam_id

@@ -33,7 +33,7 @@ def _walk(context, spec, outlines, sm):
     return W.walk(spec, sm, outlines, reverse=bool(getattr(context.window_manager, 'ac9_walk_reverse', False)))
 
 
-class AC9_OT_SimMatchNotches(bpy.types.Operator):
+class ZHILAN_OT_SimMatchNotches(bpy.types.Operator):
     """Lay the notches of one side of the active seam where the other side's are, at the same fraction of each side's length (the seam's ease spread over its segments in proportion; twins follow)"""
     bl_idname = "zhilan.match_notches"
     bl_label = "Match Notches"
@@ -67,7 +67,7 @@ class AC9_OT_SimMatchNotches(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimNotchesFromBOM(bpy.types.Operator):
+class ZHILAN_OT_SimNotchesFromBOM(bpy.types.Operator):
     """Read the notches of the BOM onto the pattern (the pieces read from it; notches already there are kept)"""
     bl_idname = "zhilan.notches_from_bom"
     bl_label = "Notches from BOM"
@@ -94,12 +94,12 @@ class AC9_OT_SimNotchesFromBOM(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_PT_SimWalk(bpy.types.Panel):
+class ZHILAN_PT_SimWalk(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = "织岚"
     bl_label = "Lengths & Notches"         # "Walk" before 2026-10-20 (the patternmaker's word did not read)
-    bl_parent_id = "AC9_PT_SimSeams"
+    bl_parent_id = "ZHILAN_PT_SimSeams"
 
     @classmethod
     def poll(cls, context):
@@ -199,7 +199,7 @@ def _build(context, spec, outlines):
 
 def _draw_view():
     context = bpy.context
-    props = getattr(context.scene, 'ac9_cloth_sim', None)
+    props = getattr(context.scene, 'zhilan', None)
     if not overlay.shows(props, 'show_notches') or not VV.allows_pattern(context):
         return
     spec, outlines = store.get(context)
@@ -227,7 +227,7 @@ def _draw_view():
 
 def _draw_px():
     context = bpy.context
-    props = getattr(context.scene, 'ac9_cloth_sim', None)
+    props = getattr(context.scene, 'zhilan', None)
     if not overlay.shows(props, 'show_notches') or not VV.allows_pattern(context):
         return
     spec, outlines = store.get(context)
@@ -254,7 +254,7 @@ def invalidate():
     _cache['key'] = None
 
 
-CLASSES = (AC9_OT_SimMatchNotches, AC9_OT_SimNotchesFromBOM)   # AC9_PT_SimWalk: its draw only, for the Tool tab (tool_tab.py); the old sidebar Seams is gone (user 2026-10-22)
+CLASSES = (ZHILAN_OT_SimMatchNotches, ZHILAN_OT_SimNotchesFromBOM)   # ZHILAN_PT_SimWalk: its draw only, for the Tool tab (tool_tab.py); the old sidebar Seams is gone (user 2026-10-22)
 
 
 def register():

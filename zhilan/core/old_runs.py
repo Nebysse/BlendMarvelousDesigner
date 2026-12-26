@@ -10,7 +10,7 @@ the same functions from where waiting is fine (a press, a thread of their own).
 
 A snapshot (dict, all paths as the garments store them):
   this_file   the .blend open now, as blend_record._this_file() spells it ('' when unsaved)
-  roots       the AC9_ClothSim_jobs folders this file's runs write to (beside it, Live's working and kept copies,
+  roots       the Zhilan_jobs folders this file's runs write to (beside it, Live's working and kept copies,
               the system temp folder)
   temp_roots  the ones of no .blend (Live's working and kept copies, the system temp folder)
   saved       the folders the saved .blend on disk reads
@@ -23,7 +23,7 @@ import os
 
 from . import job_workspace as W
 
-JOBS_DIR = 'AC9_ClothSim_jobs'
+JOBS_DIR = 'Zhilan_jobs'
 from .result_names import JOB, INDEX  # noqa: E402
 
 
@@ -72,7 +72,7 @@ def _mine(entry, this_file, temp):
 
 
 def is_job_folder(path, roots):
-    """Only a folder a run or carry made is ever deleted: in an AC9_ClothSim_jobs folder this file's runs write to,
+    """Only a folder a run or carry made is ever deleted: in an Zhilan_jobs folder this file's runs write to,
     with a result in it."""
     parent = os.path.dirname(os.path.normpath(path))
     return (os.path.basename(parent) == JOBS_DIR and os.path.isdir(path) and canon(parent) in roots

@@ -16,7 +16,7 @@ NEVER = 10000                       # a stitch_delay start at or past this never
 
 def sample_step(i, n_samples, n_steps):
     """The solver step (0..n_steps) of drape cache sample i: every 2nd step, the last sample always the last step
-    (dress.AC9_OT_SimDress._finish)."""
+    (dress.ZHILAN_OT_SimDress._finish)."""
     i = min(max(int(i), 0), max(int(n_samples) - 1, 0))
     if i >= n_samples - 1:
         return int(n_steps)

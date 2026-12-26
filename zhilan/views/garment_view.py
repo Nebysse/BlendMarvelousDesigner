@@ -14,7 +14,7 @@ does not describe the mesh, the run goes on from the mesh (dress.job_from_mesh),
 """
 from .. import messages as MSG
 _fit_cache = {}
-NOTES = []           # lines for the press that made a folder from the mesh (dress.AC9_OT_SimDress reports them)
+NOTES = []           # lines for the press that made a folder from the mesh (dress.ZHILAN_OT_SimDress reports them)
 
 
 def fits(g, job):
@@ -42,7 +42,7 @@ def ensure_fits(context, g):
     its mesh, make a folder from the mesh (dress.job_from_mesh) so the run goes on from what is shown. Returns a line
     saying so, or ''."""
     from .. import dress as DR
-    if g is None or DR.AC9_OT_SimDress.running() is not None:
+    if g is None or DR.ZHILAN_OT_SimDress.running() is not None:
         return ''
     j = DR.job_of(g)
     if fits(g, j) is not False:
@@ -63,7 +63,7 @@ def mismatched(context, spec):
     """The dressed garment of spec when its result folder does not describe its mesh (and no run holds it), else
     None. Cheap after the first call per garment and folder (fits is cached): read in the run panel's draw."""
     from .. import dress as DR
-    if spec is None or DR.AC9_OT_SimDress.running() is not None:
+    if spec is None or DR.ZHILAN_OT_SimDress.running() is not None:
         return None
     g = DR.garment(spec)
     if g is None:
@@ -135,7 +135,7 @@ def check_lines(context, spec):
 import bpy  # noqa: E402
 
 
-class AC9_OT_UseShownGarment(bpy.types.Operator):
+class ZHILAN_OT_UseShownGarment(bpy.types.Operator):
     """Make the garment as shown the start of the next run: its saved run folder describes another shape (the file
     was saved while a run was going)"""
     bl_idname = "zhilan.use_shown_garment"
@@ -163,7 +163,7 @@ class AC9_OT_UseShownGarment(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_CheckShapes(bpy.types.Operator):
+class ZHILAN_OT_CheckShapes(bpy.types.Operator):
     """List what may make the next run start other than as shown, and what to do for each"""
     bl_idname = "zhilan.check_shapes"
     bl_label = "Check Start Shapes"
@@ -180,7 +180,7 @@ class AC9_OT_CheckShapes(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_RecheckGarmentOwner(bpy.types.Operator):
+class ZHILAN_OT_RecheckGarmentOwner(bpy.types.Operator):
     """Compare unowned garment results with their saved patterns again; only a unique verified match is linked"""
     bl_idname = "zhilan.recheck_garment_owner"
     bl_label = "Recheck Garment Ownership"
@@ -189,7 +189,7 @@ class AC9_OT_RecheckGarmentOwner(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         from .. import dress, store
-        return store.text(context) is not None and not dress.AC9_OT_SimDress.running()
+        return store.text(context) is not None and not dress.ZHILAN_OT_SimDress.running()
 
     def execute(self, context):
         from . import display_state
@@ -205,7 +205,7 @@ class AC9_OT_RecheckGarmentOwner(bpy.types.Operator):
         return {'FINISHED'}
 
 
-_classes = (AC9_OT_UseShownGarment, AC9_OT_CheckShapes, AC9_OT_RecheckGarmentOwner)
+_classes = (ZHILAN_OT_UseShownGarment, ZHILAN_OT_CheckShapes, ZHILAN_OT_RecheckGarmentOwner)
 
 
 def register():

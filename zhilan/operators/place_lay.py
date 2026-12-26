@@ -126,7 +126,7 @@ def lay(context, spec, piece, got=None, targets=None, *, preparation=None):
         return PB.refuse(preparation, tx("{0} is not placed", piece))
     off = np.cumsum([0] + [len(x) for x in X])
     st = np.asarray(pat['stitch'])
-    co, tri = PL.body_arrays(context, context.scene.ac9_cloth_sim.body)
+    co, tri = PL.body_arrays(context, context.scene.zhilan.body)
     arrays = dict(X=np.vstack(X), flat=np.vstack([np.asarray(pat[f"V{i}"], float) for i in range(len(names))]),
                   vp=np.concatenate([np.full(len(x), i) for i, x in enumerate(X)]),
                   E=np.c_[off[st[:, 0]] + st[:, 1], off[st[:, 2]] + st[:, 3]].astype(np.int64),
@@ -176,7 +176,7 @@ def lay(context, spec, piece, got=None, targets=None, *, preparation=None):
     return True, msg
 
 
-class AC9_OT_SimLayOnEdge(bpy.types.Operator):
+class ZHILAN_OT_SimLayOnEdge(bpy.types.Operator):
     """Choose target pieces, then lay the selected narrow bands on their sewn edges, extending the bands' width. Shift-click adds targets, A chooses all, Enter applies, Esc cancels. Other seams stay enabled for simulation"""
     bl_idname = "zhilan.lay_on_edge"
     bl_label = "Band on Edge"
@@ -205,7 +205,7 @@ class AC9_OT_SimLayOnEdge(bpy.types.Operator):
             return False
         from .. import dress as D
         from ..garment import placement as PL
-        if D.AC9_OT_SimDress.running():
+        if D.ZHILAN_OT_SimDress.running():
             cls.poll_message_set(tx("Not while a simulation runs"))
             return False
         # why it is grey, on the button's tooltip (user 2026-10-22: could not tell why it could not be pressed)
@@ -275,7 +275,7 @@ class AC9_OT_SimLayOnEdge(bpy.types.Operator):
         return {'FINISHED'} if ok_any else {'CANCELLED'}
 
 
-CLASSES = (AC9_OT_SimLayOnEdge,)
+CLASSES = (ZHILAN_OT_SimLayOnEdge,)
 
 
 def register():

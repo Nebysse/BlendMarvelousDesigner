@@ -99,7 +99,7 @@ FABRIC_ALPHA = 0.40
 
 def _fabric_fills(context, spec):
     """{piece: rgba} the fabric tint of each piece, {} when Fabric Colors is off."""
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     strengthened = {p['name']: (0.72, 0.28, 0.95, 0.48) for p in spec['pieces'] if p.get('strengthen')}
     if not props.show_fabric_colors:
         return strengthened
@@ -126,7 +126,7 @@ def _states(spec):
     else:
         st = _states_all(spec)
     from .. import dress as DR
-    for n in DR.AC9_OT_SimDress.held_pieces():
+    for n in DR.ZHILAN_OT_SimDress.held_pieces():
         if st.get(n) == 'active':
             st[n] = 'held'
     return st
@@ -556,7 +556,7 @@ _tint = {}
 
 def _draw_view():
     context = bpy.context
-    props = getattr(context.scene, 'ac9_cloth_sim', None)
+    props = getattr(context.scene, 'zhilan', None)
     if props is None:
         return
     # the selection is drawn always; the states and fabric tints with Overlays > Piece Colors
@@ -567,7 +567,7 @@ def _draw_view():
     if not _mark['colors'] and not _selected(context):
         # Hidden colors still allow the selection and Simulate's held pieces.
         from .. import dress as DR
-        if not DR.AC9_OT_SimDress.held_pieces():
+        if not DR.ZHILAN_OT_SimDress.held_pieces():
             return
     region, rv3d = context.region, context.region_data
     vs = (region.width, region.height)

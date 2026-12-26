@@ -14,23 +14,23 @@ LANGUAGES_FILE = Path(__file__).resolve().parent.parent/'docs_languages.json'
 # Top panel (class name) -> manual page (path under docs/<language>/, without .md). A panel not listed has no button.
 PANEL_PAGES = {
     # the AC9 Cloth Sim tab of the sidebar
-    'AC9_PT_SimMain': 'features/setup',
-    'AC9_PT_SimBody': 'features/body-and-guides',
-    'AC9_PT_SimDraft': 'features/pattern',
-    'AC9_PT_SimRoles': 'features/roles',
-    'AC9_PT_SimDiagnosis': 'features/diagnosis',
-    'AC9_PT_SimLists': 'features/pieces',
+    'ZHILAN_PT_SimMain': 'features/setup',
+    'ZHILAN_PT_SimBody': 'features/body-and-guides',
+    'ZHILAN_PT_SimDraft': 'features/pattern',
+    'ZHILAN_PT_SimRoles': 'features/roles',
+    'ZHILAN_PT_SimDiagnosis': 'features/diagnosis',
+    'ZHILAN_PT_SimLists': 'features/pieces',
     # the Tool tab
-    'AC9_PT_ToolRun': 'features/run',
-    'AC9_PT_ToolGarment': 'features/run',
-    'AC9_PT_ToolPiece': 'features/pieces',
-    'AC9_PT_ToolFabric': 'features/fabric',
-    'AC9_PT_ToolInterlining': 'features/fabric',
-    'AC9_PT_ToolSeam': 'features/seams',
-    'AC9_PT_ToolMeasure': 'features/measure',
-    'AC9_PT_ToolGuide': 'features/placement',
-    'AC9_PT_ToolButton': 'features/pattern',
-    'AC9_PT_ToolInternal': 'features/fold-roles',
+    'ZHILAN_PT_ToolRun': 'features/run',
+    'ZHILAN_PT_ToolGarment': 'features/run',
+    'ZHILAN_PT_ToolPiece': 'features/pieces',
+    'ZHILAN_PT_ToolFabric': 'features/fabric',
+    'ZHILAN_PT_ToolInterlining': 'features/fabric',
+    'ZHILAN_PT_ToolSeam': 'features/seams',
+    'ZHILAN_PT_ToolMeasure': 'features/measure',
+    'ZHILAN_PT_ToolGuide': 'features/placement',
+    'ZHILAN_PT_ToolButton': 'features/pattern',
+    'ZHILAN_PT_ToolInternal': 'features/fold-roles',
 }
 
 _TABLE = None

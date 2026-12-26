@@ -77,7 +77,7 @@ def constraints(pins, names, flat, fp, faces):
     return out, notes
 
 
-class AC9_OT_NeDOHardPins(bpy.types.Operator):
+class ZHILAN_OT_NeDOHardPins(bpy.types.Operator):
     bl_idname = 'zhilan.hard_pins'
     bl_label = '转为硬固定'
     bl_description = ('仅转换已启用的旧固定点。权重达到 0.5 的顶点固定在模拟开始时的位置，'
@@ -126,5 +126,5 @@ def draw(layout, context, pins=None, *, compact=False):
     if count:
         col.label(text=f'{count} 个旧软固定需要转换或停用', icon='INFO')
         if not painting:
-            col.operator(AC9_OT_NeDOHardPins.bl_idname, icon='PINNED')
+            col.operator(ZHILAN_OT_NeDOHardPins.bl_idname, icon='PINNED')
 

@@ -150,7 +150,7 @@ def read(context, spec, shapes):
             for pc in sp['pieces']:
                 if pc['name'] in shapes:
                     pc['enabled'] = True
-            pat, _report = D._build_cached(sp, context.scene.ac9_cloth_sim.mesh_size)
+            pat, _report = D._build_cached(sp, context.scene.zhilan.mesh_size)
             names = [str(n) for n in pat['names']]
             groups = {}
             grouped_ids = {}

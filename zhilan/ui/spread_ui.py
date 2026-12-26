@@ -18,7 +18,7 @@ from ..core import spread as SP
 from ..core import refusal as RF
 
 
-class AC9_OT_SimSpread(bpy.types.Operator):
+class ZHILAN_OT_SimSpread(bpy.types.Operator):
     """Cut the piece along the internal line under the cursor (drawn from outline to outline) and open it: a flare turns one side about an end of the line, gathers move it square to the line; the opening is bridged by a straight edge (the twin gets the mirror image)"""
     bl_idname = "zhilan.spread"
     bl_label = "Slash and Spread"
@@ -52,7 +52,7 @@ class AC9_OT_SimSpread(bpy.types.Operator):
     def invoke(self, context, event):
         # a named line (the right-click menu, the Tool tab's Actions) needs no cursor: the Tool tab is in the
         # Properties editor (user 2026-11-29: its buttons said "in a 3D view" and did nothing)
-        if not self.menu_target and not T.AC9_OT_SimPatternDrag.poll(context):
+        if not self.menu_target and not T.ZHILAN_OT_SimPatternDrag.poll(context):
             self.report({'WARNING'}, MSG.message("Use it on the flat pattern in a 3D view"))
             return {'CANCELLED'}
         spec, outlines = store.get(context)
@@ -119,7 +119,7 @@ class AC9_OT_SimSpread(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimCutLine(bpy.types.Operator):
+class ZHILAN_OT_SimCutLine(bpy.types.Operator):
     """Cut the piece in two along the internal line under the cursor (drawn from outline to outline): the line becomes an edge of each half and a new seam sews them together; nothing moves, so a dressed garment hangs as before (the twin is cut along the mirror image)"""
     bl_idname = "zhilan.cut_line"
     bl_label = "Cut Along Line"
@@ -140,7 +140,7 @@ class AC9_OT_SimCutLine(bpy.types.Operator):
     def invoke(self, context, event):
         # a named line (the right-click menu, the Tool tab's Actions) needs no cursor: the Tool tab is in the
         # Properties editor (user 2026-11-29: its buttons said "in a 3D view" and did nothing)
-        if not self.menu_target and not T.AC9_OT_SimPatternDrag.poll(context):
+        if not self.menu_target and not T.ZHILAN_OT_SimPatternDrag.poll(context):
             self.report({'WARNING'}, MSG.message("Use it on the flat pattern in a 3D view"))
             return {'CANCELLED'}
         spec, outlines = store.get(context)
@@ -185,7 +185,7 @@ class AC9_OT_SimCutLine(bpy.types.Operator):
         redo = sorted(n for n in names if n in rs)
         if redo:                                           # shown as placed objects: those made again, cut
             try:
-                DR.reset_to_placed(context, g, store.get(context)[0], redo, context.scene.ac9_cloth_sim.mesh_size)
+                DR.reset_to_placed(context, g, store.get(context)[0], redo, context.scene.zhilan.mesh_size)
             except ValueError as exc:
                 msg = (msg + MSG.message("; ") if msg else "") + MSG.message("placed objects not made again ({0})", exc)
         info = out[self.piece]
@@ -196,7 +196,7 @@ class AC9_OT_SimCutLine(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (AC9_OT_SimSpread, AC9_OT_SimCutLine)
+CLASSES = (ZHILAN_OT_SimSpread, ZHILAN_OT_SimCutLine)
 
 
 def register():

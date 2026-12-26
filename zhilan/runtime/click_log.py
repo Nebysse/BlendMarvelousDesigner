@@ -2,7 +2,7 @@
 """Every 3D click of the Zhilan tools written to a file: what it landed on and what came of it (user 2026-11-03: a click
 on a piece sometimes did nothing, in tools that clearly work on pieces, and nothing told why afterwards).
 
-One line per click, JSON, in <temp>/ac9_cloth_sim_clicks.log (cut to its last half past 256 KB). A click with no line
+One line per click, JSON, in <temp>/zhilan_clicks.log (cut to its last half past 256 KB). A click with no line
 never reached an AC9 operator (another modal took it, the tool's keymap was not active, an operator's poll failed).
 Logging never stops a click: any error in here is swallowed.
 
@@ -15,7 +15,7 @@ import os
 import tempfile
 import time
 
-LEGACY_PATH = os.path.join(tempfile.gettempdir(), "ac9_cloth_sim_clicks.log")
+LEGACY_PATH = os.path.join(tempfile.gettempdir(), "zhilan_clicks.log")
 PATH = None                      # the recording session's clicks.log while on
 LIMIT = 256 * 1024
 KEEP_DAYS = 7
@@ -119,7 +119,7 @@ def _hit(context, event):
     except Exception as exc:
         rec['hit_error'] = repr(exc)
     try:
-        rec['running'] = D.AC9_OT_SimDress.running()
+        rec['running'] = D.ZHILAN_OT_SimDress.running()
     except Exception:
         pass
     return rec

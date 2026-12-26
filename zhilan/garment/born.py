@@ -108,7 +108,7 @@ def _side(context):
     no body."""
     from . import placement as PL
     from .. import dress as DR
-    body = context.scene.ac9_cloth_sim.body
+    body = context.scene.zhilan.body
     if body is None:
         return None
     co, tri = PL.body_arrays(context, body)
@@ -135,7 +135,7 @@ def show(context, births, placed):
     from ..operators import place_seam as PSM
     from ..views import placed_view as PLV
     from .. import dress as DR
-    if DR.AC9_OT_SimDress.running():
+    if DR.ZHILAN_OT_SimDress.running():
         return [tx("{0}: not shown in 3D while a simulation runs; it shows when the next run starts", ', '.join(placed))]
     spec = store.get(context)[0]
     PLV.leave_edit(context)
@@ -202,7 +202,7 @@ def _write(context, spec, got, own, side):
     from . import outside as OUT, placement as PL
     from ..operators import place_settle as PT
     notes, written = [], []
-    body = context.scene.ac9_cloth_sim.body
+    body = context.scene.zhilan.body
     bv = PT._bvh_mm(*PL.body_arrays(context, body)) if body is not None else None
     pat, tris, X = got
     names = [str(n) for n in pat['names']]
@@ -255,7 +255,7 @@ def follow(context, names=None, from_start=False):
     from ..views import placed_view as PLV
     from .. import dress as DR
     spec = store.get(context)[0]
-    if spec is None or DR.AC9_OT_SimDress.running():
+    if spec is None or DR.ZHILAN_OT_SimDress.running():
         return []
     obs = PLV.objects(spec)
     missing = [p['name'] for p in spec.get('pieces', [])

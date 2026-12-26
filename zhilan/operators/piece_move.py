@@ -21,7 +21,7 @@ from .. import store
 from ..tools import selection as SEL
 from ..core import piece_table as PT
 
-HANDLE_COLL = "AC9_ClothSim_Move"
+HANDLE_COLL = "Zhilan_Move"
 NAMES_PROP = PT.HANDLE_NAMES       # legacy value retained; PT.HANDLE_IDS is the explicit collection
 _state = {}                        # handle name -> {'idx', 'base' (n, 3) m, 'M0' (4x4), 'last'}
 _busy = [False]
@@ -217,7 +217,7 @@ def adopted(context, g):
 def _live():
     """A Phase Sim / Simulate is running: the garment is being written by it."""
     from .. import dress as D
-    return D.AC9_OT_SimDress.running() is not None
+    return D.ZHILAN_OT_SimDress.running() is not None
 
 
 def pick(context, g, name, extend=False):
@@ -288,7 +288,7 @@ def _rebind(context, h, g):
 
 def _basis_notice(context):
     from ..i18n import tx
-    MSG.set_status(context.scene.ac9_cloth_sim, MSG.message('Use Back to Adjusted Shape or Back to Placed Shape before moving this saved shape'))
+    MSG.set_status(context.scene.zhilan, MSG.message('Use Back to Adjusted Shape or Back to Placed Shape before moving this saved shape'))
 
 
 def _binding(context, g):
@@ -588,7 +588,7 @@ def _save_basis(*_a):
     projected = CB.project_pose(ctx, spec, consume=True)
     if projected is not None:
         store.put(ctx, projected)
-    run = getattr(D.AC9_OT_SimDress, '_active_instance', None) if D.AC9_OT_SimDress.running() else None
+    run = getattr(D.ZHILAN_OT_SimDress, '_active_instance', None) if D.ZHILAN_OT_SimDress.running() else None
     if run is not None and getattr(run, '_displayed_output', False):
         # Saving is an explicit adoption boundary for the validated frame actually on screen, not discovery of a
         # live.npy file. The executing owner must still own this exact shape generation.

@@ -8,7 +8,7 @@ separate NeDO GPU process per garment, so Blender
 stays responsive. While it runs, the garment object follows the solver's latest frame; at the end every frame
 is written to a PC2 point cache and played by a Mesh Cache modifier on the timeline.
 
-Job folder: <blend folder>/AC9_ClothSim_jobs/<time>/ (or the system temp folder for an unsaved file).
+Job folder: <blend folder>/Zhilan_jobs/<time>/ (or the system temp folder for an unsaved file).
 """
 from . import messages as MSG
 import copy
@@ -139,7 +139,7 @@ FLOOR_DEPTH_MM = 20.0        # its depth under Z = 0 (mm): a 20 mm box let no cl
 
 
 def floor_arrays():
-    """The floor (scene.ac9_cloth_sim.floor) as an obstacle: a box from Z = -FLOOR_DEPTH_MM to 0, its faces facing
+    """The floor (scene.zhilan.floor) as an obstacle: a box from Z = -FLOOR_DEPTH_MM to 0, its faces facing
     out, (vertices mm, triangles). Added to the obstacles as a Collision object is (collider arrays)."""
     a, d = FLOOR_HALF_MM, FLOOR_DEPTH_MM
     co = np.array([[x, y, z] for z in (-d, 0.0) for y in (-a, a) for x in (-a, a)], np.float64)
@@ -170,7 +170,7 @@ def collider_arrays(context, exclude=None):
     """(the Collision objects, [(vertices mm, triangles)] of them and of the floor when it is on)."""
     cols = collider_objects(context, exclude=exclude)
     arr = [PL.body_arrays(context, ob) for ob in cols]
-    if context.scene.ac9_cloth_sim.floor:
+    if context.scene.zhilan.floor:
         arr.append(floor_arrays())
     return cols, arr
 
@@ -1792,18 +1792,18 @@ def _bary_map(Q, Vr, T, Xr, k=16, extend=False):
     return W[:, 0:1] * Xr[T[t, 0]] + W[:, 1:2] * Xr[T[t, 1]] + W[:, 2:3] * Xr[T[t, 2]]
 
 
-LOG_TEXT = 'AC9_ClothSim_Log'
+LOG_TEXT = 'Zhilan_Log'
 
 
 def log(context, job_dir, kind, text, **data):
-    """One entry of the simulation log (core/simlog.py): the job's log.jsonl, the Text block AC9_ClothSim_Log and
+    """One entry of the simulation log (core/simlog.py): the job's log.jsonl, the Text block Zhilan_Log and
     the Dress panel's last lines."""
     line = simlog.write(job_dir, kind, str(text), **data)
     try:
         tb = bpy.data.texts.get(LOG_TEXT) or bpy.data.texts.new(LOG_TEXT)
         tb.cursor_set(len(tb.lines) - 1, character=len(tb.lines[-1].body))
         tb.write(line + chr(10))
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         tail = [x for x in props.log_tail.split(chr(10)) if x] + [line]
         props.log_tail = chr(10).join(tail[-3:])
     except Exception:
@@ -1950,7 +1950,7 @@ def job_dir(context, *, owned=False, working=False):
     base = (str(JA.working_root(context)) if working else
             os.path.dirname(bpy.data.filepath) if bpy.data.filepath else tempfile.gettempdir())
     label = time.strftime('%Y%m%d_%H%M%S') + '_' + str(time.time_ns())
-    directory = PB.OwnedJobDirectory.create(os.path.join(base, 'AC9_ClothSim_jobs'), label)
+    directory = PB.OwnedJobDirectory.create(os.path.join(base, 'Zhilan_jobs'), label)
     if working:
         JA.remember(context, directory)
     if owned:
@@ -2146,7 +2146,7 @@ def _compatible_kept(spec, a, b, IS):
 def _build_cached(spec, h):
     """The one way in to pattern_build.build for Simulate, placing and the pattern edits' carry (draft_tool), so a
     mesh made by one is read by the next. Under this, build keeps each piece's interior by its inputs (memory, and
-    AC9_ClothSim_jobs/mesh_cache next to the .blend): an edit remakes the pieces it changed."""
+    Zhilan_jobs/mesh_cache next to the .blend): an edit remakes the pieces it changed."""
     import copy
     pattern_build.CACHE_DIR = mesh_cache_dir(bpy.context)
     key = _build_key(spec, h)
@@ -2167,11 +2167,11 @@ def mesh_cache_dir(context):
     Blender closes, and the first press after opening a file remade every piece again."""
     entry = context.preferences.addons.get(__package__)
     if entry is not None and getattr(entry.preferences, 'simulation_work_dir', ''):
-        return os.path.join(str(JA.working_root(context)), "AC9_ClothSim_jobs", "mesh_cache")
+        return os.path.join(str(JA.working_root(context)), "Zhilan_jobs", "mesh_cache")
     try:
         return bpy.utils.extension_path_user(__package__, path="mesh_cache", create=True)
     except Exception:                               # not installed as an extension (a test run): the old place
-        return os.path.join(str(JA.working_root(context)), "AC9_ClothSim_jobs", "mesh_cache")
+        return os.path.join(str(JA.working_root(context)), "Zhilan_jobs", "mesh_cache")
 
 
 # A pattern edit's mesh made on a background thread while the user is still drafting (prewarm_build), so the next
@@ -2402,7 +2402,7 @@ class Preparation:
         spec = store.get(self.context)[0]
         if self.build.source is not None and spec.get('name') != self.build.source.get('name'):
             raise ValueError('A different garment needs a new preparation')
-        inputs = PP.resolve(spec, self.context.scene.ac9_cloth_sim,
+        inputs = PP.resolve(spec, self.context.scene.zhilan,
                             environ=None if bpy.app.background else {})
         self.build.source, self.build.owner = spec, store.edit_owner(self.context)
         self.build.migration = inputs.migrated
@@ -2430,13 +2430,13 @@ class Preparation:
                 if mesh.users == 0:bpy.data.meshes.remove(mesh)
             except Exception as exc:
                 # Persistence already succeeded; report cleanup separately from the operation's saved result.
-                MSG.set_status(self.context.scene.ac9_cloth_sim, MSG.message('Prepared; result cleanup failed: {0}', exc))
+                MSG.set_status(self.context.scene.zhilan, MSG.message('Prepared; result cleanup failed: {0}', exc))
         if self.retire_objects:
             try:
                 from .views import display_state
                 display_state.apply(self.context, store.get(self.context)[0])
             except Exception as exc:
-                MSG.set_status(self.context.scene.ac9_cloth_sim, MSG.message('Prepared; display refresh failed: {0}', exc))
+                MSG.set_status(self.context.scene.zhilan, MSG.message('Prepared; display refresh failed: {0}', exc))
         for action in self.success_actions.values():
             action()
         return result
@@ -2480,7 +2480,7 @@ def preparation(context, *, consumer_backup=None, owner=None, discard_archive_co
             except Exception as cleanup:
                 # Cleanup after a committed operation must not turn success into an apparent rollback.
                 note = MSG.message('Temporary backup cleanup failed: {0}', str(cleanup))
-                try:MSG.set_status(context.scene.ac9_cloth_sim, note)
+                try:MSG.set_status(context.scene.zhilan, note)
                 except Exception:pass
 
 
@@ -2788,7 +2788,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     if _preview_spec is not None and _preview_cache and 'inputs' in _preview_cache:
         # A Place drag owns immutable pattern/body inputs. Only its placement changes between samples.
         saved = _preview_cache['inputs']
-        inputs = PP.resolve(_preview_spec, context.scene.ac9_cloth_sim,
+        inputs = PP.resolve(_preview_spec, context.scene.zhilan,
                             environ=None if bpy.app.background else {})
         spec = dict(inputs.spec, body=saved['spec'].get('body', {}))
         rep_tw = inputs.twin_notes
@@ -2803,7 +2803,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     rep_pose = [] if shapes_only or continue_job else sync_placed(context, h, preparation=_owner)
     spec = _preview_spec if _preview_spec is not None else store.get(context)[0]
     _build.bind_source(spec, store.edit_owner(context))
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     inputs = PP.resolve(spec, props, environ=None if bpy.app.background else {}, local=local)
     spec, cs, fab_mig, rep_tw, cx = (inputs.spec, inputs.settings, inputs.fabric_notes,
                                       inputs.twin_notes, inputs.center_x)
@@ -3722,7 +3722,7 @@ def refresh_thickness(context, ob, spec=None):
     """The garment's drawn thickness as the scene says (Overlays > Thickness and its side, user 2026-10-21)."""
     if ob is None or ob.type != 'MESH':
         return None
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     if not props.show_thickness:                 # not under the overlays' switch: it is the mesh, not drawn over it
         hide_thickness(ob)
         return None
@@ -3832,7 +3832,7 @@ def run_preparing():
     only from this run's own preparation and only when it changed hands within the last 3 s; otherwise None and the
     screen says it in words only (user 2026-11-13: a first run waits ~30 s for the compute programs, and nothing on
     screen said it was preparing)."""
-    cls = AC9_OT_SimDress
+    cls = ZHILAN_OT_SimDress
     if cls.running() is None or not cls._shown.get('starting'):
         return None
     el = time.time() - cls._shown.get('t_start', time.time())
@@ -3847,7 +3847,7 @@ def run_kernels_built():
     the usual case). More than 0 only on a first run on this PC or the first after an update of the add-on.
     One or two new modules come from a run with other options (it builds its own small module), not a first run:
     they count as 0, so nothing says "first run" then (user 2026-11-13)."""
-    cls = AC9_OT_SimDress
+    cls = ZHILAN_OT_SimDress
     if cls.running() is None or not cls._shown.get('starting'):
         return 0
     n = int(getattr(cls, '_built', 0) or 0)
@@ -3928,7 +3928,7 @@ def job_from_mesh(context, g, was=None):
         try:
             # Recovery can happen twice within one second (or in two Blender instances).
             # Never overwrite a folder another saved shape or Undo still reads.
-            parent = os.path.join(base, "AC9_ClothSim_jobs")
+            parent = os.path.join(base, "Zhilan_jobs")
             os.makedirs(parent, exist_ok=True)
             d = tempfile.mkdtemp(prefix=time.strftime("%Y%m%d_%H%M%S") + "_blend_", dir=parent)
             os.makedirs(os.path.join(d, 's1'))
@@ -4000,7 +4000,7 @@ def _stitches_from_pattern(context, spec, names, offs, flat, tol_mm=0.05):
         for pc in sp['pieces']:
             if pc['name'] in names:
                 pc['enabled'] = True
-        pat, _ = _build_cached(sp, context.scene.ac9_cloth_sim.mesh_size)
+        pat, _ = _build_cached(sp, context.scene.zhilan.mesh_size)
         pn = [str(n) for n in pat['names']]
         ends = list(offs) + [len(flat)]
         st = np.asarray(pat['stitch']).reshape(-1, 4)
@@ -4086,7 +4086,7 @@ def job_or_from_mesh(context, g):
 @bpy.app.handlers.persistent
 def _relink_jobs(*_):
     """After a .blend opens: a garment whose job folder is not at its path finds it next to the .blend (the .blend
-    and its AC9_ClothSim_jobs copied together), or -- the .blend alone -- is marked (JOB_MISSING_PROP), and its
+    and its Zhilan_jobs copied together), or -- the .blend alone -- is marked (JOB_MISSING_PROP), and its
     first Simulate / Live makes a job from its own shape (job_or_from_mesh), going on from the dressed garment
     instead of dressing again from the placement (user 2026-10-23, another PC). Nothing is written here. Its Mesh
     Cache is pointed at the found folder or taken off."""
@@ -4107,7 +4107,7 @@ def _relink_jobs(*_):
             if JA._cache_reference_valid(g, absolute):
                 JA.follow_cache(g, absolute, only_missing=True)
             continue
-        cand = (os.path.join(os.path.dirname(bpy.data.filepath), 'AC9_ClothSim_jobs', os.path.basename(was))
+        cand = (os.path.join(os.path.dirname(bpy.data.filepath), 'Zhilan_jobs', os.path.basename(was))
                 if was and bpy.data.filepath else '')
         from .garment import result_reference as RR
         found = cand if cand and os.path.exists(os.path.join(cand, RR.INDEX)) else None
@@ -4173,7 +4173,7 @@ def _stop_or_retire(proc, stage_dirs):
 def _stop_on_load(*_):
     """Another file opened while a run goes: stop the solver rather than leave it running for a result nobody
     will take (Fable review 2026-10-13). The frames it wrote stay in the job folder."""
-    cls = AC9_OT_SimDress
+    cls = ZHILAN_OT_SimDress
     owner = getattr(cls, '_active_instance', None)
     from .tools import pin_live as _PL
     _PL.end(owner)                     # the pins' outlines are drawn by the run; not over the next file
@@ -4210,7 +4210,7 @@ def _stop_on_load(*_):
 
 
 def _watch_run_window():
-    cls = AC9_OT_SimDress
+    cls = ZHILAN_OT_SimDress
     if getattr(cls, '_active_instance', None) is None:
         return None
     try:
@@ -4569,16 +4569,16 @@ def undo_to_before(msg):
             if scene is None or win.scene != scene:
                 return None
             if isinstance(msg, dict):
-                MSG.restore_status(scene.ac9_cloth_sim, msg)
+                MSG.restore_status(scene.zhilan, msg)
             else:
-                MSG.set_status(scene.ac9_cloth_sim, msg)
+                MSG.set_status(scene.zhilan, msg)
         except (AttributeError, ReferenceError):
             pass
         return None
     bpy.app.timers.register(run, first_interval=0.05)
 
 
-class AC9_OT_SimDress(bpy.types.Operator):
+class ZHILAN_OT_SimDress(bpy.types.Operator):
     """从当前形状开始 GPU 缝合与贴合，再按一次保留结果"""
     bl_idname = "zhilan.dress"
     bl_label = "织岚 · 开始或停止模拟"
@@ -4612,7 +4612,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
             return False
         # pieces laid flat run without a body or guides (user 2026-11-10), and pieces round a guide of their own (added
         # at the 3D cursor: a bag's, core/guide_kind.attached)
-        if ((bool(spec.get('guides')) and context.scene.ac9_cloth_sim.body is not None)
+        if ((bool(spec.get('guides')) and context.scene.zhilan.body is not None)
                 or any(S.is_flat(p) or not _on_body_guide(spec, p) for p in spec.get('placement', {}).values())):
             return True
         if not spec.get('placement'):
@@ -4699,7 +4699,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
                     open(os.path.join(sd, 'stop'), 'w').close()
                 except OSError:
                     pass
-        MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopping..."))
+        MSG.set_status(context.scene.zhilan, MSG.message("stopping..."))
 
     def _start_check(self, context, screen0, flat, Xinit):
         """Each piece's start (Xinit) against the shape on screen at the press (start_check): a line in the log,
@@ -4747,7 +4747,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
         click_start=time.time()
         _trace('operator_execute_enter',mode=self.mode)
         if retired_running():
-            MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopping..."))
+            MSG.set_status(context.scene.zhilan, MSG.message("stopping..."))
             return {'CANCELLED'}
         if type(self).running():
             type(self).request_stop(context)
@@ -4764,7 +4764,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
         if not self.python:
             self.report({'ERROR'}, "找不到 Blender 自带的 Python，请检查 Blender 安装。")
             return {'CANCELLED'}
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         # an NVIDIA driver missing or older than the bundled CUDA: said at the press, before minutes of building the
         # GPU programs end in a failure; the run goes on (core/driver_check.py)
         local = None
@@ -5339,7 +5339,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
         return quiet if quiet >= PREP_QUIET_S else 0
 
     def _poll(self, context):
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         if getattr(self, '_deferred_start', None):
             reap_retired()
             if retired_running():
@@ -5505,7 +5505,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
         if fr and sum(max(0, len(x) - 1) for x in fr) == 0:
             fr = []
         if err and getattr(self, 'failed', False) and stop is None:
-            MSG.set_status(context.scene.ac9_cloth_sim, err)
+            MSG.set_status(context.scene.zhilan, err)
             self.report({'WARNING'}, err)
         if not fr:
             # failed or stopped before a first frame: nothing new to show; a Continue / Live gets its previous
@@ -5608,16 +5608,16 @@ class AC9_OT_SimDress(bpy.types.Operator):
             return
         if getattr(self, 'to_placed', False):
             put, notes = self._to_placed(context, allf[-1])
-            MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("done: solver {0:.0f} s; the adjusted shapes of {1} are the result (Phase Sim starts them from it)",
+            MSG.set_status(context.scene.zhilan, MSG.message("done: solver {0:.0f} s; the adjusted shapes of {1} are the result (Phase Sim starts them from it)",
                    sum(self.solver_s), ', '.join(put) or '-') + MSG.join('', ("; " + n_ for n_ in notes)))
-            self.report({'INFO'}, MSG.current_message(context.scene.ac9_cloth_sim))
+            self.report({'INFO'}, MSG.current_message(context.scene.zhilan))
             return
         done = (MSG.message('已保留贴合结果 · 求解 {0:.1f} 秒',sum(self.solver_s)) if dropped else
                 MSG.message('已保存动画 · 时间轴 {0} 帧 · 求解 {1:.1f} 秒',len(allf),sum(self.solver_s)))
         if res['watch_recording']['count'] or res['watch_recording']['errors']:
             done += ' · '+MSG.message(watch_text,*watch_args)
-        MSG.set_status(context.scene.ac9_cloth_sim,done,brief=done)
-        self.report({'INFO'}, MSG.current_message(context.scene.ac9_cloth_sim))
+        MSG.set_status(context.scene.zhilan,done,brief=done)
+        self.report({'INFO'}, MSG.current_message(context.scene.zhilan))
 
     @PB.prepared_consumer
     def _to_placed(self, context, X, *, preparation=None):
@@ -5633,7 +5633,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
         g = bpy.data.objects.get(self.ob_name)
         if g is not None:
             preparation.retire_after_commit(g)
-        r = prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, local=self.local, preparation=preparation)
+        r = prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, local=self.local, preparation=preparation)
         PLV.build(context, spec, r['pat'], r['tris'], r['X'], r['pairs'])
         PLV.detach_result_pairs(context, spec, self.local)
         obs = PLV.objects(spec)
@@ -5821,7 +5821,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
         hit = self._stroke_bvh[0].ray_cast(mi @ region_2d_to_origin_3d(region, rv3d, xy), ray)
         if hit[0] is None:
             return False
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         try:
             tmp = self._grab_file() + '.tmp'
             with open(tmp, 'w') as f:
@@ -5925,7 +5925,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
         spec = store.get(context)[0]
         if spec is None:
             return
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         gravity = (props.local_gravity if self.mode == 'LOCAL' else props.live_gravity) and not self.info.get('no_support')
         # The store publishes a new document or increments GEN on a committed
         # edit. Keep the object (not its id) and capture the other live inputs.
@@ -6044,9 +6044,9 @@ class AC9_OT_SimDress(bpy.types.Operator):
             if self.proc is not None:
                 _stop_or_retire(self.proc, self.stage_dirs[max(self.k, 0):])
                 self.proc = None
-            MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopped: {0}", exc))
+            MSG.set_status(context.scene.zhilan, MSG.message("stopped: {0}", exc))
             try:
-                self._finish(context, MSG.current_message(context.scene.ac9_cloth_sim))
+                self._finish(context, MSG.current_message(context.scene.zhilan))
             except Exception:                                     # noqa: BLE001
                 pass
             return self._end(context, {'CANCELLED'})
@@ -6071,14 +6071,14 @@ class AC9_OT_SimDress(bpy.types.Operator):
             if not self._pending_stop.poll():
                 if self._pending_stop.error:
                     # Keep ownership and show the actual OS error; a later exit is still reaped normally.
-                    MSG.set_status(context.scene.ac9_cloth_sim, self._pending_stop.error)
+                    MSG.set_status(context.scene.zhilan, self._pending_stop.error)
                 return {'RUNNING_MODAL'}
             self._pending_stop = None
             try:
                 self._poll(context)
             except Exception as exc:
                 self.proc = None
-                MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopped, but the frames were not loaded: {0}", exc))
+                MSG.set_status(context.scene.zhilan, MSG.message("stopped, but the frames were not loaded: {0}", exc))
                 return self._end(context, {'CANCELLED'})
             return self._end(context, {'CANCELLED'} if self.failed else {'FINISHED'})
         if event.type == 'WINDOW_DEACTIVATE' and self._brush:
@@ -6127,22 +6127,22 @@ class AC9_OT_SimDress(bpy.types.Operator):
                                                      frame_s=getattr(self, '_frame_s', None),
                                                      min_s=0.0 if first else STAGE_START_S if between else STUCK_MIN_S,
                                                      activity=self._prep_activity)
-                    MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopping..."))
+                    MSG.set_status(context.scene.zhilan, MSG.message("stopping..."))
                     return {'RUNNING_MODAL'}
                 except Exception as exc:
                     self.proc = None
-                    MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopped, but the frames were not loaded: {0}", exc))
+                    MSG.set_status(context.scene.zhilan, MSG.message("stopped, but the frames were not loaded: {0}", exc))
                     return self._end(context, {'CANCELLED'})
                 return self._end(context, {'CANCELLED'} if self.failed else {'FINISHED'})
-            MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopped before the solver started"))
+            MSG.set_status(context.scene.zhilan, MSG.message("stopped before the solver started"))
             if getattr(self, '_deferred_start', None):
                 self._deferred_start = None
                 self.log.close()
                 try:
-                    self._finish(context, MSG.current_message(context.scene.ac9_cloth_sim))
+                    self._finish(context, MSG.current_message(context.scene.zhilan))
                 except NoFrame as exc:
                     if exc.undone:
-                        MSG.set_status(context.scene.ac9_cloth_sim, MSG.message(
+                        MSG.set_status(context.scene.zhilan, MSG.message(
                             "stopped before the first frame: everything is as before the press"))
                 except Exception:
                     pass
@@ -6166,8 +6166,8 @@ class AC9_OT_SimDress(bpy.types.Operator):
                 if self.proc is not None:
                     _stop_or_retire(self.proc, self.stage_dirs[self.k:])
                     self.proc = None
-                MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopped: {0}", exc))
-                self.report({'ERROR'}, MSG.current_message(context.scene.ac9_cloth_sim))
+                MSG.set_status(context.scene.zhilan, MSG.message("stopped: {0}", exc))
+                self.report({'ERROR'}, MSG.current_message(context.scene.zhilan))
                 return self._end(context, {'CANCELLED'})
             finished = self.proc is None and not getattr(self, '_deferred_start', None)
             display = (getattr(self, '_live_mt', None), getattr(type(self), '_held', ()))
@@ -6191,7 +6191,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
         except Exception:
             n = 0
         if n:
-            MSG.append_status(context.scene.ac9_cloth_sim, MSG.message(" ({0} modifier(s) of yours on again)", n))
+            MSG.append_status(context.scene.zhilan, MSG.message(" ({0} modifier(s) of yours on again)", n))
 
     def _end(self, context, r):
         _trace('frontend_end_begin', job=self.info['dir'])
@@ -6207,7 +6207,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
         back = getattr(self, '_undo_back', False)
         if back:
             self._undo_back = False
-            undo_to_before(MSG.capture_status(context.scene.ac9_cloth_sim))
+            undo_to_before(MSG.capture_status(context.scene.zhilan))
         cls = type(self)
         cls._active_instance = cls._active_timer = cls._active_wm = cls._active_window = None
         cls._running_mode, cls._running_t, cls._stop_req, cls._proc, cls._stage_dirs = None, 0.0, False, None, ()
@@ -6264,14 +6264,14 @@ class AC9_OT_SimDress(bpy.types.Operator):
                 JA.finish(bpy.context, job, name, lease, request=request)
             except (OSError, ValueError) as exc:
                 if apply:
-                    MSG.append_status(bpy.context.scene.ac9_cloth_sim, '; ' + MSG.message('The result could not be saved: {0}', MSG.exception_message(exc)))
+                    MSG.append_status(bpy.context.scene.zhilan, '; ' + MSG.message('The result could not be saved: {0}', MSG.exception_message(exc)))
         if lease['writer_released']:
             finished(True)
         else:
             lease['_after_release'] = finished
 
 
-class AC9_OT_ToggleManualDrag(bpy.types.Operator):
+class ZHILAN_OT_ToggleManualDrag(bpy.types.Operator):
     """自动启动模拟。左键拉布，滚轮调半径，Shift 加滚轮调力度，右键或 Esc 退出拖拽"""
     bl_idname = "zhilan.toggle_manual_drag"
     bl_label = "手动拖拽"
@@ -6279,14 +6279,14 @@ class AC9_OT_ToggleManualDrag(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        active = AC9_OT_SimDress._active_instance
+        active = ZHILAN_OT_SimDress._active_instance
         if active is not None and active._manual_drag:
             return "放开布料并退出拖拽，模拟继续运行"
         return "自动启动模拟。左键拉布，滚轮调半径，Shift 加滚轮调力度，右键或 Esc 退出拖拽"
 
     @classmethod
     def poll(cls, context):
-        sim = AC9_OT_SimDress
+        sim = ZHILAN_OT_SimDress
         active = sim._active_instance
         if active is None:
             return not bpy.app.background and not sim.running() and sim.poll(context)
@@ -6295,7 +6295,7 @@ class AC9_OT_ToggleManualDrag(bpy.types.Operator):
 
     def execute(self, context):
         from .tools.drag_brush import Brush
-        sim = AC9_OT_SimDress
+        sim = ZHILAN_OT_SimDress
         active = sim._active_instance
         if active is not None and active._manual_drag:
             active._exit_drag(context)
@@ -6328,7 +6328,7 @@ class AC9_OT_ToggleManualDrag(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimEditFrame(bpy.types.Operator):
+class ZHILAN_OT_SimEditFrame(bpy.types.Operator):
     """Make the frame on screen the garment's shape and go into Sculpt Mode (or Edit Mode) to fix it by hand; Simulate then goes on from it. Ctrl+Z puts the frames back"""
     # "Fix This Frame", was "Fix by Hand" (user 2026-11-29: it says what it fixes, the frame playing) and "Edit Frame"
     # before that (user 2026-11-02: the button goes into the mode itself, so there is no "before or after Sculpt?");
@@ -6380,7 +6380,7 @@ NOT_SIMULATED_PAIR = ("not simulated yet (or hidden / Off): a placed pair alread
                       "moves the other. This copies a simulated side's shape to its pair")
 
 
-class AC9_OT_SimMirrorResult(bpy.types.Operator):
+class ZHILAN_OT_SimMirrorResult(bpy.types.Operator):
     """Give the selected pieces' dressed shape to the other side of their left / right pairs, mirrored (a side grabbed into shape in Simulate, given to the other side). Select the pieces sewn to it too, so their seams stay together. Where the two sides close over each other (an Over on their seam, or buttons between them), the top one lies outside. Nothing is simulated: Simulate goes on from it. Ctrl+Z puts it back"""
     # user 2026-11-04 (DECISIONS cloth-sim-mirror-result-to-pair-2026-11-04): pairs only, a piece cut as one across
     # the center is fixed by hand; no settling run after it
@@ -6899,7 +6899,7 @@ def _refit_notes(context, report, back, preparation=None):
 
 
 def _reset_shapes(context, names, to_guide, report, restored_out, preparation):
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     spec, _ = store.get(context)
     if not to_guide:
         from .garment import placement as PL_
@@ -6995,7 +6995,7 @@ def _reset_shapes(context, names, to_guide, report, restored_out, preparation):
     return {'FINISHED'}
 
 
-class AC9_OT_SimReset(bpy.types.Operator):
+class ZHILAN_OT_SimReset(bpy.types.Operator):
     """After a simulation: return to the adjusted shapes as they were when it started (Part to Seam, Band on Edge and hand moves kept). With no simulation: return to the prepared shapes before Part to Seam and Band on Edge, keeping hand moves, mesh edits and folds. Selected pieces only; nothing selected returns the whole garment. Back to Placed Shape also discards hand moves"""
     bl_idname = "zhilan.reset"
     bl_label = "Back to Adjusted Shape"
@@ -7008,7 +7008,7 @@ class AC9_OT_SimReset(bpy.types.Operator):
         if spec is None:
             cls.poll_message_set(tx("No pattern yet: Import BOM, or draw a piece"))
             return False
-        if AC9_OT_SimDress.running():
+        if ZHILAN_OT_SimDress.running():
             cls.poll_message_set(tx("Not while a simulation runs"))
             return False
         if garment(spec) is None and not PLV.objects(spec):
@@ -7041,7 +7041,7 @@ class AC9_OT_SimReset(bpy.types.Operator):
             return {'CANCELLED'}
 
 
-class AC9_OT_SimCollider(bpy.types.Operator):
+class ZHILAN_OT_SimCollider(bpy.types.Operator):
     """Use the selected objects (a garment already simulated, an accessory) as static collision objects for the next simulation, or stop using them"""
     bl_idname = "zhilan.collider"
     bl_label = "Collision"
@@ -7080,7 +7080,7 @@ def _experimental_changed(self, context):
     toolbar.sync(context)
 
 
-class AC9ClothSimPreferences(bpy.types.AddonPreferences):
+class ZhilanPreferences(bpy.types.AddonPreferences):
     bl_idname = __package__
 
     simulation_work_dir: bpy.props.StringProperty(
@@ -7164,7 +7164,7 @@ class AC9ClothSimPreferences(bpy.types.AddonPreferences):
         _LK.draw_prefs(self.layout, context)
 
 
-class AC9_OT_OpenLatencyLogs(bpy.types.Operator):
+class ZHILAN_OT_OpenLatencyLogs(bpy.types.Operator):
     """Open the local responsiveness log folder"""
     bl_idname = 'zhilan.open_latency_logs'
     bl_label = 'Open Timing Logs'
@@ -7182,7 +7182,7 @@ class AC9_OT_OpenLatencyLogs(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_SimDeleteCache(bpy.types.Operator):
+class ZHILAN_OT_SimDeleteCache(bpy.types.Operator):
     """Delete the frames of the last Simulate run and their files: the garment keeps the shape it shows, and Simulate
     still goes on from it. The frames cannot be brought back (Ctrl+Z gives the shape back, not the frames)"""
     # "Delete Frames", was "Delete Cache" (user 2026-11-29); the bl_idname is kept
@@ -7193,7 +7193,7 @@ class AC9_OT_SimDeleteCache(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         spec = store.get(context)[0]
-        if spec is None or AC9_OT_SimDress.running():
+        if spec is None or ZHILAN_OT_SimDress.running():
             return False
         g = garment(spec)
         if g is None or not any(m.type == 'MESH_CACHE' for m in g.modifiers):
@@ -7215,12 +7215,12 @@ class AC9_OT_SimDeleteCache(bpy.types.Operator):
         if not n and any(m.type == 'MESH_CACHE' for m in g.modifiers) or not had:
             self.report({'WARNING'}, MSG.message("Nothing deleted"))
             return {'CANCELLED'}
-        MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("frames deleted ({0} files), the shape shown kept", n))
-        self.report({'INFO'}, MSG.current_message(context.scene.ac9_cloth_sim))
+        MSG.set_status(context.scene.zhilan, MSG.message("frames deleted ({0} files), the shape shown kept", n))
+        self.report({'INFO'}, MSG.current_message(context.scene.zhilan))
         return {'FINISHED'}
 
 
-class AC9_OT_SimCleanUp(bpy.types.Operator):
+class ZHILAN_OT_SimCleanUp(bpy.types.Operator):
     """Delete the folders of the older Simulate runs of this file's garments (beside the .blend and in the temporary
     folders). The latest run of each garment is kept, and the garments' shapes and frames do not change. Deleted at
     once, not to the Recycle Bin"""
@@ -7230,7 +7230,7 @@ class AC9_OT_SimCleanUp(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        if AC9_OT_SimDress.running():
+        if ZHILAN_OT_SimDress.running():
             cls.poll_message_set(tx("A simulation is running"))
             return False
         return True
@@ -7245,14 +7245,14 @@ class AC9_OT_SimCleanUp(bpy.types.Operator):
         if not n:
             self.report({'WARNING'}, MSG.message("No old runs to delete"))
             return {'CANCELLED'}
-        MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("{0} old run(s) deleted, {1:.0f} MB freed", n, freed / 1e6))
-        self.report({'INFO'}, MSG.current_message(context.scene.ac9_cloth_sim))
+        MSG.set_status(context.scene.zhilan, MSG.message("{0} old run(s) deleted, {1:.0f} MB freed", n, freed / 1e6))
+        self.report({'INFO'}, MSG.current_message(context.scene.zhilan))
         return {'FINISHED'}
 
 
-class AC9_OT_SimLog(bpy.types.Operator):
+class ZHILAN_OT_SimLog(bpy.types.Operator):
     """Show the simulation log of the last Simulate run: the mesh of each stage, a shape carried from
-    another mesh, the stages and the result (also in the Text AC9_ClothSim_Log and the job's log.jsonl)"""
+    another mesh, the stages and the result (also in the Text Zhilan_Log and the job's log.jsonl)"""
     bl_idname = "zhilan.log"
     bl_label = "Zhilan Simulation Log"
 
@@ -7286,8 +7286,8 @@ class AC9_OT_SimLog(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (AC9ClothSimPreferences, AC9_OT_SimDress, AC9_OT_ToggleManualDrag, AC9_OT_SimEditFrame, AC9_OT_SimMirrorResult, AC9_OT_SimReset, AC9_OT_SimCollider,
-           AC9_OT_SimLog, AC9_OT_SimDeleteCache, AC9_OT_SimCleanUp, AC9_OT_OpenLatencyLogs)
+CLASSES = (ZhilanPreferences, ZHILAN_OT_SimDress, ZHILAN_OT_ToggleManualDrag, ZHILAN_OT_SimEditFrame, ZHILAN_OT_SimMirrorResult, ZHILAN_OT_SimReset, ZHILAN_OT_SimCollider,
+           ZHILAN_OT_SimLog, ZHILAN_OT_SimDeleteCache, ZHILAN_OT_SimCleanUp, ZHILAN_OT_OpenLatencyLogs)
 
 
 def register():

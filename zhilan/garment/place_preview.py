@@ -3,7 +3,7 @@
 they go on, the snap mark and the pieces' outlines, thinner than once pressed (user 2026-12-11: with pieces picked,
 a press to grab them made them jump to the cursor; nothing showed where they would go).
 
-The same hit, row and outline as the drag: placement.AC9_OT_SimPlace's own methods run on a plain holder (Probe),
+The same hit, row and outline as the drag: placement.ZHILAN_OT_SimPlace's own methods run on a plain holder (Probe),
 and the press's own tests (toolbar.hold_places, placement.press_target) say whether a hold here places at all and
 whether it slides placed pieces from where they are (then nothing is shown: they do not jump). Nothing is written,
 reported or put in the header: the hover only draws (Fable docs/reviews/REVIEW_fable_hover_place_preview_2026-12-11.md).
@@ -28,14 +28,14 @@ _COPIED = ('_hit', '_turn_hit', '_slide_center', '_ground_ref', '_snap_ground', 
 
 
 class Probe:
-    """The drag's state before a press (AC9_OT_SimPlace.invoke's, nothing bound, nothing written)."""
+    """The drag's state before a press (ZHILAN_OT_SimPlace.invoke's, nothing bound, nothing written)."""
 
 
 def _methods():
     if not hasattr(Probe, '_hit'):
-        from .placement import AC9_OT_SimPlace
+        from .placement import ZHILAN_OT_SimPlace
         for n in _COPIED:
-            setattr(Probe, n, AC9_OT_SimPlace.__dict__[n])
+            setattr(Probe, n, ZHILAN_OT_SimPlace.__dict__[n])
 
 
 def _running():
@@ -55,7 +55,7 @@ def stamp(context):
     rv3d = context.region_data
     view = tuple(round(v, 5) for row in rv3d.view_matrix for v in row) if rv3d is not None else None
     return (store._cache.get('key'), tuple(SEL.pieces(context)),
-            bool(getattr(context.scene.ac9_cloth_sim, 'place_inside', False)), WM.current(context), _running(),
+            bool(getattr(context.scene.zhilan, 'place_inside', False)), WM.current(context), _running(),
             context.area.as_pointer() if context.area else None, view)
 
 
@@ -111,7 +111,7 @@ def warm(context):
         g = 'torso' if 'torso' in guides else (sorted(guides)[0] if guides else None)
         sp = dict(spec, placement=dict(spec.get('placement', {}),
                                         **{n: dict(guide=g, theta=0.0, h=0.0, anchor=[0.0, 0.0]) for n in new}))
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         inputs = PPL.resolve(sp, props, environ=None if bpy.app.background else {})
         return bool(D.prewarm_build(inputs.spec, props.mesh_size))
     except Exception as exc:                # noqa: BLE001 -- only a head start: the hover makes the mesh itself
@@ -127,7 +127,7 @@ def _probe(context, spec, outlines, sel, ctrl):
     pr.spec, pr.outlines = spec, outlines
     pr.guides = spec.get('guides') or {}
     pr.kind, pr.pressed, pr.dragged = None, False, False
-    pr.inside = bool(context.scene.ac9_cloth_sim.place_inside)
+    pr.inside = bool(context.scene.zhilan.place_inside)
     pr.move_flat, pr._drag_guide, pr._drag_face_guide, pr._turn = False, None, None, None
     pr.ctrl, pr.snap_at = bool(ctrl), None
     pr.rel, pr.rel_guide, pr.press, pr.drag_piece = None, None, None, None

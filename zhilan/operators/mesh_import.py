@@ -89,7 +89,7 @@ def write_job(context, spec, job):
 
 def source_mesh(context):
     """The mesh From Mesh works on: the Mesh field's (picked with the eyedropper or by name), else the active object."""
-    return context.scene.ac9_cloth_sim.from_mesh_object or context.active_object
+    return context.scene.zhilan.from_mesh_object or context.active_object
 
 
 def can_be_source(ob, body):
@@ -101,7 +101,7 @@ def can_be_source(ob, body):
             and not ob.name.startswith('AC9_'))
 
 
-class AC9_OT_SimFromMesh(bpy.types.Operator):
+class ZHILAN_OT_SimFromMesh(bpy.types.Operator):
     """Make the pattern from the mesh in the Mesh field (empty: the active mesh): each UV island is a piece, edges shared by two islands are seams. The garment starts as modeled (Simulate settles it). Model it single-layered and open, as shown (modifiers applied); pick the body first"""
     bl_idname = "zhilan.from_mesh"
     bl_label = "From Mesh"
@@ -110,7 +110,7 @@ class AC9_OT_SimFromMesh(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         ob = source_mesh(context)
-        body = context.scene.ac9_cloth_sim.body
+        body = context.scene.zhilan.body
         if ob is not None and ob.type == 'MESH' and body is not None and ob != body and not can_be_source(ob, body):
             cls.poll_message_set(tx("Pick a mesh of your own: this one is a piece or the garment of Zhilan"))
             return False
@@ -120,7 +120,7 @@ class AC9_OT_SimFromMesh(bpy.types.Operator):
         from .. import dress as DR
         t0 = time.time()
         ob = source_mesh(context)
-        props = context.scene.ac9_cloth_sim
+        props = context.scene.zhilan
         try:
             co, tri, uv = _mesh_arrays(context, ob)
             bco, btri = PL.body_arrays(context, props.body)
@@ -139,7 +139,7 @@ class AC9_OT_SimFromMesh(bpy.types.Operator):
         except Exception as exc:
             self.report({'ERROR'}, MSG.message("From Mesh failed: {0}", exc))
             return {'CANCELLED'}
-        # the guides as Detect Guides writes them (placement.AC9_OT_SimDetectGuides)
+        # the guides as Detect Guides writes them (placement.ZHILAN_OT_SimDetectGuides)
         spec['guides'] = guides
         spec['body'] = info
         if got is None:
@@ -167,7 +167,7 @@ class AC9_OT_SimFromMesh(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (AC9_OT_SimFromMesh,)
+CLASSES = (ZHILAN_OT_SimFromMesh,)
 
 
 def register():

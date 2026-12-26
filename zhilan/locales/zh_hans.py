@@ -1858,7 +1858,7 @@ ZH = {
     'Show the rotate gizmo on what is picked (W: move)': '显示旋转操纵器，W 切换移动',
     "Show the selected garment, piece or seam in the Properties editor's Tool tab and the lists in one sidebar panel with tabs (off: the older sidebar)": '在属性编辑器的工具页显示所选服装、裁片或缝线，侧栏中分页显示列表。关闭使用旧版侧栏',
     'Show the selected seam lengths and their difference on the pattern': '在纸样上显示所选缝线长度及差值',
-    "Show the simulation log of the last Simulate run: the mesh of each stage, a shape carried from another mesh, the stages and the result (also in the Text AC9_ClothSim_Log and the job's log.jsonl)": '查看上次模拟日志，包括每阶段网格、形状转移、各阶段及结果。另见文本 AC9_ClothSim_Log 和任务目录的 log.jsonl',
+    "Show the simulation log of the last Simulate run: the mesh of each stage, a shape carried from another mesh, the stages and the result (also in the Text Zhilan_Log and the job's log.jsonl)": '查看上次模拟日志，包括每阶段网格、形状转移、各阶段及结果。另见文本 Zhilan_Log 和任务目录的 log.jsonl',
     'Show where this is measured on the body': '显示人体上的测量位置',
     'Side': '侧向',
     'Side A': 'A 侧',

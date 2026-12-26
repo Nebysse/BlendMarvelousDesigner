@@ -31,7 +31,7 @@ def busy():
     """Any run going (Simulate, Local Sim, or a staged run such as Re-dress): the pins' record and the painting stay
     as they are until it ends (Fable 12/15: a staged run let a canvas be made from the garment being replaced)."""
     from .. import dress as D
-    return D.AC9_OT_SimDress.running() is not None
+    return D.ZHILAN_OT_SimDress.running() is not None
 
 
 def _redraw(context):
@@ -72,7 +72,7 @@ def _folded(context):
 
 # -- the operations ---------------------------------------------------------------------------------------------------
 
-class AC9_OT_pin_select(bpy.types.Operator):
+class ZHILAN_OT_pin_select(bpy.types.Operator):
     """Choose this pin: its details in Properties > Tool; while painting, the brush paints it"""
     bl_idname = "zhilan.pin_select"
     bl_label = "Choose Pin"
@@ -89,7 +89,7 @@ class AC9_OT_pin_select(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_pin_new(bpy.types.Operator):
+class ZHILAN_OT_pin_new(bpy.types.Operator):
     """Add an empty pin and choose it (while painting, the brush paints it at once)"""
     bl_idname = "zhilan.pin_new"
     bl_label = "New Pin"
@@ -119,7 +119,7 @@ class AC9_OT_pin_new(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_pin_remove(bpy.types.Operator):
+class ZHILAN_OT_pin_remove(bpy.types.Operator):
     """Remove this pin and its paint (Ctrl+Z brings it back)"""
     bl_idname = "zhilan.pin_remove"
     bl_label = "Remove Pin"
@@ -167,7 +167,7 @@ class AC9_OT_pin_remove(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_pin_clear_paint(bpy.types.Operator):
+class ZHILAN_OT_pin_clear_paint(bpy.types.Operator):
     """Clear this pin's paint; the pin stays, empty, to paint again"""
     bl_idname = "zhilan.pin_clear_paint"
     bl_label = "Clear Paint"
@@ -200,7 +200,7 @@ class AC9_OT_pin_clear_paint(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_OT_pin_toggle(bpy.types.Operator):
+class ZHILAN_OT_pin_toggle(bpy.types.Operator):
     """Use this pin in Simulate, or rest it: a resting pin keeps its paint and holds nothing"""
     bl_idname = "zhilan.pin_toggle"
     bl_label = "Use Pin"
@@ -334,7 +334,7 @@ def draw_list(layout, context, spec):
 
 
 def _shown():
-    """The Live Tool tab panel shows the pin in a running Simulate (pin_gizmo.AC9_PT_ToolPinLive)."""
+    """The Live Tool tab panel shows the pin in a running Simulate (pin_gizmo.ZHILAN_PT_ToolPinLive)."""
     from ..tools import pin_gizmo as PG
     st = PG._st()[1]
     return st is not None and st.get('base') is not None     # the same test as that panel's poll
@@ -343,7 +343,7 @@ def _shown():
 from .tool_tab import _ToolTab, _base_poll          # noqa: E402
 
 
-class AC9_PT_ToolPin(_ToolTab, bpy.types.Panel):
+class ZHILAN_PT_ToolPin(_ToolTab, bpy.types.Panel):
     """The pin chosen in Lists > Pins: its name, the pieces it is on, its actions."""
     bl_label = "Zhilan Pin"
 
@@ -403,8 +403,8 @@ class AC9_PT_ToolPin(_ToolTab, bpy.types.Panel):
         g.operator("zhilan.pin_remove", text="Remove Pin", text_ctxt=CTX, icon='X').pin = p['id']
 
 
-CLASSES = (AC9_OT_pin_select, AC9_OT_pin_new, AC9_OT_pin_remove, AC9_OT_pin_clear_paint, AC9_OT_pin_toggle,
-           AC9_PT_ToolPin)
+CLASSES = (ZHILAN_OT_pin_select, ZHILAN_OT_pin_new, ZHILAN_OT_pin_remove, ZHILAN_OT_pin_clear_paint, ZHILAN_OT_pin_toggle,
+           ZHILAN_PT_ToolPin)
 
 
 def register():

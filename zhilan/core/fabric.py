@@ -52,7 +52,8 @@ def presets():
     global _PRESETS
     if _PRESETS is None:
         p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fabric_presets.json')
-        _PRESETS = json.load(open(p, encoding='utf-8'))
+        with open(p, encoding='utf-8') as stream:
+            _PRESETS = json.load(stream)
     return _PRESETS
 
 

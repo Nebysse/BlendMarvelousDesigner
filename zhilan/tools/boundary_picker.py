@@ -97,7 +97,7 @@ def _rows(op):
     gpu.state.blend_set('NONE')
 
 
-class AC9_OT_SimSeparateVertex(bpy.types.Operator):
+class ZHILAN_OT_SimSeparateVertex(bpy.types.Operator):
     """Choose one overlapping authored vertex, then move it independently"""
     bl_idname='zhilan.separate_vertex'
     bl_label='Separate Vertex and Move'

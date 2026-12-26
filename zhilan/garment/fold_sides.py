@@ -35,7 +35,7 @@ _world = {}                 # (piece, line) -> (key, [tris A, tris B], [hatch A,
 
 
 def _skey(context):
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     return store._cache['key'], float(props.mesh_size), getattr(props, 'preset', '')
 
 
@@ -67,7 +67,7 @@ def _along(L, f):
 def job_spec(context, spec):
     """The spec as a job meshes it (the settings set's spec keys laid over)."""
     from ..core import presets
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     cs = presets.resolve(getattr(props, 'preset', ''), props, environ=None if bpy.app.background else {})
     return presets.spec_for_job(spec, cs)
 
@@ -76,7 +76,7 @@ def piece_mesh(context, js, piece):
     """(pat, names, i, T) of the garment's mesh as Simulate makes it (kept: dress._build_cached), T piece i's
     triangles alone (the others are not triangulated), or None when the piece is not meshed."""
     from .. import dress as D
-    pat, _rep = D._build_cached(js, context.scene.ac9_cloth_sim.mesh_size)
+    pat, _rep = D._build_cached(js, context.scene.zhilan.mesh_size)
     names = [str(n) for n in pat['names']]
     if piece not in names:
         return None
@@ -94,7 +94,7 @@ def compute(context, spec, piece, line):
     """The kept sides of piece's line (None: no two sides -- not meshed, not a fold line, or it stops inside)."""
     from .. import dress as D
     from ..operators import place_fold as PF
-    props = context.scene.ac9_cloth_sim
+    props = context.scene.zhilan
     js = job_spec(context, spec)
     pc = S.piece_index(js).get(piece, {})
     il = next((l for l in pc.get('internals', []) if str(l.get('id')) == str(line)), None)

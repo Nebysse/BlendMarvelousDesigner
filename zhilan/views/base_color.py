@@ -69,7 +69,7 @@ def draw(layout, context, spec, piece=False):
     why = why or reason(mat)
     row = layout.row()
     row.enabled = not why
-    row.prop(context.scene.ac9_cloth_sim, 'piece_base_color' if piece else 'garment_base_color',
+    row.prop(context.scene.zhilan, 'piece_base_color' if piece else 'garment_base_color',
              text='Base Color', text_ctxt=CTX)
     if why:
         layout.label(text=tx(why), icon='INFO')

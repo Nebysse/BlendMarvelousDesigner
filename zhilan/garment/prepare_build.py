@@ -312,7 +312,7 @@ class PreparationBuild:
             note = MSG.message('Prepared; temporary resource cleanup failed: {0}', '; '.join(self.cleanup_errors))
             info = result[0] if isinstance(result, tuple) else result
             info.setdefault('report' if isinstance(result, tuple) else 'rep', []).append(MSG.render(note))
-            try:MSG.set_status(self.context.scene.ac9_cloth_sim, note)
+            try:MSG.set_status(self.context.scene.zhilan, note)
             except Exception:pass  # The returned result still carries the cleanup diagnosis.
         return result
 

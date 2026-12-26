@@ -20,7 +20,7 @@ def _short(why):
     return tx("cannot blend")
 
 
-class AC9_OT_SimBlend(bpy.types.Operator):
+class ZHILAN_OT_SimBlend(bpy.types.Operator):
     """Make the outline run on smoothly across the active seam's end: laid together along the seam, the two edges going on past it turn half the kink each, over their first 30 mm (twins too)"""
     bl_idname = "zhilan.blend"
     bl_label = "Blend"
@@ -52,12 +52,12 @@ class AC9_OT_SimBlend(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AC9_PT_SimBlend(bpy.types.Panel):
+class ZHILAN_PT_SimBlend(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = "织岚"
     bl_label = "Blend"
-    bl_parent_id = "AC9_PT_SimSeams"
+    bl_parent_id = "ZHILAN_PT_SimSeams"
     bl_options = {'DEFAULT_CLOSED'}
 
     @classmethod
@@ -87,7 +87,7 @@ class AC9_PT_SimBlend(bpy.types.Panel):
                 row.operator("zhilan.blend", text="Blend").end = end
 
 
-CLASSES = (AC9_OT_SimBlend,)   # AC9_PT_SimBlend: its draw only, for the Tool tab (tool_tab.py); the old sidebar Seams it sat under is gone (user 2026-10-22)
+CLASSES = (ZHILAN_OT_SimBlend,)   # ZHILAN_PT_SimBlend: its draw only, for the Tool tab (tool_tab.py); the old sidebar Seams it sat under is gone (user 2026-10-22)
 
 
 def register():
