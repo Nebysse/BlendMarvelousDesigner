@@ -1,0 +1,41 @@
+织岚 0.9.1-alpha.1
+This is a local modification of AC9 Cloth Sim 0.7.0. It is not an upstream release.
+
+The NeDO OpenCL solver, C sources, selected core Python modules and the unchanged
+nedo_2026_12_05.npz checkpoint were taken from the user's local Nebysse/BlenNedo
+1.18.2 checkout (abaf93c6b3216c09a8eb49bfca3fe567c48d3aa1).
+Included notices are LICENSE and COPYING. The AC9 integration is GPL-3.0-or-later.
+The license files supplied with the checkout are preserved. This package is
+intended for local use. No external model download, retraining or service is used.
+
+Reference paper https://arxiv.org/abs/2612.31513
+Project https://zhoujingyu.com/nedo/
+
+Local changes 2026-12-26
+* An AC9 Live worker process, Z/Y rotation, material preview and transient sewn topology.
+* Batched DAT predictions and a bounded contact neighborhood per substep.
+* Edge-local search bounds and cooperative OpenCL edge queries.
+* A full contact buffer is a failed step. Unaccepted frames are not published.
+* Directed elastic rest metrics, seam coalescing, pressure-dependent static and
+  sliding friction, and optional post-contact tacks on a static avatar.
+* A stretch limiter operates on the prediction before collision detection.
+* Blender loads an existing DLL. Runtime auto-compilation has been disabled.
+* Source is included in core/native. Build the DLL on x64 Windows with MSVC by
+  running the bundled native_bridge.compile_native_library from the solver folder.
+* AC9 output keeps the original vertex order. This mode does not change topology.
+
+Changes in 0.8.0 (local Windows x64 build):
+* Single GPU worker and shared frame exchange. Removed legacy CPU simulation paths.
+* GPU pair stitching, normal contact recovery, pressure-aware grip, low-speed
+  dissipation, per-row collision exclusions and bounded contact queries.
+* Optional paper membrane metric and per-vertex area before seam merging.
+* Preserved third-party copyright, checkpoint and license files.
+
+
+Local changes in 0.8.4
+The Blender operator uses unmodified left drag and right-click release of
+grab mode, following BlenNedo. The native goals now drive a bounded NeDO
+OpenCL prediction before collision processing. The local GPU ABI is 3.
+
+Local changes in 0.8.5
+Ordered GPU activation and per-stage convergence, frozen collision geometry, strict flat pattern reconstruction, validation and batch PC2 replay. ABI remains 3.
