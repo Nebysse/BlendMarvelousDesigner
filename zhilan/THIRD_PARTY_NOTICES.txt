@@ -1,3 +1,9 @@
+Zhilan is a modified version of AC9 Cloth Sim (OpenFashion). This distribution
+uses NeDO. See solver/nedo/NOTICE.txt, LICENSE and COPYING in that directory
+and assets/avatar_LICENSE.txt. The historical AC9 notices below are retained
+for attribution. The Newton and Warp wheels and patches described below are
+not distributed in this build.
+
 AC9 Cloth Sim is GPL-3.0-or-later (LICENSE). It bundles these Python packages as wheels (wheels/), each
 unmodified from PyPI:
 
