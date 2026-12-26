@@ -211,6 +211,7 @@ from . import properties as _properties             # noqa: E402
 from .operators import garment as _operators               # noqa: E402
 from .operators import precision as _precision
 from .ui import panels as _ui                             # noqa: E402
+from .ui import parts as _part_ui
 from .ui import tool_tab as _tool_tab                 # noqa: E402
 from .ui import manual_links as _manual_links         # noqa: E402
 
@@ -276,6 +277,7 @@ def register():
     _mesh_import.register()
     _manual_links.register()
     _manual_links.attach((_ui, _tool_tab))   # the help buttons, before the panels are registered
+    _part_ui.register()
     _ui.register()
     _tool_tab.register()
     _walk_ui.register()
@@ -342,6 +344,7 @@ def unregister():
     _walk_ui.unregister()
     _tool_tab.unregister()
     _ui.unregister()
+    _part_ui.unregister()
     _manual_links.unregister()
     _mesh_import.unregister()
     _export_retopo.unregister()

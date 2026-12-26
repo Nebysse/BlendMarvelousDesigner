@@ -1222,13 +1222,39 @@ def _thickness_last(ob):
         ob.modifiers.move(i, len(ob.modifiers) - 1)
 
 
-def piece_thickness_mm(spec, name):
-    """The piece's drawn thickness in mm: its fabric's, 0 with none or set to no thickness (pieces[].thickness)."""
+def piece_thickness_mm(spec, name, preview_mm=None):
+    """Explicitly flat pieces stay flat even in the uniform preview."""
     from ..core import fabric as FA
     for pc in spec.get('pieces', []):
         if pc.get('name') == name and pc.get('thickness', True) is False:
             return 0.0
-    return float(FA.thickness(FA.resolved(spec, name)) or 0.0)
+    return preview_mm if preview_mm is not None else float(FA.thickness(FA.resolved(spec, name)) or 0.0)
+
+
+def update_shell(ob, mm, offset, preview=False):
+    """One simple Solidify after the mirror, on placed or exported panels."""
+    from .thickness_preview import FAST_PREVIEW, can_manage, visibility
+    m = ob.modifiers.get(THICK_MOD)
+    if m is not None and m.type != 'SOLIDIFY':
+        return
+    if mm <= 0.0:
+        if m is not None:
+            ob.modifiers.remove(m)
+            ob.pop(FAST_PREVIEW, None)
+        return
+    if m is None:
+        if not can_manage(ob, THICK_MOD):
+            return
+        m = ob.modifiers.new(THICK_MOD, 'SOLIDIFY')
+        m.show_in_editmode = False
+        m.use_even_offset = False       # True shoots a vertex out at a sharp fold (as on the garment)
+        m.use_rim = True
+    if abs(m.thickness - mm / 1000.0) > 1e-9:
+        m.thickness = mm / 1000.0
+    if m.offset != offset:
+        m.offset = offset
+    visibility(ob, m, preview)
+    _thickness_last(ob)
 
 
 def refresh_thickness(context, spec, obs=None):
@@ -1237,26 +1263,16 @@ def refresh_thickness(context, spec, obs=None):
     if not spec:
         return
     props = context.scene.zhilan
-    on = bool(getattr(props, 'show_thickness', False))
+    preview = props.thickness_preview
+    on = preview or props.show_thickness
+    mm_override = props.thickness_preview_mm if preview else None
     offset = {'INSIDE': -1.0, 'CENTER': 0.0, 'OUTSIDE': 1.0}.get(getattr(props, 'thickness_side', 'INSIDE'), -1.0)
     obs = objects(spec) if obs is None else obs
     for ob in {o.as_pointer(): o for o in obs.values()}.values():
-        mm = piece_thickness_mm(spec, str(ob.get(PROP, ''))) if on else 0.0
-        m = ob.modifiers.get(THICK_MOD)
-        if mm <= 0.0:
-            if m is not None:
-                ob.modifiers.remove(m)
+        if not ob.is_editable:
             continue
-        if m is None:
-            m = ob.modifiers.new(THICK_MOD, 'SOLIDIFY')
-            m.show_in_editmode = False
-            m.use_even_offset = False       # True shoots a vertex out at a sharp fold (as on the garment)
-            m.use_rim = True
-        if abs(m.thickness - mm / 1000.0) > 1e-9:
-            m.thickness = mm / 1000.0
-        if m.offset != offset:
-            m.offset = offset
-        _thickness_last(ob)
+        mm = piece_thickness_mm(spec, str(ob.get(PROP, '')), mm_override) if on else 0.0
+        update_shell(ob, mm, offset, preview)
 
 
 def _tag(ob, spec, piece, V):

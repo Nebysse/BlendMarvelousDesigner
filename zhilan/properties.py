@@ -628,11 +628,14 @@ def _thickness_changed(self, context):
     from . import dress as D
     spec = store.get(context)[0]
     if spec is not None:
-        g = D.garment(spec)
-        if D.has_result(g):
+        g = D.garment(spec, context)
+        if g is not None:
             D.refresh_thickness(context, g, spec)
         from .views import placed_view as PV
         PV.refresh_thickness(context, spec)
+    else:
+        from .views import thickness_preview
+        thickness_preview.refresh_exported(context.scene)
     _redraw(self, context)
 
 
@@ -965,6 +968,10 @@ class ZhilanProps(PropertyGroup):
     # scene in Overlays, inside by default as Blender's Solidify)
     show_thickness: BoolProperty(name=OP.label('show_thickness'), default=True, translation_context=CTX, update=_thickness_changed,
                                  description=OP.note('show_thickness'))
+    thickness_preview: BoolProperty(name="厚度预览", default=False, update=_thickness_changed,
+        description="以统一厚度显示三维衣片，关闭后恢复原面料显示。只影响外观，不改变纸样或模拟网格")
+    thickness_preview_mm: FloatProperty(name="预览厚度（毫米）", default=1.2, min=.05, max=20., soft_max=5.,
+        precision=2, step=10, update=_thickness_changed, description="三维衣片预览厚度，单位为毫米。已单独关闭厚度的裁片保持单层")
     thickness_side: EnumProperty(name=OP.label('thickness_side'), default='INSIDE', update=_thickness_changed,
                                  items=[('INSIDE', "Inside", "The thickness goes inward from the cloth (no grooves "
                                                             "at the seams)"),

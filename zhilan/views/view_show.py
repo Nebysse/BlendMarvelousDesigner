@@ -248,13 +248,17 @@ class ZHILAN_PT_View3DShow(bpy.types.Panel):
                          icon=check(shown(context, key))).what = what
         for key in ('show_garment_wire', 'show_thickness'):
             row = col.row(align=True)
+            row.enabled = key != 'show_thickness' or not props.thickness_preview
             row.alignment = 'LEFT'
             row.prop(props, key, text=OP.label(key), text_ctxt=CTX, emboss=False, icon=check(getattr(props, key)))
-        sub = col.row()
-        sub.active = props.show_thickness
-        sub.prop(props, 'thickness_side', text=OP.label('thickness_side'), text_ctxt=CTX)
-        if props.show_thickness:
-            _fast_preview_row(col, context)
+        if not props.thickness_preview:
+            sub = col.row()
+            sub.active = props.show_thickness
+            sub.prop(props, 'thickness_side', text=OP.label('thickness_side'), text_ctxt=CTX)
+            if props.show_thickness:
+                _fast_preview_row(col, context)
+        from . import thickness_preview
+        thickness_preview.draw(col, context)
 
 
 # ---- the wireframe

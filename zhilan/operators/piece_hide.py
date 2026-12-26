@@ -102,6 +102,15 @@ def set_hidden(context, spec, pieces, hide=True):
     return len(new ^ old)
 
 
+def replace_hidden(context, spec, pieces):
+    """Swap the entire eye mask once when isolating or restoring a subtree."""
+    old = names(context.scene, spec)
+    new = set(pieces) & hideable(spec)
+    if old != new:
+        _write(context.scene, spec, new)
+        refresh(context, spec)
+
+
 def show_all(context, spec):
     return set_hidden(context, spec, names(context.scene, spec), hide=False)
 

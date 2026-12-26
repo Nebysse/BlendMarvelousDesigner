@@ -261,6 +261,8 @@ def draw_run(layout,context,status=True):
             layout.label(text='点手动拖拽即可拉布',icon='MOUSE_LMB')
     if status and (run or p.dress_status):
         draw_run_status(layout,context,spec)
+    from . import parts
+    parts.draw(layout, context)
     if not run:
         openings=EE.opening_edges(spec)
         if openings:
@@ -541,6 +543,12 @@ class ZHILAN_PT_SimMain(bpy.types.Panel):
         layout = self.layout
         props = context.scene.zhilan
         spec,_=store.get(context)
+        if spec is None:
+            from ..views.thickness_preview import exported_pieces
+            if exported_pieces(context.scene):
+                from . import parts
+                parts.draw(layout, context)
+                layout.separator()
         if spec is not None:
             row=layout.row(align=True)
             row.operator_menu_enum('zhilan.switch_garment','garment',text='服装' if spec['name']=='Garment' else spec['name'],translate=False,icon='MOD_CLOTH')

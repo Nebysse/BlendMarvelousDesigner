@@ -38,6 +38,7 @@ from .views import zipper_view as ZV
 from .views import pattern_view as PV
 from .garment import placement as PL
 from .views import placed_view as PLV
+from .views import thickness_preview as TP
 from . import store
 from .garment import prepare_build as PB
 from . import job_archive as JA
@@ -3578,6 +3579,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
 # they were made for); a person's own modifiers, parent, collection and transform's parent stay (Fable review
 # 2026-10-20 §1)
 ADDON_PROPS = ('ac9_job', 'ac9_job_missing', RESET_PROP, FROM_FRAME_PROP, 'ac9_edit_frame', 'ac9_measure', 'ac9_measure_geo',
+               TP.FAST_PREVIEW,
                'ac9_problems')     # diagnose.PROP: a new result's problems are its own
 PAUSED_PROP = 'ac9_paused_modifiers'
 
@@ -3688,6 +3690,8 @@ def garment_object(context, name, flat, F, fp, X_mm, names, *, editing_basis=Non
     if managed:
         from .views import display_state
         display_state.apply(context, spec)
+        if context.scene.zhilan.thickness_preview:
+            refresh_thickness(context, ob, spec)
     return ob
 
 
@@ -3727,17 +3731,20 @@ THICK_OFFSET = {'INSIDE': -1.0, 'CENTER': 0.0, 'OUTSIDE': 1.0}
 
 def refresh_thickness(context, ob, spec=None):
     """The garment's drawn thickness as the scene says (Overlays > Thickness and its side, user 2026-10-21)."""
-    if ob is None or ob.type != 'MESH':
+    if ob is None or ob.type != 'MESH' or not ob.is_editable or ob.mode == 'EDIT':
+        return None
+    if not TP.can_manage(ob, THICK_MOD):
         return None
     props = context.scene.zhilan
-    if not props.show_thickness:                 # not under the overlays' switch: it is the mesh, not drawn over it
+    if not props.show_thickness and not props.thickness_preview:
         hide_thickness(ob)
         return None
     spec = spec if spec is not None else store.get(context)[0]
-    return show_thickness(ob, spec, offset=THICK_OFFSET.get(props.thickness_side, -1.0))
+    return show_thickness(ob, spec, offset=THICK_OFFSET.get(props.thickness_side, -1.0),
+                          preview_mm=props.thickness_preview_mm if props.thickness_preview else None)
 
 
-def show_thickness(ob, spec, garment_mm=None, offset=-1.0):
+def show_thickness(ob, spec, garment_mm=None, offset=-1.0, *, preview_mm=None):
     """The cloth drawn with its thickness (2026-10-17, APPROVED "T シャツの衿リブの生地": the rib 1.5 mm, the body 0.5 mm
     by a Solidify, experiments/rib_thick_2026-10-17/add_thickness.py): one Solidify after the drape cache, each piece
     its fabric's thickness_mm (core/fabric.py) through a vertex group; garment_mm for the pieces without one (None =
@@ -3746,7 +3753,7 @@ def show_thickness(ob, spec, garment_mm=None, offset=-1.0):
     removed)."""
     from .core import fabric as FA
     names = json.loads(ob.get('ac9_piece_names', '[]'))
-    t = {n: FA.thickness(FA.resolved(spec, n)) for n in names}
+    t = {n: preview_mm if preview_mm is not None else FA.thickness(FA.resolved(spec, n)) for n in names}
     t = {n: (v if v is not None else float(garment_mm or 0.0)) for n, v in t.items()}
     off = {pc['name'] for pc in spec.get('pieces', []) if pc.get('thickness', True) is False}
     t = {n: (0.0 if n in off else v) for n, v in t.items()}     # a piece set to no thickness (user 2026-10-23)
@@ -3771,6 +3778,7 @@ def show_thickness(ob, spec, garment_mm=None, offset=-1.0):
     m.vertex_group = THICK_VG
     m.thickness_vertex_group = 0.0          # weight 0 = no thickness (a piece without one)
     m.use_even_offset = False         # True multiplies the offset at a sharp crease: a 180-deg fold shot one vertex out 127 mm (0.6 mm set)
+    TP.visibility(ob, m, preview_mm is not None)
     _mark_thickness(ob, m)
     _thickness_last(ob)
     return t
@@ -3788,6 +3796,7 @@ def _mark_thickness(ob, m):
 
 
 def hide_thickness(ob):
+    ob.pop(TP.FAST_PREVIEW, None)
     m = ob.modifiers.get(THICK_MOD)
     if m is not None:
         ob.modifiers.remove(m)

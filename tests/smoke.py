@@ -21,6 +21,7 @@ def check_registration():
     assert hasattr(bpy.types.Scene, "zhilan_measure")
     assert hasattr(bpy.types, "ZHILAN_PT_precision")
     for name in ("dress", "toggle_manual_drag", "fit_switch", "work_screen", "add_shape",
+                 "part_view", "part_edit", "part_menu",
                  "split_outline", "curve_edge", "allowance", "cut_svg", "mesh_budget", "mesh_budget_preview", "agent_command"):
         operator = getattr(bpy.ops.zhilan, name)
         assert operator.get_rna_type().identifier == "ZHILAN_OT_" + name
@@ -33,6 +34,43 @@ def check_pattern():
     np.testing.assert_allclose(outlines["前片"].L, 320, atol=0.001)
     assert sp["pieces"][0]["seam_allowance_mm"] == 10
     assert all("seam_allowance_mm" not in pc for pc in sp["pieces"][1:])
+
+
+def exercise_collections():
+    context = bpy.context
+    parts = import_module(PACKAGE + ".operators.parts")
+    ui = import_module(PACKAGE + ".ui.parts")
+    view, edit = bpy.ops.zhilan.part_view, bpy.ops.zhilan.part_edit
+
+    def current():
+        return parts.document(context)
+
+    def group(title):
+        return next(k for k, g in current().groups.items() if g["name"] == title)
+
+    original = current().owner.as_string()
+    assert view(action="COLLAPSE") == {'FINISHED'}
+    assert view(action="SELECT", group=group("衣身")) == {'FINISHED'}
+    assert current().selected == {"前片", "后片"}
+    assert view(action="REVEAL") == {'FINISHED'}
+    assert group("衣身") in current().opened
+    assert edit(action="ADD", title="上衣") == {'FINISHED'}
+    assert edit(action="ADD", group=group("上衣"), title="子集合") == {'FINISHED'}
+    assert edit(action="MOVE", group=group("子集合")) == {'FINISHED'}
+    assert edit(action="RENAME", group=group("子集合"), title="内衬") == {'FINISHED'}
+    assert edit(action="PARENT", group=group("内衬"), target=group("衣身")) == {'FINISHED'}
+    assert edit(action="REMOVE", group=group("上衣")) == {'FINISHED'}
+    assert view(action="EYE", group=group("内衬"), piece="后片") == {'FINISHED'}
+    assert current().hidden == {"后片"}
+    assert view(action="SOLO", group=group("衣身")) == {'FINISHED'}
+    assert current().hidden == {"领片"}
+    assert view(action="SOLO", group=group("衣身")) == {'FINISHED'}
+    assert current().hidden == {"后片"}
+    assert view(action="SHOW") == {'FINISHED'}
+    assert not current().hidden
+    assert view(action="COLLAPSE") == {'FINISHED'}
+    assert [row[3] for row in ui._lines(current(), "前片")] == ["衣身", "内衬", "前片"]
+    assert current().owner.as_string() == original
 
 
 def exercise_ops(folder):
@@ -136,10 +174,18 @@ def exercise_ops(folder):
     state = api.execute({"version":1,"action":"set_piece_state","revision":state["result"]["revision"],
                          "piece":"领片","state":"active","solo":True})
     assert state["ok"], state
+    exercise_collections()
     path = str(folder / "织岚制版测试.blend")
     assert bpy.ops.wm.save_as_mainfile(filepath=path, copy=True, relative_remap=False) == {'FINISHED'}
     assert bpy.ops.wm.open_mainfile(filepath=path, load_ui=False) == {'FINISHED'}
     check_pattern()
+    parts = import_module(PACKAGE + ".operators.parts")
+    doc = parts.document(context)
+    group = next(g for g in doc.groups.values() if g["name"] == "内衬")
+    assert set(group["pieces"]) == {"前片", "后片"}
+    assert doc.groups[group["parent"]]["name"] == "衣身"
+    assert ops.part_edit(action="RESET") == {'FINISHED'}
+    assert parts.GROUPS not in doc.owner
 
 
 def main():
