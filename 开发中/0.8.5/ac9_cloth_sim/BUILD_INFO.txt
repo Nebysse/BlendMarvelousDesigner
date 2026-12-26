@@ -1,2 +1,0 @@
-织岚 · NeDO 布料 0.8.5
-基于 AC9 Cloth Sim 0.7.0 与 NeDO，Windows x64，OpenCL GPU

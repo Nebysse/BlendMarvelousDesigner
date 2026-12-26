@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AC9 性能对比 · 小岚 V034</title><style>*{box-sizing:border-box}
+:root{color-scheme:light;--teal:#006958;--ink:#162933;--muted:#526670;--hair:#dce4e5;--paper:#fff;--page:#f1f4f4;--sky:#b6eddb}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--page);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;font-size:15px;line-height:1.75;
+font-variant-numeric:tabular-nums}
+main{max-width:1312px;margin:auto;padding:32px}
+header{background:#132e38;color:#fff;padding:34px 38px 35px;border-radius:19px}
+.top,nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px}
+.top{justify-content:space-between;color:var(--sky);font:600 13px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;letter-spacing:.08em}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.32;margin:20px 0 10px;letter-spacing:.005em}
+h2{font-size:24px;line-height:1.5;margin-bottom:14px}
+h3{font-size:17px;line-height:1.6;margin:16px 0 6px}
+.lead{color:#c8dbde;font-size:15px;letter-spacing:.01em}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:30px}
+.card{border-top:1px solid #46606a;padding-top:14px}
+.card div{color:#e1f2f2;font-weight:500}
+.card strong{display:block;font-size:clamp(28px,3.25vw,42px);line-height:1.3;color:var(--sky);margin:6px 0;letter-spacing:-.025em}
+.card span{font-size:14px;color:#d4e6e8;white-space:nowrap}
+nav{padding:18px 8px 0;font-size:14px}
+a{color:var(--teal);text-underline-offset:4px;text-decoration-thickness:1px}
+nav a{text-decoration:none;font-weight:600;padding:3px}
+a:hover,a:focus{text-decoration:underline}
+.download{margin-left:auto;border:1px solid #c8d9d8;padding:4px 12px;border-radius:7px;background:#fff}
+section{background:var(--paper);border-radius:16px;padding:30px 34px;margin-top:20px;border:1px solid var(--hair)}
+section>p,article>p,.muted,li{color:#334953;margin:10px 0 0}
+.muted{font-size:13.5px;color:var(--muted)}
+.scroll{overflow-x:auto;border:1px solid var(--hair);border-radius:10px;margin:18px 0}
+table{border-spacing:0;border-collapse:collapse;width:100%;min-width:990px;line-height:1.5}
+td,th{text-align:right;padding:13px 11px;border-bottom:1px solid var(--hair);white-space:nowrap;vertical-align:middle;font-size:15px}
+th{font-weight:600}
+thead th{background:#f4f7f7;color:#40565e;font-size:13.5px}
+th:first-child,td:first-child{text-align:left;padding-left:17px}
+th:last-child,td:last-child{padding-right:17px}
+tbody tr:last-child>*{border:0}
+tbody th:first-child{white-space:normal}
+tbody tr:hover>*{background:#f6faf9}
+th small{display:block;font-size:12.5px;line-height:1.6;color:var(--muted);font-weight:400;margin-top:4px;max-width:365px}
+td.sub{font-size:14px;color:var(--muted)}
+td.new{font-weight:650}
+.rate{font-weight:720;color:var(--teal)}
+.neutral .rate{color:#516571}
+.category th{background:#eaf4f0;color:var(--teal);letter-spacing:.06em;font-size:13px;padding:7px 12px}
+.track{display:block;width:65px;height:4px;border-radius:7px;background:#e3ece9;margin:5px 0 0 auto}
+.track i{display:block;background:#0b9277;height:100%;border-radius:7px}
+.neutral .track i{background:#70878d}
+details{border-top:1px solid var(--hair);margin-top:18px;padding-top:14px}
+details p{margin-top:10px}
+summary{cursor:pointer;color:var(--teal);font-weight:600}
+.callout{border-left:4px solid #1b8c77;background:#eef8f4;padding:16px 20px;color:#20443e}
+.little{min-width:655px}
+.little td:first-child{font-weight:600}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px 36px}
+article{border-top:1px solid var(--hair)}
+ul{margin:0;padding-left:1.4em}
+code{font-family:Consolas,"Microsoft YaHei UI",monospace;font-size:.97em;overflow-wrap:anywhere}
+pre{border-radius:8px;background:#162f38;color:#dbf3eb;padding:12px 16px;overflow:auto}
+footer{text-align:center;padding:22px 0 0;color:#597079;font-size:13px}
+@media (max-width:1050px){
+.cards{grid-template-columns:repeat(2,1fr)}
+main{padding:15px}section,header{padding:24px}nav{gap:5px 14px}
+}
+@media(max-width:700px){
+main{padding:10px}section,header{padding:18px 16px;border-radius:12px}
+section{margin-top:13px}.cols{grid-template-columns:1fr}.cards{gap:17px 10px}.card div,.lead{font-size:13px}
+.card span{font-size:11px;white-space:normal}.card strong{font-size:26px}.top{font-size:11px}
+nav{font-size:13px}.download{margin-left:0}h2{font-size:21px}
+td,th{padding:10px 9px;font-size:14px}th:first-child,td:first-child{padding-left:12px}
+}
+@media screen and (max-width:700px){
+h1{font-size:clamp(21px,6vw,26px);text-wrap:balance}
+#comparison .scroll{border:0;margin:13px 0}
+#comparison table,#comparison tbody{display:block;width:100%;min-width:0}
+#comparison thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#comparison tr.category{display:block}
+#comparison .category th{display:block;border-radius:6px;border:0;padding:7px 11px}
+#comparison tr[data-key]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:10px 0 14px;border:1px solid var(--hair);border-radius:9px;overflow:hidden;background:white}
+#comparison tr[data-key] th{display:block;grid-column:1/-1;background:#f7f9f8;padding:12px}
+#comparison tr[data-key] td{display:block;padding:9px 12px;border-bottom:1px solid #eef2f3;text-align:left;font-size:15px}
+#comparison tr[data-key] td:last-child{grid-column:1/-1;padding:7px 12px;border-bottom:0;font-size:12px;color:var(--muted)}
+#comparison tr[data-key] td.new{color:var(--teal)}
+#comparison tr[data-key] td::before{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-bottom:2px;line-height:1.4}
+#comparison tr[data-key] td:nth-child(2)::before{content:"原版"}
+#comparison tr[data-key] td:nth-child(3)::before{content:"优化版"}
+#comparison tr[data-key] td:nth-child(4)::before{content:"加速倍数"}
+#comparison tr[data-key] td:nth-child(5)::before{content:"耗时降幅"}
+#comparison tr[data-key] td:nth-child(6)::before{content:"原版 P90"}
+#comparison tr[data-key] td:nth-child(7)::before{content:"优化版 P90"}
+#comparison tr[data-key] td:last-child::before{display:inline;content:"各版样本数　"}
+#comparison .track{display:none}
+.card span{font-size:12px}
+}
+@media print{
+@page{size:A4 landscape;margin:10mm}
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+body{background:white;font-size:9pt}main{max-width:none;padding:0}header,section{padding:12pt;border-radius:0}section{margin:8pt 0;border:0}
+h1{font-size:21pt;margin:10pt 0 4pt}h2{font-size:15pt;break-after:avoid}h3{break-after:avoid}
+.cards{grid-template-columns:repeat(4,1fr);margin-top:10pt}.card strong{font-size:20pt}
+.card span{font-size:9pt}.card{padding-top:6pt}nav,summary{display:none}.scroll{overflow:visible;border:0}
+table{min-width:0}tr,.card,.callout,article{break-inside:avoid}
+th,td,td.sub,thead th,.category th,.muted,th small{font-size:8pt;padding:4pt}th small{padding:0;margin:0;width:200pt}
+.cols{grid-template-columns:1fr 1fr}a{color:inherit}
+}
+</style></head>
+<body><main>
+<header>
+<div class="top"><span>AC9 &nbsp; / &nbsp; CLOTH SIM &nbsp; · &nbsp; 性能实测</span><span>2026.12.26</span></div>
+<h1>小岚 V034 视口与回放实测</h1>
+<p class="lead">原版 0.7.0 与本机优化版 0.7.0+perf.1　·　Blender 5.3.0　·　Windows x64</p>
+<div class="cards"><div class="card"><div>原场景旋转视图</div><strong>9.87×</strong><span>100.36 ms → 10.17 ms</span></div><div class="card"><div>成衣线框旋转</div><strong>38.30×</strong><span>575.04 ms → 15.01 ms</span></div><div class="card"><div>带厚度缓存回放</div><strong>3.82×</strong><span>378.91 ms → 99.07 ms</span></div><div class="card"><div>首次生成裁片网格</div><strong>8.83×</strong><span>16.505 s → 1.870 s</span></div></div>
+</header>
+<nav><a href="#comparison">主要结果</a><a href="#play">回放瓶颈</a><a href="#methods">测试方法</a><a href="#quality">结果核验</a><a href="#use">使用与回退</a><a class="download" download href="AC9性能对比表.csv">下载 CSV ↓</a></nav>
+<section id="comparison">
+<h2>原版与优化版的耗时对比</h2>
+<p>同一行采用相同的显示和物理设置。每项均列中位耗时，数值越低越快。蓝绿色条表示节省的时间比例。两种缓存回放分别对照，保留厚度是默认测试条件。</p>
+<div class="scroll"><table><thead><tr><th>测试项目</th><th>原版</th><th>优化版</th><th>加速倍数</th><th>耗时降幅</th><th>原版 P90</th><th>优化版 P90</th><th>各版样本</th></tr></thead><tbody><tr class="category"><th colspan="8" scope="rowgroup">视口</th></tr><tr class="major" data-key="saved"><th scope="row">保存状态下旋转视图<small>裁片和成衣集合隐藏，两个叠加开关关闭</small></th>
+                <td>100.36 ms</td><td class="new">10.17 ms</td>
+                <td class="rate">9.87×</td><td>89.9%<span class="track"><i style="width:89.864%"></i></span></td>
+                <td class="sub">105.12 ms</td><td class="sub">10.80 ms</td><td class="sub">28</td></tr><tr class="major" data-key="pattern"><th scope="row">显示 90 片裁片<small>裁片集合可见</small></th>
+                <td>155.24 ms</td><td class="new">14.65 ms</td>
+                <td class="rate">10.60×</td><td>90.6%<span class="track"><i style="width:90.562%"></i></span></td>
+                <td class="sub">158.53 ms</td><td class="sub">15.30 ms</td><td class="sub">28</td></tr><tr class="major" data-key="garment"><th scope="row">显示成衣并旋转<small>成衣可见，保留厚度和默认诊断</small></th>
+                <td>146.84 ms</td><td class="new">15.12 ms</td>
+                <td class="rate">9.71×</td><td>89.7%<span class="track"><i style="width:89.702%"></i></span></td>
+                <td class="sub">149.86 ms</td><td class="sub">16.03 ms</td><td class="sub">28</td></tr><tr class="major" data-key="wire"><th scope="row">成衣线框随视角旋转<small>线框端点共 741,200 个，已核对绘制索引</small></th>
+                <td>575.04 ms</td><td class="new">15.01 ms</td>
+                <td class="rate">38.30×</td><td>97.4%<span class="track"><i style="width:97.389%"></i></span></td>
+                <td class="sub">598.36 ms</td><td class="sub">17.07 ms</td><td class="sub">28</td></tr><tr class="major" data-key="stretch"><th scope="row">显示拉伸诊断并旋转<small>开启 STRETCH 诊断</small></th>
+                <td>227.62 ms</td><td class="new">18.75 ms</td>
+                <td class="rate">12.14×</td><td>91.8%<span class="track"><i style="width:91.762%"></i></span></td>
+                <td class="sub">241.68 ms</td><td class="sub">19.93 ms</td><td class="sub">28</td></tr><tr class="major" data-key="deform"><th scope="row">写入全衣顶点并刷新<small>每步将全部顶点沿 Z 平移 0.1 毫米，含依赖图、厚度与窗口重绘</small></th>
+                <td>3,198.98 ms</td><td class="new">104.58 ms</td>
+                <td class="rate">30.59×</td><td>96.7%<span class="track"><i style="width:96.731%"></i></span></td>
+                <td class="sub">3,332.87 ms</td><td class="sub">109.32 ms</td><td class="sub">28</td></tr><tr class="category"><th colspan="8" scope="rowgroup">缓存回放</th></tr><tr class="major" data-key="full"><th scope="row">PC2 回放，显示厚度<small>两版均保留视口实体化</small></th>
+                <td>378.91 ms</td><td class="new">99.07 ms</td>
+                <td class="rate">3.82×</td><td>73.9%<span class="track"><i style="width:73.853%"></i></span></td>
+                <td class="sub">409.64 ms</td><td class="sub">104.54 ms</td><td class="sub">76</td></tr><tr class="major" data-key="thin"><th scope="row">PC2 回放，单层预览<small>两版均关闭视口实体化，原版手动关闭，优化版可用快速预览</small></th>
+                <td>328.68 ms</td><td class="new">32.53 ms</td>
+                <td class="rate">10.10×</td><td>90.1%<span class="track"><i style="width:90.103%"></i></span></td>
+                <td class="sub">369.21 ms</td><td class="sub">36.45 ms</td><td class="sub">76</td></tr><tr class="category"><th colspan="8" scope="rowgroup">网格构建</th></tr><tr class="major" data-key="cold"><th scope="row">首次生成裁片网格<small>关闭磁盘缓存并清空内存缓存，90 片，目标网格 6 毫米</small></th>
+                <td>16.505 s</td><td class="new">1.870 s</td>
+                <td class="rate">8.83×</td><td>88.7%<span class="track"><i style="width:88.669%"></i></span></td>
+                <td class="sub">—</td><td class="sub">—</td><td class="sub">3</td></tr><tr class="neutral" data-key="warm"><th scope="row">重复生成裁片网格<small>同一进程内命中内部布点缓存</small></th>
+                <td>94.11 ms</td><td class="new">92.66 ms</td>
+                <td class="rate">1.02×</td><td>1.5%<span class="track"><i style="width:1.547%"></i></span></td>
+                <td class="sub">—</td><td class="sub">—</td><td class="sub">3</td></tr><tr class="major" data-key="assembly"><th scope="row">创建成衣网格<small>128,588 个顶点，含三角面、UV、边和归属属性</small></th>
+                <td>431.18 ms</td><td class="new">35.84 ms</td>
+                <td class="rate">12.03×</td><td>91.7%<span class="track"><i style="width:91.688%"></i></span></td>
+                <td class="sub">443.79 ms</td><td class="sub">39.01 ms</td><td class="sub">12</td></tr><tr class="major" data-key="thickness"><th scope="row">准备厚度修改器<small>生成厚度权重并配置修改器，不含后续逐帧求值</small></th>
+                <td>75.58 ms</td><td class="new">15.73 ms</td>
+                <td class="rate">4.81×</td><td>79.2%<span class="track"><i style="width:79.192%"></i></span></td>
+                <td class="sub">76.65 ms</td><td class="sub">16.47 ms</td><td class="sub">12</td></tr><tr class="category"><th colspan="8" scope="rowgroup">GPU 计算</th></tr><tr class="neutral" data-key="gpu"><th scope="row">Newton 求解 75 帧<small>P04 两片布料，3,876 个顶点，预热 CUDA 编译缓存，取求解循环总时长</small></th>
+                <td>5.284 s</td><td class="new">5.230 s</td>
+                <td class="rate">1.01×</td><td>1.0%<span class="track"><i style="width:1.022%"></i></span></td>
+                <td class="sub">—</td><td class="sub">—</td><td class="sub">3</td></tr></tbody></table></div>
+<p class="muted">ms 为毫秒，s 为秒。加速倍数等于原版耗时除以优化版耗时。P90 表示 90% 的耗时样本不超过该值。三次重复测试只列中位数，比值按原始记录计算，显示时四舍五入。视口重绘不代表实时布料模拟的帧率。</p>
+<details><summary>展开另 8 项视口切换与强制刷新测试</summary><div class="scroll"><table><thead><tr><th>测试项目</th><th>原版</th><th>优化版</th><th>加速倍数</th><th>耗时降幅</th><th>原版 P90</th><th>优化版 P90</th><th>各版样本</th></tr></thead><tbody><tr class="category"><th colspan="8" scope="rowgroup">视口</th></tr><tr class="major" data-key="still"><th scope="row">视角不变时强制重绘<small>记录有重绘请求时的耗时，静止空闲时不会按此频率执行</small></th>
+                <td>100.40 ms</td><td class="new">10.10 ms</td>
+                <td class="rate">9.94×</td><td>89.9%<span class="track"><i style="width:89.940%"></i></span></td>
+                <td class="sub">103.97 ms</td><td class="sub">10.95 ms</td><td class="sub">28</td></tr><tr class="major" data-key="frame"><th scope="row">保存状态下切换时间轴<small>场景换帧及重绘，未挂载回放缓存</small></th>
+                <td>104.12 ms</td><td class="new">12.73 ms</td>
+                <td class="rate">8.18×</td><td>87.8%<span class="track"><i style="width:87.777%"></i></span></td>
+                <td class="sub">115.37 ms</td><td class="sub">15.28 ms</td><td class="sub">28</td></tr><tr class="major" data-key="eyes_on"><th scope="row">打开叠加显示后旋转<small>两个叠加开关开启，裁片和成衣集合仍隐藏</small></th>
+                <td>139.40 ms</td><td class="new">12.36 ms</td>
+                <td class="rate">11.28×</td><td>91.1%<span class="track"><i style="width:91.132%"></i></span></td>
+                <td class="sub">147.09 ms</td><td class="sub">13.00 ms</td><td class="sub">28</td></tr><tr class="major" data-key="pattern_seams"><th scope="row">显示全部裁片和缝线<small>强制显示裁片缝线</small></th>
+                <td>156.21 ms</td><td class="new">15.06 ms</td>
+                <td class="rate">10.37×</td><td>90.4%<span class="track"><i style="width:90.356%"></i></span></td>
+                <td class="sub">167.55 ms</td><td class="sub">16.87 ms</td><td class="sub">28</td></tr><tr class="major" data-key="pattern_hidden_eye"><th scope="row">裁片可见，关闭叠加显示<small>仅关闭两个叠加开关</small></th>
+                <td>96.66 ms</td><td class="new">11.26 ms</td>
+                <td class="rate">8.59×</td><td>88.4%<span class="track"><i style="width:88.353%"></i></span></td>
+                <td class="sub">98.77 ms</td><td class="sub">12.50 ms</td><td class="sub">28</td></tr><tr class="major" data-key="garment_frame"><th scope="row">显示成衣时切换时间轴<small>未挂载回放缓存，成衣网格不变形</small></th>
+                <td>313.59 ms</td><td class="new">18.38 ms</td>
+                <td class="rate">17.06×</td><td>94.1%<span class="track"><i style="width:94.138%"></i></span></td>
+                <td class="sub">322.20 ms</td><td class="sub">19.12 ms</td><td class="sub">28</td></tr><tr class="major" data-key="garment_hidden_eye"><th scope="row">成衣可见，关闭叠加显示<small>关闭叠加显示后转动视角</small></th>
+                <td>107.03 ms</td><td class="new">11.37 ms</td>
+                <td class="rate">9.41×</td><td>89.4%<span class="track"><i style="width:89.374%"></i></span></td>
+                <td class="sub">114.13 ms</td><td class="sub">13.34 ms</td><td class="sub">28</td></tr><tr class="major" data-key="saved_again"><th scope="row">再次隐藏成衣并旋转<small>返回初始显示状态，复查切换后的耗时</small></th>
+                <td>103.59 ms</td><td class="new">10.41 ms</td>
+                <td class="rate">9.95×</td><td>89.9%<span class="track"><i style="width:89.947%"></i></span></td>
+                <td class="sub">110.85 ms</td><td class="sub">10.97 ms</td><td class="sub">28</td></tr></tbody></table></div></details>
+</section>
+<section id="play">
+<h2>保留厚度时，时间花在哪里</h2>
+<div class="callout"><strong>带厚度每帧 99.07 ms，单层每帧 32.53 ms。</strong> 优化后，带厚度回放主要耗在 Blender 的依赖图与实体化修改器求值。想先看动作，可以使用单层预览。检查边缘、衣领和层叠效果时再恢复厚度。</div>
+<div class="scroll"><table class="little"><thead><tr><th>回放设置</th><th>原版换帧求值</th><th>优化版换帧求值</th><th>原版绘制与交换</th><th>优化版绘制与交换</th></tr></thead><tbody><tr><td>显示厚度</td><td>60.27 ms</td><td>59.67 ms</td><td>319.01 ms</td><td>39.47 ms</td></tr><tr><td>单层预览</td><td>4.85 ms</td><td>4.80 ms</td><td>323.91 ms</td><td>27.62 ms</td></tr></tbody></table></div>
+<p class="muted">换帧与窗口交换分别取中位数，两列相加可能略有别于逐帧总耗时的中位数。首次进入带厚度回放时，首个预热帧实测为原版 3,757.87 ms、优化版 732.60 ms。视口缓冲与缝线映射首次生成仍可能短暂停顿。</p>
+<h3>这组回放覆盖的范围</h3>
+<p>沿用 V034 的完整成衣网格，共 128,588 个顶点和 242,102 个三角面。将 P04 两片布料的实算轨迹按裁片名称、平面坐标和拓扑逐一对齐后写入临时 PC2。每帧其中 3,876 个顶点随求解结果运动，其余顶点保留保存时的位置。两版读取同一组坐标，逐帧执行换帧与窗口重绘。</p>
+<p>初始状态加 75 个模拟帧共 76 个样本，每帧都读取完整成衣坐标核对，最大坐标误差为 0。另有全衣顶点写入测试，单独覆盖 128,588 个顶点一起移动的情况。未进行全部 90 片同时参与碰撞的整衣求解测速。</p>
+</section>
+<section id="methods">
+<h2>测试条件与实现</h2>
+<div class="cols"><article><h3>视口交互</h3>
+<p>AMD Ryzen 7 5800H，NVIDIA GeForce RTX 3070 Laptop GPU。Blender 实体着色，视区 1,626 × 1,259。多个独立进程加载同一份小岚 V034 工程，均关闭自动执行文件中的脚本，未保存场景。</p>
+<p>两轮按优化版、原版、原版、优化版顺序计时。每组预热 3 次后取 14 个样本，每版合并 28 次。转动每步为 1.25°，包含窗口重绘和缓冲交换。实时播放还会受场景、着色、后台进程和屏幕刷新限制。</p></article>
+<article><h3>插件做了哪些改动</h3>
+<p>原版多处绘制回调会重复扫描对象、判断可见性、展开线框并重建缝线映射。优化版在同一视区和绘制阶段复用读取结果，按几何变化更新映射，将线框索引、视角偏移和部分着色留给 GPU，按批次写入网格数据。</p>
+<p>C DLL 负责点与线段距离、多边形判定、邻域查找、布点、松弛、轮廓投影和部分诊断计算。非线性幂运算沿用 NumPy。Live 与 Local 合并重复的预览刷新，定时器约 33 毫秒轮询一次，未更改物理步长和求解精度。</p></article>
+<article><h3>网格构建与 DLL</h3>
+<p>每版三次独立进程，原版冷启动耗时为 16.674 / 16.505 / 16.468 秒，优化版为 1.905 / 1.870 / 1.835 秒。第二次生成命中缓存时，两版耗时接近。</p>
+<p>单独关闭 DLL 后，在优化版上另测一次冷启动，耗时 17.418 秒。该次只作回退检查。成衣网格和厚度准备各预热 1 次，再测 12 次。</p></article>
+<article><h3>物理求解</h3>
+<p>Newton + Warp 使用 CUDA，配置为每秒 60 帧、每帧 10 个子步、每子步 20 次迭代。这里的 60 是模拟时间设置。每版测试 3 次，记录预热编译缓存后的 75 帧求解循环耗时，不含进程启动、导入、视口与导出。</p>
+<p>原版 5.454 / 5.284 / 5.202 秒，优化版 5.230 / 5.336 / 5.192 秒。两组波动范围重叠，不能据此认定求解器获得加速。97 个求解器 Python 文件及所带依赖包与原版逐字节一致。</p></article></div>
+</section>
+<section id="quality">
+<h2>结果核验与限制</h2>
+<ul><li>共 454 项自动测试通过，另有 30 项裁片完整性检查通过。安装包没有上游网站文档，跳过 2 项文档一致性检查。</li>
+<li>90 片裁片生成 80,866 个点和 1,591 组缝合数据，284 个数组逐字节匹配。成衣顶点、边、面序、UV、平滑标记与裁片归属一致。模拟错误三角面时旧网格保留。</li>
+<li>实际视口对比包含透视、正交、线框、正反面、拉伸及选中显示。最终 GPU 路径的 10 组图像逐像素相同。关闭原生计算与新着色器后，10 组图像逐像素相同。另一次透视选中显示测试中，有 1 个像素的单通道相差 1/255。</li>
+<li>验证了局部视图、两个视图区分别隐藏、撤销保护、重复启停、几何与 UV 改动、预览回退、实际 ZIP 安装及版本切换。物理求解在相同输入下仍有重复运行差异。</li></ul>
+<details><summary>查看 6 次 CUDA 模拟之间的坐标偏差</summary>
+<p>对每一对模拟，将全部 76 帧对应顶点的三维距离换算为毫米。每对取全体距离的算术平均数，再按组取中位数。单点最大差值取组内最大值。各次输入相同，首帧一致，输出全部有限且最后一帧与实时输出一致。</p>
+<div class="scroll"><table class="little"><thead><tr><th>比较</th><th>成对比较次数</th><th>平均点距的中位数</th><th>单点最大差值</th></tr></thead><tbody><tr><td>原版重复运行</td><td>3</td><td>1.54 mm</td><td>20.61 mm</td></tr><tr><td>优化版重复运行</td><td>3</td><td>1.86 mm</td><td>21.67 mm</td></tr><tr><td>原版与优化版</td><td>9</td><td>1.65 mm</td><td>24.23 mm</td></tr></tbody></table></div><p class="muted">连续两次运行原版本身也有偏差。以上数字只描述本次场景，不能据此保证两次独立模拟逐帧一致。回放准确性使用同一份缓存另行验证。</p></details>
+</section>
+<section id="use"><h2>使用与回退</h2>
+<p>本机 Blender 5.3 已安装 <b>0.7.0+perf.1</b>。在带有 <code>AC9_Thickness</code> 的成衣上打开 <b>AC9 → Show in 3D → 快速预览（跳过视口厚度）</b>，英文界面显示 <b>Fast Preview (No Thickness)</b>。勾选后视口改为单层，取消勾选恢复厚度。开关会随对象修改器保存，不改变渲染可见性。重建成衣后请检查状态。</p>
+<p>加速库自动载入，缺失或不兼容时会回退至 Python 和 NumPy。还原前保存工程并完全退出 Blender。在这个交付目录中打开 PowerShell，保留两个 ZIP 和脚本，用下列命令切回原版。将 Original 换为 Performance 可重新切回性能版。检测到版本不匹配或本地改动时，脚本会停止。</p>
+<pre><code>..\release\Switch-AC9.ps1 -Build Original</code></pre>
+<details><summary>安装包与 SHA-256 校验值</summary>
+<p><a href="../release/ac9_cloth_sim-0.7.0-original.zip" download>ac9_cloth_sim-0.7.0-original.zip</a><br><code>a46a549f700ca44125d55ee344a53c312578281960d4cef0370b512ca4bbcdda</code></p><p><a href="../release/ac9_cloth_sim-0.7.0+perf.1-windows-x64.zip" download>ac9_cloth_sim-0.7.0+perf.1-windows-x64.zip</a><br><code>36e3c167ede4372f67fa4d9ffee503e91571a3ac58bbd57efa5e47fc4f97a458</code></p>
+<p>优化版保留原扩展 ID 与 GPL 许可，附 C 源码与编译脚本。此版本为本机修改版。上游更新可能覆盖修改。只在本机 Blender 5.3.0、Windows x64 与上述显卡上实测。</p></details>
+</section><footer>AC9 · 小岚 V034　/　2026.12.26　 ·　21 项对照测试</footer>
+</main></body></html>
