@@ -53,7 +53,13 @@ def _publish(stage, index, points):
 
 def _publish_layers(stage, transitions):
     """Publish activation steps before their first frame on either transport."""
-    rows = [dict(level=int(t['level']), first_step=int(t['first_step'])) for t in transitions]
+    rows = []
+    for t in transitions:
+        row = dict(level=int(t['level']), first_step=int(t['first_step']))
+        if 'locked' in t:
+            # An empty list means all prior panels are still available for dragging.
+            row['locked'] = t['locked']
+        rows.append(row)
     tmp = stage / 'layers_tmp.json'
     try:
         tmp.write_text(json.dumps({'transitions': rows}, separators=(',', ':')), encoding='utf8')

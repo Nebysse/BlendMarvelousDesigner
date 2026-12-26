@@ -8,7 +8,7 @@ import numpy as np
 from .core import LearnedOptimizer, load_weights, build_cloth_model, NedoSolver, SimConfig
 from .core.native_bridge import require_native_backend
 from .seams import close_seams
-from .elastic import Elasticity
+from .elastic import Elasticity, support_scales, tension_scales
 
 
 def y_up(points):
@@ -118,6 +118,11 @@ class Preview:
             self.hard[inds[weight > 0.]] = True
         pin = self.hard | self._held(self.frozen)
         no_merge = pin if separate is None else pin | separate
+        scales = tension_scales(names, cfg.get('nedo_tension', {}))
+        if scales is not None:
+            # A gathered seam must be able to shorten on the reinforced side.
+            # Keep the two charts coupled by stitches, without sharing mass.
+            no_merge = no_merge | (scales[self.part] > 1.)
         mapping = self.mapping = close_seams(y_up(self.start), faces, pairs, pinned=no_merge)
         s = mapping.pairs
         stitch = np.column_stack((s, s[:, 1])), np.zeros(len(s), 'f')
@@ -129,6 +134,8 @@ class Preview:
         self.support = float(cfg.get('nedo_support', 0.))
         if not (0 <= self.support <= 1):
             raise ValueError('支撑强度无效。')
+        local_support = cfg.get('nedo_piece_support', {})
+        support = support_scales(names, local_support, self.support)
         self.has_body = len(tris) > 0
         if fitted is None:
             fitted = bool(cfg.get('elastic')) or (self.has_body and (bool(len(pairs)) or count >= 12000))
@@ -208,10 +215,13 @@ class Preview:
         self.pin_targets = mapping.x[op.pin_indices].copy()
         self._prepare_tack(cfg)
         self.rest_force = None
-        if self.support:
+        if self.support or support is not None:
             self.rest_force = np.zeros((count, 4), dtype='f')
             self.rest_force[:, :3] = mapping.x
-            self.rest_force[:, 3] = op.vertex_mass * (1200. * self.support)
+            if support is None:
+                self.rest_force[:, 3] = op.vertex_mass * (1200. * self.support)
+            else:
+                self.rest_force[:, 3] = op.vertex_mass * 1200. * mapped(support)
         self.force = self.rest_force
         self._selection = None
         # An unforced, horizontal single sheet starts at exact rest. Learned
@@ -226,6 +236,8 @@ class Preview:
                                 iterations=self.iterations, gpu=str(backend.gpu_name), support=self.support,
                                 particles=count, verts=n, faces=len(faces), body_faces=len(tris),
                                 self_collision=True, dat_batches=batches, elastic=self.elastic.counts,
+                                nedo_tension=dict(self.elastic.tension),
+                                nedo_piece_support=dict(local_support),
                                 grip=self.elastic.grip, kinetic=self.elastic.kinetic,
                                 tack_requested=bool(cfg.get('nedo_tack')), tack_count=0,
                                 tack_candidates=len(self._tack_wait), merged_stitches=mapping.joined,

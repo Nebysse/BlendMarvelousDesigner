@@ -1291,6 +1291,16 @@ def set_piece_strengthen(context, sel, *, on=None, factor=None):
     _tag_redraw(context)
 
 
+def set_piece_nedo(context, names, key, value):
+    """Commit a selected-piece GPU control without rebuilding the garment."""
+    if not names:
+        return
+    spec = S.loads(S.dumps(store.get(context)[0]))
+    if S.set_nedo_value(spec, names, key, value):
+        store.put(context, spec, seams=False)
+        _tag_redraw(context)
+
+
 def set_piece_layer(context, sel, k):
     """Pieces `sel` and their pairs on layer `k` (spec pieces[].layer, 0 = not stored; user 2026-10-25,
     DECISIONS on layers 2026-10-25). The message, None when nothing is selected."""

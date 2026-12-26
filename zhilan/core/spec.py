@@ -23,6 +23,9 @@ external tool (MCP) all read and write the same thing.
                                             # "fabrics"; absent = the default_fabric_id (2026-10-20: it follows a
                                             # changed default)
          "strengthen": bool, "strengthen_factor": float, # optional; off / 5 by default, multiplier 1..100
+         "nedo_tension": float,             # GPU in-plane stiffness multiplier, 1 (default) to 6
+         "nedo_piece_support": float,       # minimum GPU support of the initial 3D shape, 0 (default) to 1
+         "nedo_follow": int,                # extra non-empty layers before freezing, 0 (default) to 255, -1 = always
          "bond_id": str,                    # optional (2026-10-25): its interlining, an id of "interlinings",
                                             # added to the fabric's weight and bending. A twin takes both alike.
                                             # Before 2026-10-25 "bond": {"preset", "name", "weight_gsm",
@@ -439,6 +442,64 @@ def piece_layer(pc):
         return int(pc.get('layer', 0) or 0)
     except (TypeError, ValueError):
         return 0
+
+
+NEDO_DEFAULTS = {'nedo_tension': 1.0, 'nedo_piece_support': 0.0, 'nedo_follow': 0}
+
+
+def nedo_value(pc, key):
+    """Validate stored data before sending it to a live GPU job."""
+    value = pc.get(key, NEDO_DEFAULTS[key])
+    if key == 'nedo_follow':
+        if type(value) is not int or not -1 <= value <= 255:
+            raise ValueError(f"{pc.get('name', '')} 的继续参与层数应为 -1 至 255 的整数")
+        return value
+    if key == 'nedo_piece_support':
+        if type(value) not in (float, int) or not 0 <= value <= 1:
+            raise ValueError(f"{pc.get('name', '')} 的局部保形应在 0 至 1 之间")
+    elif type(value) not in (float, int) or not 1 <= value <= 6:
+        raise ValueError(f"{pc.get('name', '')} 的抗拉倍率应在 1 至 6 之间")
+    return float(value)
+
+
+def set_nedo_value(spec, names, key, value):
+    """Edit only the named panels and linked mirror copies. Return whether anything changed."""
+    value = nedo_value({key: value}, key)
+    selected = set(names)
+    pcs = piece_index(spec)
+    if not selected.issubset(pcs):
+        raise ValueError("选中的裁片已不存在")
+    for a, b in twins(spec, any_state=True):
+        if a in selected or b in selected:
+            selected.update((a, b))
+    changed = False
+    for name in selected:
+        pc = pcs[name]
+        if value == NEDO_DEFAULTS[key]:
+            if key in pc:
+                del pc[key]
+                changed = True
+        elif pc.get(key) != value or type(pc[key]) is not type(value):
+            pc[key] = value
+            changed = True
+    return changed
+
+
+def nedo_piece_options(spec, names, sequential):
+    """Only include active pieces and non-default controls in the solver config."""
+    pcs = piece_index(spec)
+    result = {}
+    for key, default in NEDO_DEFAULTS.items():
+        if key == 'nedo_follow' and not sequential:
+            continue
+        values = {}
+        for name in names:
+            value = nedo_value(pcs.get(name, {}), key)
+            if value != default:
+                values[name] = value
+        if values:
+            result[key] = values
+    return result
 
 
 def set_piece_state(pc, state):

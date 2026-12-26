@@ -49,6 +49,8 @@ def draw(layout, context):
     options = layout.column()
     options.enabled = _running is None
     options.prop(p, 'nedo_layer_seconds', text='每层至少（秒）')
+    if p.nedo_layer_seconds < 2.0:
+        options.label(text='平片复算每层至少等待 2 秒', icon='INFO')
     options.label(text='缝口收拢且稳定后才放下一层')
     options.label(text='已缝层固定并参与碰撞')
     row = layout.row()
@@ -114,7 +116,7 @@ class ZHILAN_OT_SewFlat(bpy.types.Operator):
             script = Path(__file__).resolve().parent / 'solver' / 'sew_flat.py'
             python = Path(sys.prefix) / 'bin' / 'python.exe'
             args = [str(python), '-I', '-B', '-X', 'utf8', str(script), '--job', str(source.parent),
-                    '--out', str(self.out), '--delay', str(round(p.nedo_layer_seconds*30)*6)]
+                    '--out', str(self.out), '--delay', str(max(360, round(p.nedo_layer_seconds*30)*6))]
             self.status = '正在校验二维纸样…'
             with self.log.open('xb') as f:
                 self.proc = subprocess.Popen(args, cwd=self.folder, stdout=f, stderr=subprocess.STDOUT,

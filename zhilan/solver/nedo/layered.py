@@ -19,6 +19,29 @@ def layer_schedule(cfg):
     return tuple(used)
 
 
+def _last_active(cfg, schedule, levels):
+    """Inclusive last stage per piece. A gap in layer numbering costs no stage."""
+    entered = np.searchsorted(schedule, levels)
+    if not cfg.get('nedo_freeze_done'):
+        return np.full_like(entered, len(schedule)-1)
+    follow = cfg.get('nedo_follow', {})
+    last = entered.copy()
+    for i, name in enumerate(cfg['nedo_names']):
+        count = follow.get(name, 0)
+        if (not isinstance(count, (int, np.integer)) or isinstance(count, bool)
+                or not -1 <= count <= 255):
+            raise ValueError(f'{name} 继续参与层数应为 0–255 或 -1（持续参与）。')
+        last[i] = len(schedule)-1 if count == -1 else min(entered[i]+count, len(schedule)-1)
+    return last
+
+
+def _stage_p95(values, carried):
+    # A large new panel must not hide motion or seam gaps in a few earlier cuffs.
+    if carried.any() and not carried.all():
+        return max(np.quantile(values[carried], .95), np.quantile(values[~carried], .95))
+    return np.quantile(values, .95)
+
+
 class LayeredPreview:
     """Keep the display, grabs and cache in original vertex order throughout."""
     def __init__(self, scene, avatar, cfg, hook=None):
@@ -34,7 +57,12 @@ class LayeredPreview:
         self.hook = hook
         self.cfg = cfg
         self.names = cfg['nedo_names']
+        for option in ('nedo_follow', 'nedo_tension', 'nedo_piece_support'):
+            values = cfg.get(option, {})
+            if not isinstance(values, dict) or set(values).difference(self.names):
+                raise ValueError(f'{option} 应为当前裁片名到参数的映射，请检查裁片。')
         self.level = np.array([cfg['layers'].get(n, 0) for n in self.names], dtype='i')
+        self.last_active = _last_active(cfg, self.schedule, self.level)
         self.initial = _points(scene['Xinit'], '服装')
         self.start = self.initial / np.float32(1000.)
         size = len(self.start)
@@ -52,9 +80,13 @@ class LayeredPreview:
                                                       (len(self.seams) or size >= 12000))
         self.lengths = np.diff(np.r_[self.offs, size])
         self.vlevel = np.repeat(self.level, self.lengths)
+        self.vlast = np.repeat(self.last_active, self.lengths)
         # Never weld a new panel to an old one using its original position.
         # Cross-layer seams enter as springs only when both ends are present.
         cross = self.vlevel[self.seams[:, 0]] != self.vlevel[self.seams[:, 1]]
+        # Two panels entering together may stop at different stages. A weld
+        # would pin the moving side as soon as its neighbour was locked.
+        cross |= self.vlast[self.seams[:, 0]] != self.vlast[self.seams[:, 1]]
         self.no_weld = np.full(size, bool(cfg.get("nedo_strict_flat")), bool)
         self.no_weld[self.seams[cross].ravel()] = True
         self.index = -1
@@ -92,6 +124,9 @@ class LayeredPreview:
                 pins.append(dict(pin, verts=mapped[active], w=w[active]))
         cfg = dict(self.cfg, nedo_names=names, pins=pins,
                    elastic=[e for e in self.cfg.get('elastic', ()) if e['piece'] in names])
+        for key in ('nedo_follow', 'nedo_tension', 'nedo_piece_support'):
+            if key in self.cfg:
+                cfg[key] = {n: self.cfg[key][n] for n in names if n in self.cfg[key]}
         return scene, cfg, vertices, faces, lookup
 
     def _inherit(self, old, new, lookup, faces):
@@ -103,22 +138,28 @@ class LayeredPreview:
         if not np.array_equal(into[old.mapping.forward], new.mapping.forward[lookup[self.vertices]]):
             raise ValueError('顺序层切换时缝线拓扑改变，请检查跨层缝线。')
         dst.positions[into] = src.positions
-        if self.cfg.get('nedo_strict_flat') or self.cfg.get('nedo_freeze_done'):
-            # Already accepted panels are stationary collision geometry. Each
-            # new independent paper group starts with its own optimizer scale.
-            dst.prev_frame_pos[into] = src.positions
+        new.tacked[into] = old.tacked
+        new._sync_pins()
+        dst.prev_frame_pos[into] = src.positions
+        if self.cfg.get('nedo_freeze_done'):
+            # Locked panels start and stay at their last solved position.
+            # Transfer history only to particles still free to move.
+            source = np.flatnonzero(~new.op.model.pinned[into])
+        elif self.cfg.get('nedo_strict_flat'):
+            source = slice(0)  # Legacy independent flat stages reset all velocities.
         else:
+            source = slice(None)
+        target = into[source]
+        if len(target):
             for key in ('velocity', 'previous_velocity', 'prev_frame_pos'):
-                getattr(dst, key)[into] = getattr(src, key)
+                getattr(dst, key)[target] = getattr(src, key)[source]
             for key in ('last_gradient', 'last_update'):
-                getattr(dst.history, key)[into] = getattr(src.history, key)
+                getattr(dst.history, key)[target] = getattr(src.history, key)[source]
             dst.log_scale6[:] = src.log_scale6
             dst.frame = src.frame
             dst.prev_frame_substeps = src.prev_frame_substeps
         new._flat_rest = False
         new._motion_start = dst.frame
-        new.tacked[into] = old.tacked
-        new._sync_pins()
         new.diagnostics['tack_count'] = int(new.tacked.sum())
         new._inherit_tack(old, into)
         new.elastic.inherit(old.elastic, np.searchsorted(faces, self.faces_active))
@@ -148,30 +189,26 @@ class LayeredPreview:
         try:
             if self.live is not None:
                 new.params(self.live)
+            self.locked = frozenset(self.names[i] for i in np.flatnonzero(self.last_active < index))
             if old:
+                if self.locked:
+                    new.params({'frozen': self.locked | new.frozen})
                 self._inherit(old, new, lookup, faces)
-            if old and self.cfg.get('nedo_freeze_done'):
-                self.locked = frozenset(old.names)
-                new.params({'frozen': self.locked | new.frozen})
-                held = new.op.model.pinned
-                new.state.velocity[held] = 0.
-                new.state.previous_velocity[held] = 0.
             self.index = index
             self.advance = False
             self.entered = self.steps
             self.entered_at = perf_counter()
-            self.reference = None
-            self.calm = 0
-            self.moving = np.flatnonzero(self.vlevel == level)
-            self.sewn = self.seams[np.max(self.vlevel[self.seams], axis=1) == level]
             self.vertices, self.faces_active, self.lookup = vertices, faces, lookup
             self.current = new
+            self._fit_group()
             if self.hook:
                 self.hook(new, index, vertices)
             if self.grabbing:
                 self.grab(self.grabbing)
             self.transitions.append(dict(level=int(level), first_step=self.steps+1,
                 pieces=len(new.names), vertices=len(vertices), faces=len(faces),
+                locked=sorted(self.locked),
+                following=sorted(set(old.names)-new.frozen) if old else [],
                 seams=len(scene['E_st']), setup_s=round(perf_counter()-t0, 4)))
             self.diagnostics.update(new.diagnostics)
             self.diagnostics.update(verts=len(self.start), faces=len(self.faces),
@@ -181,11 +218,31 @@ class LayeredPreview:
             self.current = None
             raise
 
+    def _fit_group(self):
+        level = self.schedule[self.index]
+        moving = self.vlevel == level
+        if self.cfg.get('nedo_freeze_done'):
+            # A manually frozen follower must not block the next stage on
+            # a prior seam whose other endpoint has also stopped moving.
+            previous = [rank < level and n not in self.current.frozen
+                        for n, rank in zip(self.names, self.level)]
+            moving |= np.repeat(previous, self.lengths)
+        self.moving = np.flatnonzero(moving)
+        self.sewn = self.seams[moving[self.seams].any(axis=1) &
+                               (self.vlevel[self.seams] <= level).all(axis=1)]
+        self.carried = self.vlevel[self.moving] < level
+        self.carried_seams = (self.vlevel[self.sewn] < level).all(axis=1)
+        self.reference = None
+        self.calm = 0
+
     def params(self, live):
         self.live = {**(self.live or {}), **live}
         if self.locked and 'frozen' in live:
             live = dict(live, frozen=self.locked.union(live['frozen']))
+        was_frozen = self.current.frozen
         self.current.params(live)
+        if self.cfg.get('nedo_follow') and was_frozen != self.current.frozen:
+            self._fit_group()
 
     def grab(self, data):
         if data and not data.get('stroke'):
@@ -204,11 +261,11 @@ class LayeredPreview:
         if prev is None:
             return False
         delta = np.linalg.norm(v - prev, axis=1)
-        speed = float(np.quantile(delta, .95)) * self.fps / self.window
+        speed = float(_stage_p95(delta, self.carried)) * self.fps / self.window
         p95 = peak = 0.
         if len(self.sewn):
             gap = np.linalg.norm(x[self.sewn[:,0]]-x[self.sewn[:,1]], axis=1) * 1000.
-            p95, peak = float(np.quantile(gap, .95)), float(np.max(gap))
+            p95, peak = float(_stage_p95(gap, self.carried_seams)), float(np.max(gap))
         stable = speed <= .10 and p95 <= 6. and peak <= 12. and not self.grabbing
         self.calm = self.calm + 1 if stable else 0
         self.transitions[-1].update(last_check=age, speed95_m_s=round(speed,5),

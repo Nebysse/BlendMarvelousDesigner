@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Directional elasticity in the rest metric. All lengths in AC9's 2D chart are mm."""
 import ctypes
+from numbers import Real
 import numpy as np
 
 
@@ -91,6 +92,30 @@ def closed_bands(uv,pairs,part,names):
     return result
 
 
+def support_scales(names, local, base):
+    """Local support can preserve a puff without holding the entire dress."""
+    if not isinstance(local, dict) or not local.keys() <= set(names):
+        raise ValueError('局部保形必须按当前裁片名称设置。')
+    for name, value in local.items():
+        if isinstance(value, bool) or not isinstance(value, Real) or not 0. <= value <= 1.:
+            raise ValueError(f'裁片 {name} 的局部保形必须在 0–1 之间。')
+    if all(value <= base for value in local.values()):
+        return None
+    return np.array([max(base, local.get(n, 0.)) for n in names], dtype='f')
+
+
+def tension_scales(names, tension):
+    """Validate material coefficients before building the temporary seam mesh."""
+    if not isinstance(tension, dict) or not tension.keys() <= set(names):
+        raise ValueError('抗拉倍率必须按当前裁片名称设置。')
+    for name, value in tension.items():
+        if isinstance(value, bool) or not isinstance(value, Real) or not 1. <= value <= 6.:
+            raise ValueError(f'裁片 {name} 的抗拉倍率必须在 1–6 之间。')
+    if all(value == 1. for value in tension.values()):
+        return None
+    return np.array([tension.get(n, 1.) for n in names], dtype='f')
+
+
 class Elasticity:
     """Compile only the affected faces, keeping chart IDs from before the seam merge."""
     def __init__(self, cfg, scene, faces, part, model):
@@ -101,6 +126,15 @@ class Elasticity:
         self.uv = np.asarray(scene['flat'],float) if 'flat' in scene else None
         self.base = model.dm_inverse.copy()
         self.area = model.face_area.copy()
+        self.tension = cfg.get('nedo_tension', {})
+        scales = tension_scales(self.names, self.tension)
+        # Use the paper face's owner, independent of temporary seam topology.
+        self.weights = None if scales is None else scales[part[faces[:, 0]]]
+        # The native membrane kernel integrates its in-plane energy with
+        # face_area. Vertex areas (mass), bend weights, rest lengths, contact
+        # friction and any explicit elastic ratios stay independent.
+        if self.weights is not None:
+            model.face_area[:] = self.area * self.weights
         self.auto = (closed_bands(self.uv,scene['E_st'],part,self.names)
                      if cfg.get('nedo_pattern_bands',False) else {})
         self.edge = []
@@ -180,6 +214,10 @@ class Elasticity:
                 frames = max(frames,int(entry.get('frames',0)))
             self.counts[name] = self.counts.get(name,0)+len(fi)
         active = np.flatnonzero(mask)
+        if self.weights is not None:
+            # Always compose from the unweighted chart, including on a live
+            # elastic edit/removal. Keep the existing sixfold solver ceiling.
+            areas = np.minimum(areas * self.weights, self.area * 6.)
         mask[self.selected] = True
         self._limits_pending = True
         self._upload_grip = True

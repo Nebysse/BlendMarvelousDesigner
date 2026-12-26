@@ -285,6 +285,33 @@ def _set_layer(self, v):
         _ops().set_piece_layer(bpy.context, sel, int(v))
 
 
+def _nedo_getter(key):
+    def get(self):
+        from .core import spec as S
+        from . import store
+        from .tools import selection
+        spec = store.get(bpy.context)[0]
+        if spec is None:
+            return S.NEDO_DEFAULTS[key]
+        lead = selection.piece_selection(bpy.context, spec)[1]
+        try:
+            return S.nedo_value(S.piece_index(spec).get(lead, {}), key)
+        except ValueError:
+            # A malformed imported value can still be replaced from the panel.
+            return S.NEDO_DEFAULTS[key]
+    return get
+
+
+def _nedo_setter(key):
+    def set_selected(self, value):
+        from .tools import selection
+        from .dress import ZHILAN_OT_SimDress
+        if not ZHILAN_OT_SimDress.running():
+            names = selection.piece_selection(bpy.context)[0]
+            _ops().set_piece_nedo(bpy.context, names, key, value)
+    return set_selected
+
+
 def _placed(key):
     spec, n, _ = _act()
     return float(((spec or {}).get('placement', {}).get(n) or {}).get(key, 0.0))
@@ -735,8 +762,17 @@ class ZhilanProps(PropertyGroup):
     nedo_flat_object: StringProperty(name="平片回放对象", default="", options={'HIDDEN'})
     nedo_sequential: BoolProperty(name="顺序层", default=False, options=set(),
         description="按层号从小到大依次开始模拟，同层同时开始。关闭时所有层一起开始，保留已分配的层号")
-    nedo_layer_seconds: FloatProperty(name="每层至少（秒）", default=2.5, min=2.0, max=10.,
-        precision=1, step=10, options=set(), description="上一层达到最短时间且缝口、运动稳定后固定，下一层才开始")
+    nedo_layer_seconds: FloatProperty(name="每层至少（秒）", default=2.5, min=1.0, max=10.,
+        precision=1, step=10, options=set(), description="达到最短时间且缝口、运动稳定后，下一层才能开始。平片复算至少等待 2 秒")
+    nedo_tension: FloatProperty(name="抗拉倍率", min=1., max=6., default=1., precision=2, step=10,
+        get=_nedo_getter('nedo_tension'), set=_nedo_setter('nedo_tension'), options=set(),
+        description="提高所选裁片的面内刚度，保持原长设定。1 为默认值。可单独加强袖口带，镜像配对同步")
+    nedo_piece_support: FloatProperty(name="局部保形", min=0., max=1., default=0., precision=2, step=1,
+        get=_nedo_getter('nedo_piece_support'), set=_nedo_setter('nedo_piece_support'), options=set(),
+        description="适用于已预摆出弧度的裁片，例如泡泡袖。取此值和全局「保持初始形状」的较大值，镜像配对同步")
+    nedo_follow: IntProperty(name="继续参与层数", min=-1, max=255, default=0,
+        get=_nedo_getter('nedo_follow'), set=_nedo_setter('nedo_follow'), options=set(),
+        description="本层完成后，所选裁片继续参与的后续非空层数。0 为立即固定，-1 为持续参与。镜像配对同步，手动固定优先")
     nedo_ordered_radial: BoolProperty(name="环绕裙层序（CPU 实验）",default=False,
         description="仅用于围绕同一垂直轴的多层裙：之前层固定后，下一层沿径向保持在其外侧")
     nedo_radial_center_mm: FloatVectorProperty(name="环绕中心 XY (mm)",size=2,default=(0.,0.),precision=2)

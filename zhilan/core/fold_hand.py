@@ -32,10 +32,10 @@ def set_hand(line, h):
 def shape_only(piece):
     """The piece dict with its lines' hands left out, for the keys that stand for the pattern's shape (the mesh, the
     shape kept before sewing, the carry): a hand names a fold's sides and moves nothing."""
-    # The cutting margin is outside the simulated sewing line. Keep edits to
-    # it out of the meshing, pre-sew and carry keys without mutating the spec.
-    if 'seam_allowance_mm' in piece:
-        piece = {k: v for k, v in piece.items() if k != 'seam_allowance_mm'}
+    # Cutting margins and solver-only controls leave the mesh and its pre-sew shape intact.
+    excluded = ('seam_allowance_mm', 'nedo_tension', 'nedo_piece_support', 'nedo_follow')
+    if any(k in piece for k in excluded):
+        piece = {k: v for k, v in piece.items() if k not in excluded}
     its = piece.get('internals')
     ignored = {HAND_KEY, 'mirror_id'}
     if not its or not any(ignored.intersection(it) for it in its):

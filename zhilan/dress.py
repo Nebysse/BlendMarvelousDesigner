@@ -3489,6 +3489,8 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
                                nedo_layer_delay=int(np.ceil(fps * seconds)), nedo_live_seconds=seconds)
                 cs['nedo_schedule'] = schedule
                 cs['nedo_layers'] = {n: layers_.get(n, 0) for n in names}
+        if _backend == 'GPU':
+            options.update(S.nedo_piece_options(spec, names, options.get('nedo_sequential', False)))
         if _backend=='CPU' and props.nedo_ordered_radial and options.get('nedo_sequential'):
             options['ordered_radial_center_mm']=list(map(float,props.nedo_radial_center_mm))
         cs.update(options)
@@ -5354,6 +5356,7 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
 
     def _sync_layer(self, step):
         index = self._layer_no
+        locked = None
         if step:
             now = time.monotonic()
             if (index+1 >= len(self._order) or step < self._layer_first+self._delay
@@ -5368,13 +5371,18 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
                         break
                     index = i
                     self._layer_first = event['first_step']
+                    locked = event.get('locked')
             except (OSError, KeyError, ValueError, TypeError):
                 return
         if index != self._layer_no or step == 0:
             self._layer_no = index
             layer = self._order[index]
             self._waiting = frozenset(n for n, k in self.info['settings']['nedo_layers'].items() if k > layer)
-            self._locked_layers = frozenset(n for n, k in self.info['settings']['nedo_layers'].items() if k < layer)
+            # The GPU may keep a sleeve active beyond its own layer. Hit tests
+            # must use the same lock set as the step currently on screen.
+            if locked is None:
+                locked = (n for n, k in self.info['settings']['nedo_layers'].items() if k < layer)
+            self._locked_layers = frozenset(locked)
             self._stroke_bvh = None
 
     def _poll(self, context):

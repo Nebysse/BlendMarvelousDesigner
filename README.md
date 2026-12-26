@@ -14,9 +14,13 @@
 .\scripts\build.ps1 -Blender 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' -Test
 ```
 
-1. 在 Blender 偏好设置的扩展菜单中选择「从磁盘安装」，选取 `dist/zhilan-0.9.1-alpha.4-windows-x64.zip`。GitHub 的 Code 下载包包含整个仓库，不能直接安装。扩展入口和清单位于 [zhilan/](zhilan/)，参见 [Blender 扩展文档](https://docs.blender.org/manual/zh-hans/5.3/advanced/extensions/getting_started.html)。
+1. 在 Blender 偏好设置的扩展菜单中选择「从磁盘安装」，选取 `dist/zhilan-0.9.1-alpha.5-windows-x64.zip`。GitHub 的 Code 下载包包含整个仓库，不能直接安装。扩展入口和清单位于 [zhilan/](zhilan/)，参见 [Blender 扩展文档](https://docs.blender.org/manual/zh-hans/5.3/advanced/extensions/getting_started.html)。
 2. 启用「织岚」，新建工程或打开半裙示例。旧版工程无需迁移到本项目，当前版本不提供旧版兼容入口。
 3. 在三维视图按 **N → 织岚 → 精确制版**。点击 **编辑轮廓与曲线**，选中边后按 **C** 转换直线与曲线。拖动方柄或输入控制柄偏移量，按住 Shift 加选第二条边量角。
+
+## GPU 裁片抗拉与延后冻结
+
+在「弹性与贴合」选中袖口带，调高 **抗拉倍率**。选中泡袖，用 **局部保形** 维持预摆放的蓬量。在「顺序层」选中袖口带和泡袖，把 **继续参与层数** 设为 1，下一层衣身落下时袖子还能避让。参数保存在纸样中，可多选并同步镜像配对。详见[使用指南](zhilan/织岚使用指南.md#顺序层)。
 
 ## CPU 后备模拟
 
@@ -32,7 +36,7 @@ Windows 可用构建脚本的 `-Cpu` 运行同一 CPU 验收测试。
 
 ## 分支和许可证
 
-- `main` 为 0.9.1-alpha.4 开发主线（CPU 后备、独立裁片网格、Agent API 与实验性抽褶）。历史稳定节点仍可从 v0.9.0 标签取回。
+- `main` 为 0.9.1-alpha.5 开发主线（GPU 裁片抗拉与延后冻结）。历史稳定节点仍可从 v0.9.0 标签取回。
 - `experiment/layered-sewing` 为 0.9.1-alpha.1 顺序分层缝合实验，完整服装验收仍待完成。
 - 标签 `archive/2026-12-26`、`v0.8.4`、`v0.8.5-dev` 保存原始资料和两个历史版本。八个历史 ZIP 仅在原工作站保留，[校验值](SHA256SUMS.txt)可供核对。历史切换脚本依赖本机文件。
 - 项目基于 AC9 Cloth Sim 和 NeDO 开发，采用 [GPL-3.0-or-later](LICENSE)。第三方组件和素材见 [授权说明](zhilan/THIRD_PARTY_NOTICES.txt)。

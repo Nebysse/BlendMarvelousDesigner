@@ -131,6 +131,18 @@ def live_icon(live):
     return LIVE_ICON if live else 'NONE'
 
 
+def _nedo_field(layout, props, spec, selected, key):
+    pcs = S.piece_index(spec)
+    row = layout.row(align=True)
+    row.enabled = bool(selected)
+    row.prop(props, key)
+    try:
+        if len({S.nedo_value(pcs[n], key) for n in selected}) > 1:
+            row.label(text='混合')
+    except ValueError as exc:
+        layout.label(text=str(exc), icon='ERROR')
+
+
 def draw_sequence_layers(layout, context, spec, run):
     p = context.scene.zhilan
     head, body = layout.panel('zhilan_sequence_layers', default_closed=True)
@@ -144,7 +156,7 @@ def draw_sequence_layers(layout, context, spec, run):
     delay = body.row()
     delay.enabled = p.nedo_sequential
     delay.prop(p, 'nedo_layer_seconds')
-    body.label(text='小号先缝，稳定后固定，跳过空层' if p.nedo_sequential else '未启用，各层会同时开始', icon='INFO')
+    body.label(text='小号先缝，稳定后进入下一层，跳过空层' if p.nedo_sequential else '未启用，各层会同时开始', icon='INFO')
 
     if spec.get('garments'):
         from ..core import bom_to_spec as BS
@@ -170,6 +182,9 @@ def draw_sequence_layers(layout, context, spec, run):
         body.label(text=f'已选 {len(selected)} 片 · {where}')
     else:
         body.label(text='请先在视图中选择裁片，可多选')
+    if p.nedo_backend == 'GPU' and p.nedo_sequential:
+        _nedo_field(body, p, spec, selected, 'nedo_follow')
+        body.label(text='0 立即固定，-1 持续参与')
     buttons = body.column(align=True)
     buttons.enabled = bool(selected)
     buttons.label(text='分配到层号（镜像配对同步）')
@@ -256,6 +271,12 @@ def draw_run(layout,context,status=True):
     if body:
         body.enabled=not run
         body.prop(p,'nedo_paper_rest',text='按二维纸样原长受力')
+        if p.nedo_backend == 'GPU':
+            selected = SEL.piece_selection(context, spec)[0]
+            body.label(text=f'已选 {len(selected)} 片 · 镜像配对同步' if selected else '选择裁片调整抗拉与保形，可多选')
+            _nedo_field(body, p, spec, selected, 'nedo_tension')
+            _nedo_field(body, p, spec, selected, 'nedo_piece_support')
+            body.label(text='局部保形适用于预摆出弧度的裁片')
         if p.nedo_backend=='CPU':
             body.prop(p,'nedo_body_recovery_mm')
             if p.nedo_sequential:

@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from zhilan import dress
 from zhilan.core import allowance, pattern_build, precision, prepare_plan, spec
 from zhilan.solver.nedo.engine import Preview
+from zhilan.solver.nedo.layered import LayeredPreview
 
 
 def build_sample():
@@ -69,7 +70,37 @@ def simulate(mesh, tier):
           f"{len(gaps)} steps | max gap in mm: start 20, first {gaps[0]:.4f}, last six {max(gaps[-6:]):.4f}")
 
 
+def simulate_follow(mesh):
+    """Use real GPU state at a layer change, including the old sheet's support."""
+    scene = dict(Xinit=mesh.initial, F=mesh.triangles, offs=mesh.offsets,
+                 E_st=mesh.stitches, flat=mesh.flat)
+    avatar = dict(body_co=np.empty((0, 3)), body_tri=np.empty((0, 3), dtype=np.int32))
+    sleeve, cuff = mesh.names
+    cfg = dict(live=True, fps=60, nedo_mode="BALANCED", nedo_names=mesh.names,
+               nedo_paper_rest=True, gravity_z=-9.81, nedo_sequential=True,
+               layers={sleeve: 0, cuff: 5}, nedo_layer_delay=4, nedo_freeze_done=True,
+               nedo_tension={cuff: 6.}, nedo_piece_support={sleeve: .5})
+    split = mesh.offsets[1]
+    for follow in (0, 1):
+        with LayeredPreview(scene, avatar, dict(cfg, nedo_follow={sleeve: follow})) as sim:
+            for _ in range(4):
+                start = sim.step().copy()
+            assert sim.current.diagnostics["nedo_tension"] == {}
+            for _ in range(5):
+                end = sim.step()
+            assert sim.transitions[-1]["following"] == ([sleeve] if follow else [])
+            p = sim.current
+            assert p.diagnostics["gpu_only"] and p.diagnostics["nedo_tension"] == {cuff: 6.}
+            np.testing.assert_allclose(p.rest_force[:split, 3], 600. * p.op.vertex_mass[:split])
+            np.testing.assert_array_equal(p.rest_force[split:, 3], 0.)
+            assert np.isfinite(end).all()
+            delta = abs(end[:split] - start[:split]).max()
+            assert (delta > 1.e-5 if follow else delta < 1.e-7), (follow, delta)
+            print(f"GPU layer follow {follow} | previous sheet motion {delta*1000:.4f} mm")
+
+
 if __name__ == "__main__":
     sample = build_sample()
     for mode in ("QUICK", "BALANCED"):
         simulate(sample, mode)
+    simulate_follow(sample)
