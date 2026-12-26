@@ -1,0 +1,2 @@
+织岚 0.9.0
+基于 AC9 Cloth Sim 0.7.0 与 NeDO，Windows x64，OpenCL GPU

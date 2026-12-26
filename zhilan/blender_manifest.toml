@@ -1,0 +1,20 @@
+schema_version = "1.0.0"
+id = "zhilan"
+version = "0.9.0"
+name = "织岚"
+tagline = "二维精确制版、三维缝合和 GPU 布料模拟"
+maintainer = "织岚（本地开发版）"
+type = "add-on"
+blender_version_min = "5.3.0"
+license = ["SPDX:GPL-3.0-or-later"]
+tags = ["Physics", "Modeling"]
+platforms = ["windows-x64"]
+copyright = ["2026 OpenFashion (AC9)"]
+[permissions]
+files = "在本机读写纸样、模拟缓存和服装工程"
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/", "*.pyc", "*.pyo", ".*", "*.zip", "*.blend[0-9]*",
+  "*.obj", "*.lib", "*.exp", "*.pdb", "*.tmp", "*~",
+]
