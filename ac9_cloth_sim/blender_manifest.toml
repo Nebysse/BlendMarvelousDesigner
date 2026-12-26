@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "ac9_cloth_sim"
-version = "0.8.4"
+version = "0.8.5"
 name = "织岚 · NeDO 布料"
 tagline = "用 GPU 缝合裁片、调整弹性并在角色身上模拟布料"
 maintainer = "织岚（本地开发版）"

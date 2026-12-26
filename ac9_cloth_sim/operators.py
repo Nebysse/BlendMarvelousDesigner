@@ -1312,15 +1312,66 @@ def set_piece_layer(context, sel, k):
     return tx("{0} piece(s): layer {1}", len(both), int(k))
 
 
+class AC9_OT_SimSequenceLayer(bpy.types.Operator):
+    """为所选裁片分配模拟顺序，或选取同一层的裁片"""
+    bl_idname = "ac9_cloth_sim.sequence_layer"
+    bl_label = "顺序层"
+    bl_options = {'UNDO', 'INTERNAL'}
+
+    action: EnumProperty(items=[('SET', "分配", ""), ('SELECT', "选取", ""), ('CLEAR', "归零", "")],
+                         default='SET', options={'SKIP_SAVE'})
+    layer: bpy.props.IntProperty(name="层号", min=0, max=9, options={'SKIP_SAVE'})
+    extend: bpy.props.BoolProperty(default=False, options={'HIDDEN', 'SKIP_SAVE'})
+
+    @classmethod
+    def description(cls, context, properties):
+        k = properties.layer
+        if properties.action == 'SELECT':
+            return f"选中第 {k} 层的所有裁片，按住 Shift 可追加选择"
+        if properties.action == 'CLEAR':
+            return f"将第 {k} 层的裁片及其镜像配对移回第 0 层，保留裁片和缝线"
+        return f"将所选裁片及其镜像配对移到第 {k} 层，启用顺序层后生效"
+
+    @classmethod
+    def poll(cls, context):
+        from .dress import AC9_OT_SimDress
+        return not AC9_OT_SimDress.running() and store.text(context) is not None
+
+    def invoke(self, context, event):
+        self.extend = event.shift
+        return self.execute(context)
+
+    def execute(self, context):
+        spec = store.get(context)[0]
+        if spec is None:
+            return {'CANCELLED'}
+        if self.action == 'SET':
+            names = SEL.piece_selection(context, spec)[0]
+        else:
+            names = [pc['name'] for pc in spec['pieces'] if S.piece_layer(pc) == self.layer]
+        if not names:
+            self.report({'WARNING'}, "请先选择裁片" if self.action == 'SET' else "这一层没有裁片")
+            return {'CANCELLED'}
+        if self.action == 'SELECT':
+            SEL.apply(context, names, 'ADD' if self.extend else 'SET', active=names[0], interaction=True)
+            _tag_redraw(context)
+        else:
+            msg = set_piece_layer(context, names, 0 if self.action == 'CLEAR' else self.layer)
+            self.report({'INFO'}, msg)
+        return {'FINISHED'}
+
+
 class AC9_OT_SimLayersToZero(bpy.types.Operator):
-    """Set every piece's layer back to 0 (once the garment has settled; nothing turns the layers off by itself)"""
+    """将当前服装的所有裁片移回第 0 层，保留裁片和缝线"""
     bl_idname = "ac9_cloth_sim.layers_to_zero"
-    bl_label = "All Layers to 0"
-    bl_translation_context = CTX
+    bl_label = "全部归零"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
     def poll(cls, context):
+        from .dress import AC9_OT_SimDress
+        if AC9_OT_SimDress.running():
+            return False
         spec = store.get(context)[0]
         return spec is not None and any(bom_to_spec.S.piece_layer(p) for p in spec.get('pieces', []))
 
@@ -1328,7 +1379,7 @@ class AC9_OT_SimLayersToZero(bpy.types.Operator):
         spec, _ = store.get(context)
         names = [p['name'] for p in spec['pieces'] if bom_to_spec.S.piece_layer(p)]
         set_piece_layer(context, set(names), 0)
-        self.report({'INFO'}, MSG.message("{0} piece(s): layer 0", len(names)))
+        self.report({'INFO'}, f"已将 {len(names)} 片移回第 0 层")
         return {'FINISHED'}
 
 
@@ -2236,7 +2287,7 @@ class AC9_OT_SimInterliningSelect(bpy.types.Operator):
 
 
 CLASSES = (AC9_OT_SimSetUnits, AC9_OT_SimFoldMatchMirror, AC9_OT_SimLayersToZero, AC9_OT_SimProposeRoles,AC9_OT_SimSetRole, AC9_OT_SimSetStart, AC9_OT_SimImportBOM, AC9_OT_SimUseSelectedPieces, AC9_OT_SimGarmentFromSelection,
-           AC9_OT_SimSelectGarment, AC9_OT_SimRenameGarment, AC9_OT_SimSwitchGarment, AC9_OT_SimEnableAllPieces,
+           AC9_OT_SimSequenceLayer, AC9_OT_SimSelectGarment, AC9_OT_SimRenameGarment, AC9_OT_SimSwitchGarment, AC9_OT_SimEnableAllPieces,
            AC9_OT_SimSeamsFromBOM, AC9_OT_SimReadDrape, AC9_OT_SimSeamEdit, AC9_OT_SimSeamPath, AC9_OT_SimSeamPathPart, AC9_OT_SimSeamAttach, AC9_OT_SimSeamAttachUntil, AC9_OT_SimSetFold, AC9_OT_SimPiecesOnOff, AC9_OT_SimFreeze, AC9_OT_SimPieceState, AC9_OT_SimInvertPieceSelection, AC9_OT_SimSelectPiece, AC9_OT_SimRefresh,
            AC9_OT_SimPieceMesh, AC9_OT_SimPieceElastic, AC9_OT_ElasticEdge, AC9_OT_SimPieceFabric, AC9_OT_SimPieceInterlining,
            AC9_OT_SimFabricAdd, AC9_OT_SimFabricRemove, AC9_OT_SimFabricDefault, AC9_OT_SimFabricSelect, AC9_OT_SimColliderSelect, AC9_OT_SimFabricNew,

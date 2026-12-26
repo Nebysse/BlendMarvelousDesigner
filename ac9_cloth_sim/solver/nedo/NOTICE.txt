@@ -1,4 +1,4 @@
-织岚 · NeDO 布料 0.8.4
+织岚 · NeDO 布料 0.8.5
 This is a local modification of AC9 Cloth Sim 0.7.0. It is not an upstream release.
 
 The NeDO OpenCL solver, C sources, selected core Python modules and the unchanged
@@ -36,3 +36,6 @@ Local changes in 0.8.4
 The Blender operator uses unmodified left drag and right-click release of
 grab mode, following BlenNedo. The native goals now drive a bounded NeDO
 OpenCL prediction before collision processing. The local GPU ABI is 3.
+
+Local changes in 0.8.5
+Ordered GPU activation and per-stage convergence, frozen collision geometry, strict flat pattern reconstruction, validation and batch PC2 replay. ABI remains 3.

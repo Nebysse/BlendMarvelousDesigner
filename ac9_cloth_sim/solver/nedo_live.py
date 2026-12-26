@@ -9,6 +9,7 @@ import time
 import numpy as np
 
 from nedo.engine import Preview
+from nedo.layered import LayeredPreview, layer_schedule
 
 
 def _report(stage, report):
@@ -48,6 +49,18 @@ def _publish(stage, index, points):
         temp.replace(stage / 'progress.txt')
     except OSError:
         pass  # An open reader on Windows can briefly prevent replacement.
+
+
+def _publish_layers(stage, transitions):
+    """Publish activation steps before their first frame on either transport."""
+    rows = [dict(level=int(t['level']), first_step=int(t['first_step'])) for t in transitions]
+    tmp = stage / 'layers_tmp.json'
+    try:
+        tmp.write_text(json.dumps({'transitions': rows}, separators=(',', ':')), encoding='utf8')
+        os.replace(tmp, stage / 'layers.json')
+    except OSError:
+        return False  # A Windows reader may hold the file. Retry on the next step.
+    return True
 
 
 class _Recording:
@@ -92,7 +105,8 @@ def run(idx_file, av_file, config, stage, max_steps=None):
     log = dict(solver='织岚 · NeDO OpenCL GPU', frame_s=[], checkpoint={'status':'shape_only'})
     try:
         with np.load(idx_file, allow_pickle=False) as scene, np.load(av_file, allow_pickle=False) as avatar:
-            solver = Preview(scene, avatar, cfg)
+            sequential = bool(layer_schedule(cfg))
+            solver = (LayeredPreview if sequential else Preview)(scene, avatar, cfg)
         from frame_link import connect
         from contextlib import ExitStack
         with ExitStack() as stack:
@@ -103,6 +117,7 @@ def run(idx_file, av_file, config, stage, max_steps=None):
             log['transport']='shared' if link is not None else 'file'
             checkpoint=0.
             publish_count=0
+            published_layers=0
             log['nedo'] = solver.diagnostics
             print('NeDO initialized', json.dumps(solver.diagnostics, ensure_ascii=True), flush=True)
             keep = cfg.get('live_keep') or {}
@@ -116,6 +131,8 @@ def run(idx_file, av_file, config, stage, max_steps=None):
             index = 0
             last_live = 0.
             while True:
+                if sequential:
+                    solver.prepare_step()
                 params.poll(lambda d: solver.params(d or {}))
                 grab.poll(solver.grab)
                 s = time.perf_counter()
@@ -125,6 +142,9 @@ def run(idx_file, av_file, config, stage, max_steps=None):
                 now = time.perf_counter()
                 index += 1
                 log['frame_s'].append(now-s)
+                changed = sequential and published_layers != len(solver.transitions)
+                if changed and _publish_layers(stage, solver.transitions):
+                    published_layers = len(solver.transitions)
                 stopping = stop.exists()
                 if stopping:
                     (stage/'stop_seen').touch()
@@ -134,7 +154,7 @@ def run(idx_file, av_file, config, stage, max_steps=None):
                     if all_frames and not done and record.full():
                         log['recording_full']=True
                         done=True
-                if done or not last_live or now-last_live >= 1./120.:
+                if done or changed or not last_live or now-last_live >= 1./120.:
                     if link is not None:
                         link.write(index,frame)
                         if done or now-checkpoint >= .25:
