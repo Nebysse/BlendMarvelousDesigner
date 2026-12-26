@@ -1,0 +1,8 @@
+# Preserve exact source bytes and the original release hashes on Windows.
+* -text
+*.blend binary
+*.dat binary
+*.dll binary
+*.npz binary
+*.png binary
+*.zip binary
