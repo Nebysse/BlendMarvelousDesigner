@@ -92,7 +92,7 @@ class ZHILAN_OT_LivePlayKey(bpy.types.Operator):
         from .. import dress as D
         from ..ui import work_screen as WS
         win = context.window
-        if win is None or win.workspace is None or win.workspace.name not in (WS.NAME,WS.LEGACY_NAME):
+        if win is None or win.workspace is None or win.workspace.name != WS.NAME:
             return False
         btn = D.ZHILAN_OT_SimDress.running_button()
         if btn is not None:
