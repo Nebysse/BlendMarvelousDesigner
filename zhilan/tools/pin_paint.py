@@ -27,7 +27,7 @@ GROUP = "AC9 Pin"
 STORE_PROP = 'ac9_pins'                   # on the spec Text: JSON [{'id', 'name', 'sink', 'fields': {piece: field}}]
 CANVAS_PROP = 'ac9_pin_canvas'            # on the canvas object: JSON {'names', 'mode', 'hidden', 'overlay'}
 PIECE_ATTR = 'ac9_canvas_piece'           # canvas vertices: the piece (index into names)
-CANVAS_COLL = 'AC9_PinCanvas'              # the canvas's own collection: shown only in the views it is laid out for
+CANVAS_COLL = 'Zhilan_PinCanvas'              # the canvas's own collection: shown only in the views it is laid out for
 OPEN_ATTR = 'ac9_pin_open_'               # canvas vertices: each pin's weights when opened (+ the pin's id)
 # marks of the files before 12/11 (painting on the garment itself), only cleaned away
 LEGACY_PAINTING, LEGACY_SEEN, LEGACY_ZERO = 'ac9_pin_painting', 'ac9_pin_seen', 'ac9_pin_zero_was'
@@ -561,12 +561,12 @@ def make_canvas(context, flat_layout):
         E = np.array(emp.matrix_world) if emp is not None else np.eye(4)
         L = np.c_[FL / 1000.0, np.full(len(FL), LIFT)]
         P = L @ E[:3, :3].T + E[:3, 3]
-    me = bpy.data.meshes.new('AC9_PinCanvas')
+    me = bpy.data.meshes.new('Zhilan_PinCanvas')
     me.from_pydata(P.tolist(), [], T.tolist())
     me.update()
     me.attributes.new(PV.FLAT_ATTR, 'FLOAT2', 'POINT').data.foreach_set('vector', FL.ravel())
     me.attributes.new(PIECE_ATTR, 'INT', 'POINT').data.foreach_set('value', PC.astype(np.int32))
-    ob = bpy.data.objects.new('AC9_PinCanvas', me)
+    ob = bpy.data.objects.new('Zhilan_PinCanvas', me)
     # a collection of its own, shown only in the views it is laid out for (an object under the Scene Collection shows
     # in every view; the pattern collection is hidden for the whole view layer, its objects cannot be made active)
     coll = bpy.data.collections.get(CANVAS_COLL)

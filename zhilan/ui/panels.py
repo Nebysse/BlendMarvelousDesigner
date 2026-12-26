@@ -11,6 +11,7 @@ from .. import store
 from ..tools import selection as SEL
 from ..runtime import diagnosis as DIAG
 from .. import messages as MSG
+from .precision import ZHILAN_PT_precision
 
 
 class ZHILAN_UL_SimSeams(bpy.types.UIList):
@@ -1746,7 +1747,7 @@ def _skip_blender_header(on):
 # the panels' order in the tab is this order (no bl_order): Setup, Body, Pattern, Diagnosis, Lists (user
 # 2026-11-28: a first garment is the two panels at the top, then down the tab in the order of the work; the 3D
 # Placement panel went 2026-12-15)
-CLASSES = (ZHILAN_PT_SimOverlays, ZHILAN_OT_SimOverlaysToggle, ZHILAN_UL_SimSeams, ZHILAN_PT_SimMissing, ZHILAN_PT_SimLegacyOwner, ZHILAN_PT_SimMain, ZHILAN_PT_SimBody,
+CLASSES = (ZHILAN_PT_SimOverlays, ZHILAN_OT_SimOverlaysToggle, ZHILAN_UL_SimSeams, ZHILAN_PT_SimMissing, ZHILAN_PT_SimLegacyOwner, ZHILAN_PT_SimMain, ZHILAN_PT_precision, ZHILAN_PT_SimBody,
            ZHILAN_PT_SimDraft, ZHILAN_PT_SimDiagnosis, ZHILAN_PT_SimLists, ZHILAN_PT_SimRoles,
            ZHILAN_PT_ViewBlender)
 

@@ -1672,14 +1672,25 @@ def _build(context, spec, outlines):
             s = (DR.corners_all(pc) - c) @ ax
             u, v = world([c + (s.min() - 10.0) * ax, c + (s.max() + 10.0) * ax])
             center += _dashes(u, v)
-    labels = []
+    from ..core import allowance
+    labels, cut_lines = [], []
     for pc in spec['pieces']:
         if pc['name'] not in visible:
             continue
         B = outlines[pc['name']].B
-        labels.append((world([B.mean(0)])[0], pc.get('label') or pc['name'], pc['name'] in enabled,
+        label = pc.get('label') or pc['name']
+        width = pc.get('seam_allowance_mm')
+        if width:
+            try:
+                cut = world(allowance.contour(pc, width))
+            except ValueError:
+                # Later edits can make the former allowance too wide for a concave corner.
+                label += " · 缝份无效"
+            else:
+                cut_lines.extend(p for segment in zip(cut, np.roll(cut, -1, axis=0)) for p in segment)
+        labels.append((world([B.mean(0)])[0], label, pc['name'] in enabled,
                        pc['name'] in hid))
-    _geo.update(key=key, pos=pos, col=col, apos=apos, acol=acol, join=join, labels=labels, alab=alab, checks=checks,
+    _geo.update(key=key, cut_lines=cut_lines, pos=pos, col=col, apos=apos, acol=acol, join=join, labels=labels, alab=alab, checks=checks,
                 gitems=gitems, placed=placed, pcol=pcol, pnew=pnew, pncol=pncol, enabled=enabled, k3=None,
                 center=center, fills=fills, p3=(), p3c=(), p3id=(), world_names=world_names)
     return _placed3d(context, spec, outlines) if world_visible else _geo
@@ -1913,7 +1924,8 @@ def _draw_view():
     one_seam = (not flat_seams and master_here(context, props) and _tool_tab_seam(context))
     decorations = (shows(props, 'show_overlay') or shows(props, 'show_guides') or shows(props, 'show_lengths')
                    or shows(props, 'show_internal_3d'))
-    if not (flat_seams or one_seam or decorations):
+    cuts = props is not None and master(props, 'PATTERN') and TB._work_view(context) != 'WORLD'
+    if not (flat_seams or one_seam or decorations or cuts):
         return
     seams = shows(props, 'show_overlay')
     from ..operators import guide_edit as GE                  # (guide_edit imports this module)
@@ -1929,6 +1941,9 @@ def _draw_view():
     sh = gpu.shader.from_builtin('POLYLINE_SMOOTH_COLOR')
     sh.bind()
     sh.uniform_float('viewportSize', vs)
+    if cuts and g['cut_lines']:
+        sh.uniform_float('lineWidth', 2.0)
+        _batch(g, 'cut_lines', sh, g['cut_lines'], [(0.08, 0.85, 0.78, 1.0)] * len(g['cut_lines'])).draw(sh)
     if g['pos'] and flat_seams:
         sh.uniform_float('lineWidth', 3.0)
         _batch(g, 'pos', sh, g['pos'], g['col']).draw(sh)

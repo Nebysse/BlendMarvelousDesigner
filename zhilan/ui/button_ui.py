@@ -653,7 +653,7 @@ class ZHILAN_OT_SimButtonStyleFromObject(bpy.types.Operator):
 
 def can_be_style(ob):
     """A mesh of the person's own (not a piece or an AC9 object): what Use Object takes."""
-    return ob is not None and ob.type == 'MESH' and PV.PIECE_PROP not in ob and not ob.name.startswith('AC9_')
+    return ob is not None and ob.type == 'MESH' and PV.PIECE_PROP not in ob and not ob.name.startswith('Zhilan_')
 
 
 def style_from_object(context, ob):

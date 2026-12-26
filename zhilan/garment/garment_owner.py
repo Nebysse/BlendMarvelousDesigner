@@ -79,7 +79,7 @@ def garment(spec, context=None, *, owner=CURRENT):
     owner = text(owner, context)
     if owner is None:
         return None
-    name = 'AC9_Garment_' + spec['name']
+    name = 'Zhilan_Garment_' + spec['name']
     candidate = context.scene.objects.get(name)
     if (candidate is not None and candidate.type == 'MESH'
             and owns(candidate, GARMENT, spec, owner=owner, legacy_name=spec['name'])):

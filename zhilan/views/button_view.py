@@ -1,18 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The buttons drawn on the dressed garment (user 2026-10-15, DECISIONS cloth-sim-fasteners-alpha-2026-10-15).
 
-Each button is a point of the object AC9_Buttons_<garment> with its layout point as the attribute ac9_uv; the
-Geometry Nodes group AC9_ButtonPlace finds that point on the garment by the garment's UV map (the layout, mm / 1000,
+Each button is a point of the object Zhilan_Buttons_<garment> with its layout point as the attribute ac9_uv; the
+Geometry Nodes group Zhilan_ButtonPlace finds that point on the garment by the garment's UV map (the layout, mm / 1000,
 dress.garment_object) with Sample UV Surface -- so the button follows the drape cache frame by frame -- and puts the
 style's shape there, turned to the cloth's normal and the piece's layout x. A fastened button is drawn at its hole
 (it comes through it, on top of the hole's piece); an unfastened one on its own piece, with the buttonhole drawn as
 a slit where the hole is.
 
 On the flat pattern (Pattern View) the same shapes stand on each button's own point and every hole is drawn as its
-slit, fastened or not: the object AC9_Buttons_Pattern, a child of the layout Empty (sync_flat).
+slit, fastened or not: the object Zhilan_Buttons_Pattern, a child of the layout Empty (sync_flat).
 
-The shapes: one object per style in the collection AC9_ButtonStyles (kept with a fake user, not in the scene), each
-the group AC9_ButtonShape with the style's values (core/button_shape.py) -- the values a Button Creator will edit.
+The shapes: one object per style in the collection Zhilan_ButtonStyles (kept with a fake user, not in the scene), each
+the group Zhilan_ButtonShape with the style's values (core/button_shape.py) -- the values a Button Creator will edit.
 """
 import json
 import math
@@ -25,14 +25,14 @@ from mathutils.bvhtree import BVHTree
 
 from ..core import button_shape as BS
 
-COLL = "AC9_ButtonStyles"
-SHAPE = "AC9_ButtonShape"
-PLACE = "AC9_ButtonPlace"
-FLAT = "AC9_ButtonFlat"
-FLAT_OBJ = "AC9_Buttons_Pattern"
-HOLE_OBJ = "AC9_BtnStyle_zz_hole"
-MAT = "AC9_Button"
-MAT_HOLE = "AC9_Buttonhole"
+COLL = "Zhilan_ButtonStyles"
+SHAPE = "Zhilan_ButtonShape"
+PLACE = "Zhilan_ButtonPlace"
+FLAT = "Zhilan_ButtonFlat"
+FLAT_OBJ = "Zhilan_Buttons_Pattern"
+HOLE_OBJ = "Zhilan_BtnStyle_zz_hole"
+MAT = "Zhilan_Button"
+MAT_HOLE = "Zhilan_Buttonhole"
 LIFT_M = 0.0006
 BLUR_ITER = 12                # the cloth normal's blur (neighbor steps, ~6 mm mesh)
 OUT_LEAN = 0.5                # the body's outside mixed into it
@@ -42,7 +42,7 @@ GROUP_V = 7                  # the node groups' version: a blend holding an olde
 
 
 def points_name(garment_name):
-    return f"AC9_Buttons_{garment_name}"
+    return f"Zhilan_Buttons_{garment_name}"
 
 
 # ---- node helpers -------------------------------------------------------------------------------------------
@@ -96,7 +96,7 @@ def _cloth_only(ng, geo, x=0, y=0):
     the narrow placket the buttons sit on lost every face. Without a thickness the group is not there and nothing is
     removed."""
     a = _n(ng, 'GeometryNodeInputNamedAttribute', x - 400, y - 150, data_type='FLOAT')
-    a.inputs['Name'].default_value = "AC9_ThicknessShell"
+    a.inputs['Name'].default_value = "Zhilan_ThicknessShell"
     d = _n(ng, 'GeometryNodeDeleteGeometry', x, y, domain='POINT')
     _l(ng, geo, d.inputs['Geometry'])
     _l(ng, _math(ng, 'GREATER_THAN', a.outputs['Attribute'], 0.5, x - 150, y - 200), d.inputs['Selection'])
@@ -156,7 +156,7 @@ def _smooth(ng, geo, x=0, y=0):
 
 
 def shape_group():
-    """AC9_ButtonShape: a button from its values (mm in, meters out). Cylinder body, holes cut through it, a rim on its
+    """Zhilan_ButtonShape: a button from its values (mm in, meters out). Cylinder body, holes cut through it, a rim on its
     edge, a dome on top, a shank loop under it."""
     ng = bpy.data.node_groups.get(SHAPE)
     if ng is not None and ng.get('ac9_v') == GROUP_V:
@@ -239,7 +239,7 @@ def shape_group():
 
 
 def place_group():
-    """AC9_ButtonPlace: the points (ac9_uv = layout point, ac9_style = instance index, ac9_out = the direction away
+    """Zhilan_ButtonPlace: the points (ac9_uv = layout point, ac9_style = instance index, ac9_out = the direction away
     from the body there) put on the garment by its UV map, on its outermost cloth, each the style's shape turned to
     the cloth and to the piece's layout x."""
     ng = bpy.data.node_groups.get(PLACE)
@@ -437,7 +437,7 @@ def styles_collection(spec=None):
     order = BS.ids(user)
     for i, sid in enumerate(order):
         st = BS.style(sid, user)
-        name = f"AC9_BtnStyle_{i:02d}_{sid}"
+        name = f"Zhilan_BtnStyle_{i:02d}_{sid}"
         ob = bpy.data.objects.get(name)
         if st.get('mesh'):
             src = bpy.data.objects.get(st['mesh'])
@@ -608,7 +608,7 @@ def sync(context, spec, g, job=None, X_mm=None):
 
 # ---- on the flat pattern ------------------------------------------------------------------------------------
 def flat_group():
-    """AC9_ButtonFlat: each point the style's shape (ac9_style = instance index), upright on the layout plane."""
+    """Zhilan_ButtonFlat: each point the style's shape (ac9_style = instance index), upright on the layout plane."""
     ng = bpy.data.node_groups.get(FLAT)
     if ng is not None and ng.get('ac9_v') == GROUP_V:
         return ng

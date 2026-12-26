@@ -305,7 +305,7 @@ def _typed(self, context):
         'pivot': cb.tolist(), 'quat': [q.w, q.x, q.y, q.z], 'move': list(self.move)}}}))
 
 
-class AC9_PinLiveNumbers(bpy.types.PropertyGroup):
+class Zhilan_PinLiveNumbers(bpy.types.PropertyGroup):
     move: bpy.props.FloatVectorProperty(
         name="Move", description="Where the pin's center has gone from where Simulate started (it walks there)",
         subtype='TRANSLATION', unit='LENGTH', size=3, update=_typed)
@@ -338,13 +338,13 @@ class ZHILAN_PT_ToolPinLive(_ToolTab, bpy.types.Panel):
         col.prop(nb, 'turn')
 
 
-CLASSES = (ZHILAN_GGT_PinLive, AC9_PinLiveNumbers, ZHILAN_PT_ToolPinLive)
+CLASSES = (ZHILAN_GGT_PinLive, Zhilan_PinLiveNumbers, ZHILAN_PT_ToolPinLive)
 
 
 def register():
     for c in CLASSES:
         bpy.utils.register_class(c)
-    bpy.types.WindowManager.ac9_pin_live = bpy.props.PointerProperty(type=AC9_PinLiveNumbers,
+    bpy.types.WindowManager.ac9_pin_live = bpy.props.PointerProperty(type=Zhilan_PinLiveNumbers,
                                                                      options={'HIDDEN', 'SKIP_SAVE'})
 
 

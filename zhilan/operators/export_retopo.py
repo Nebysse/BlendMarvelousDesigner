@@ -20,7 +20,7 @@ import numpy as np
 from .. import dress as D
 from .. import store
 
-GUIDE_PREFIX = "AC9_Guide_"
+GUIDE_PREFIX = "Zhilan_Guide_"
 FLAT_SK = "UVMap_Flattened"
 
 

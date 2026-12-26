@@ -98,7 +98,7 @@ def can_be_source(ob, body):
     failed with the old garment's objects gone and no undo step)."""
     from .. import properties
     return (ob is not None and ob.type == 'MESH' and ob != body and properties._own_mesh(ob)
-            and not ob.name.startswith('AC9_'))
+            and not ob.name.startswith('Zhilan_'))
 
 
 class ZHILAN_OT_SimFromMesh(bpy.types.Operator):

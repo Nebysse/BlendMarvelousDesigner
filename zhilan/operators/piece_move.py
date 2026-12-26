@@ -306,7 +306,7 @@ def _new_handle(context, names, W):
             context.scene.collection.children.link(coll)
             from ..views import view_setup
             view_setup.refresh(context)
-        h = bpy.data.objects.new("AC9_Move_" + names[0] + ("" if len(names) == 1 else f"_+{len(names) - 1}"), None)
+        h = bpy.data.objects.new("Zhilan_Move_" + names[0] + ("" if len(names) == 1 else f"_+{len(names) - 1}"), None)
         # only a small cross where it turns: the gizmo is what is dragged. Axes with X / Y / Z the size of the piece
         # drew over it (user 2026-11-29: the gizmo is fine, its axes far too large)
         h.empty_display_type = 'PLAIN_AXES'

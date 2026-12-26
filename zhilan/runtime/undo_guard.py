@@ -35,7 +35,7 @@ def _text_part(data):
     """The add-on's Texts by content. A pattern is millions of characters (reading and hashing one: milliseconds),
     so the hashes are kept until the store says a Text was written or an undo / a load replaced it (store.GEN)."""
     from .. import store
-    texts = [t for t in data.texts if t.name.startswith('AC9_')]
+    texts = [t for t in data.texts if t.name.startswith((store.TEXT_NAME, 'Zhilan_Log'))]
     key = (store.GEN[0], tuple(t.session_uid for t in texts))
     if key != _texts['key']:
         _texts['key'], _texts['value'] = key, tuple(hash(t.as_string()) for t in texts)

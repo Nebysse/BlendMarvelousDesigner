@@ -235,7 +235,7 @@ def restore(context, spec, outlines):
             if pc['name'] not in plan['names']:
                 continue
             mesh = _piece_mesh(pc, outlines[pc['name']])
-            ob = bpy.data.objects.new('AC9_Piece_' + pc['name'], mesh)
+            ob = bpy.data.objects.new('Zhilan_Piece_' + pc['name'], mesh)
             created.append(ob)
             ob[PIECE_PROP], ob[OWNER_PROP] = pc['name'], owner
             ob.parent = emp
@@ -337,7 +337,7 @@ def rebuild(context, spec, outlines, *, switch_document=False):
         # beside the avatar (which stands at the origin), lying on the floor
         emp.location = (1.0 + 0.5 * (hi[0] - lo[0]) * MM - c[0] * MM, -c[1] * MM, 0.0)
     for pc in spec['pieces']:
-        ob = bpy.data.objects.new("AC9_Piece_" + pc['name'], _piece_mesh(pc, outlines[pc['name']]))
+        ob = bpy.data.objects.new("Zhilan_Piece_" + pc['name'], _piece_mesh(pc, outlines[pc['name']]))
         ob[PIECE_PROP] = pc['name']
         from .. import store
         text = store.text(context)
@@ -383,7 +383,7 @@ def _piece_mesh(pc, ol):
     if rings:                         # holes cut out (a dart's diamond): triangles round them instead of one n-gon
         faces = _faces_with_holes(ol.B, rings, len(V))
         V += [(float(x) * MM, float(y) * MM, 0.0) for R in rings for x, y in R]
-    me = bpy.data.meshes.new("AC9_Piece_" + pc['name'])
+    me = bpy.data.meshes.new("Zhilan_Piece_" + pc['name'])
     me.from_pydata(V, E, faces)
     me.validate()
     from ..garment import look_apply as LA                # the UV as the garment's: a look's texture in the same place
@@ -409,7 +409,7 @@ def update_pieces(context, spec, outlines, names):
         me = _piece_mesh(pc, outlines[pc['name']])
         ob = obs.get(pc['name'])
         if ob is None:
-            ob = bpy.data.objects.new("AC9_Piece_" + pc['name'], me)
+            ob = bpy.data.objects.new("Zhilan_Piece_" + pc['name'], me)
             ob[PIECE_PROP] = pc['name']
             from .. import store
             owner = store.text(context)
@@ -422,7 +422,7 @@ def update_pieces(context, spec, outlines, names):
             ob.data = me
             if old is not None and old.users == 0:
                 bpy.data.meshes.remove(old)
-            me.name = "AC9_Piece_" + pc['name']
+            me.name = "Zhilan_Piece_" + pc['name']
         _look(ob, spec, pc['name'])
         _show_state(ob, pc)
 
@@ -432,7 +432,7 @@ def _look(ob, spec, name):
     LA.apply_piece(ob, spec, name)
 
 
-OFF_MATERIAL = "AC9_PieceOff"
+OFF_MATERIAL = "Zhilan_PieceOff"
 LOCKS = ('lock_location', 'lock_rotation', 'lock_scale')
 
 

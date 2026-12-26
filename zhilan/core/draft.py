@@ -3032,7 +3032,7 @@ def problems(spec, names):
         elif _segments_cross(B):
             out.append(f"{nm}: the outline crosses itself")
         for e in pc['edges']:
-            if S.polyline_len(e['pts']) < MIN_EDGE:
+            if S.polyline_len(e['pts']) < MIN_EDGE - 1e-7:
                 out.append(f"{nm}: edge {e['id']} is shorter than {len_text(MIN_EDGE)}")
     out += [x for x in S.check(spec) if any(x.split(':')[0] == sm['id'] for sm in spec['seams']
                                              if sm['a']['piece'] in names or sm['b']['piece'] in names)]

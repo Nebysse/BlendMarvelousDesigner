@@ -40,7 +40,7 @@ from .. import store
 from ..tools import selection as SEL
 from ..core import guide_kind as GK
 
-GARMENT_PREFIX = "AC9_Garment_"            # dress.GARMENT_PREFIX (not imported: dress imports the solver side)
+GARMENT_PREFIX = "Zhilan_Garment_"            # dress.GARMENT_PREFIX (not imported: dress imports the solver side)
 COLLIDER_PROP = "ac9_collider"
 PLACED_PROP = "ac9_placed"                 # placed_view.PROP
 
@@ -1837,7 +1837,7 @@ class ZHILAN_OT_SimPickObject(bpy.types.Operator):
             ob = self._hit(context, event)
             props = context.scene.zhilan
             ok = (ob is not None and ob.type == 'MESH' and PV.PIECE_PROP not in ob and PLACED_PROP not in ob
-                  and not ob.name.startswith('AC9_') or (ob is not None and ob == props.body))
+                  and not ob.name.startswith('Zhilan_') or (ob is not None and ob == props.body))
             if not ok:
                 self.report({'WARNING'}, MSG.message("Not a mesh to use here: {0}", ob.name if ob else MSG.message("nothing")))
                 return {'RUNNING_MODAL'}

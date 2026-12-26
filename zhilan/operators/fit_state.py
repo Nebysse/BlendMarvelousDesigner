@@ -155,7 +155,7 @@ def _cache(g):
     for m in g.modifiers:
         if m.type != 'MESH_CACHE' or not (m.show_viewport or m.show_render):
             continue
-        if m.cache_format != 'PC2' or not (m.name.startswith('AC9_Drape') or os.path.basename(m.filepath) == 'drape.pc2'):
+        if m.cache_format != 'PC2' or not (m.name.startswith('Zhilan_Drape') or os.path.basename(m.filepath) == 'drape.pc2'):
             raise ValueError('服装正在使用其他网格缓存，请先将其停用')
         yield m
 

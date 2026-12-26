@@ -33,7 +33,7 @@ from ..i18n import tx, rpt
 COLL_NAME = "Zhilan_Placed"
 CENTER_NAME = "Zhilan_Center"
 OLD_CENTER_NAME = "Zhilan_Centre"     # the name before 2026-10-21 (American spelling), in older files
-PREFIX = "AC9_Placed_"
+PREFIX = "Zhilan_Placed_"
 PROP = "ac9_placed"             # on an object: the piece it holds
 TWIN_PROP = "ac9_placed_twin"   # ... and the piece its Mirror modifier makes ('' if none)
 LEAD_PROP = "ac9_placed_lead"   # ... a pair's side not mirror-meshed: the piece whose object it follows mirrored
@@ -364,7 +364,7 @@ def leave_edit(context):
                     ob.update_from_editmode()
 
 
-KEEP_PREFIX = "AC9_PlacedKeep_"
+KEEP_PREFIX = "Zhilan_PlacedKeep_"
 KEEP_PROP = "ac9_keep"          # on a kept mesh: JSON {"piece", "garment", "matrix", "props"} (see keep)
 LOCAL_INPUT = 'ac9_local_input_mesh'     # the actual placement before the first local result; owned by its result mesh
 LOCAL_RECORD = 'ac9_local_input_record'
@@ -452,7 +452,7 @@ def save_before_seam(ob, spec):
     if n in before_seam(spec):
         return
     me = private_material_copy(ob.data)
-    me.name = "AC9_BeforeSeam_" + garment(spec) + '_' + n
+    me.name = "Zhilan_BeforeSeam_" + garment(spec) + '_' + n
     d = dict(shape_record(ob), garment=garment(spec), twin=ob.get(TWIN_PROP, ''),
              pattern=before_seam_pattern(spec, n))
     me[GO.PLACED] = GO.text()
@@ -1201,7 +1201,7 @@ def _add_mirror(ob, cen, twin, plane='x'):
 # no vertex group: the mesh is swapped by many tools and a group's weights live on the mesh.
 # Readers of the evaluated mesh (placed_face_piece, _read, box_pieces) count the vertices without it: the Solidify
 # (simple) appends a copy of each vertex in the same order, so the first half are the shape's own (core_count).
-THICK_MOD = "AC9_Thickness"          # the dressed garment's modifier has the same name (dress.THICK_MOD)
+THICK_MOD = "Zhilan_Thickness"          # the dressed garment's modifier has the same name (dress.THICK_MOD)
 
 
 def thick_on(ob):
@@ -1655,9 +1655,9 @@ def _shift_mesh(me, shift):
 
 
 def _pair_follower(ob, obs):
-    """The object following ob mirrored (its pair's following side, held by the AC9_Pair constraint), or None."""
+    """The object following ob mirrored (its pair's following side, held by the Zhilan_Pair constraint), or None."""
     fol = obs.get(ob.get(FOLLOWER_PROP)) if ob is not None and ob.get(FOLLOWER_PROP) else None
-    c = fol.constraints.get('AC9_Pair') if fol is not None and fol is not ob else None
+    c = fol.constraints.get('Zhilan_Pair') if fol is not None and fol is not ob else None
     return fol if c is not None and c.target is ob else None
 
 
@@ -1702,7 +1702,7 @@ def center_control_origins(context, spec, obs):
     show_placed and build (each object it makes) call this. Each live/kept/prepared shape carries
     its own local frame; no current-world translation is copied into an archive.
     A pair's following side (LEAD_PROP) is left as it is, as build and write_shape do: its matrix is its leader's
-    (the AC9_Pair constraint), so the matrix moved by the shift is undone and only the vertices' shift back shows.
+    (the Zhilan_Pair constraint), so the matrix moved by the shift is undone and only the vertices' shift back shows.
     A follower remeshed alone (Refresh after its piece's pattern changed, its leader unchanged) then sat off where it
     was made by the shift (0.39 mm on a test shirt) and counted as moved by hand: placed again, it was never made again.
     """
@@ -2156,7 +2156,7 @@ def _set_world_co(ob, W, M, *, from_matrix=None):
 
 def set_matrix(ob, M):
     """Put the object at world matrix M; a follower is put there by moving its leader (it copies the leader)."""
-    c = ob.constraints.get('AC9_Pair')
+    c = ob.constraints.get('Zhilan_Pair')
     # the follower's own mirror (front / back, or a pair's own plane), not the shared x one
     E = ob.parent if ob.parent is not None and ob.parent.name.startswith(MIRROR_NAME) else bpy.data.objects.get(MIRROR_NAME)
     if c is not None and c.target is not None and E is not None:
@@ -2194,8 +2194,8 @@ def link(context, spec, lead, ob):
     ob.parent = E
     ob.matrix_parent_inverse = Matrix.Identity(4)
     ob.matrix_basis = Matrix.Identity(4)
-    c = ob.constraints.get('AC9_Pair') or ob.constraints.new('COPY_TRANSFORMS')
-    c.name = 'AC9_Pair'
+    c = ob.constraints.get('Zhilan_Pair') or ob.constraints.new('COPY_TRANSFORMS')
+    c.name = 'Zhilan_Pair'
     c.target = lead
     c.target_space, c.owner_space = 'WORLD', 'LOCAL'
     matrix = E.matrix_world @ lead.matrix_world
@@ -2211,7 +2211,7 @@ def make_lead(context, spec, name):
     ob = obs.get(name)
     if ob is None or not ob.get(LEAD_PROP):
         return ob
-    c = ob.constraints.get('AC9_Pair')
+    c = ob.constraints.get('Zhilan_Pair')
     lead = c.target if c is not None else obs.get(ob[LEAD_PROP])
     unlink(ob)
     if lead is not None and lead is not ob:
@@ -2223,7 +2223,7 @@ def make_lead(context, spec, name):
 
 def unlink(ob):
     """ob follows no one any more, its world shape kept (a rigid matrix again: the leader's move mirrored)."""
-    c = ob.constraints.get('AC9_Pair')
+    c = ob.constraints.get('Zhilan_Pair')
     if not ob.get(LEAD_PROP) and c is None:
         return
     if ob.mode == 'EDIT':
@@ -2316,8 +2316,8 @@ def link_pairs(context, spec, *, prefer=None):
         if oa is None or ob_ is None or oa is ob_ or from_sim(oa) or from_sim(ob_):
             continue
         linked |= {oa.name, ob_.name}
-        if any(f.get(LEAD_PROP) == l_.get(PROP) and f.constraints.get('AC9_Pair')
-               and f.constraints['AC9_Pair'].target is l_ for l_, f in ((oa, ob_), (ob_, oa))):
+        if any(f.get(LEAD_PROP) == l_.get(PROP) and f.constraints.get('Zhilan_Pair')
+               and f.constraints['Zhilan_Pair'].target is l_ for l_, f in ((oa, ob_), (ob_, oa))):
             continue
         lead, fol = ((ob_, oa) if prefer == b else (oa, ob_)) if prefer in (a, b) else (
             (ob_, oa) if pl.get(b, {}).get('pose') and not pl.get(a, {}).get('pose') else (oa, ob_))

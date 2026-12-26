@@ -85,7 +85,7 @@ def _seam_picked(self, context):
 def _own_mesh(ob):
     """A mesh that is not a pattern piece, a placed piece or another AC9 object (the garment is allowed)."""
     return (ob.type == 'MESH' and 'ac9_piece' not in ob and 'ac9_placed' not in ob
-            and (not ob.name.startswith('AC9_') or ob.name.startswith('AC9_Garment_')))
+            and (not ob.name.startswith('Zhilan_') or ob.name.startswith('Zhilan_Garment_')))
 
 
 def _collider_poll(self, ob):
