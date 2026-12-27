@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "zhilan"
-version = "0.9.1-alpha.7"
+version = "0.9.1-alpha.8"
 name = "织岚"
 tagline = "二维精确制版、三维缝合和 GPU / CPU 布料模拟"
 maintainer = "织岚（本地开发版）"

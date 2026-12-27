@@ -20,7 +20,7 @@ def check_registration():
     assert type(addon.preferences).__module__ == PACKAGE + ".dress"
     assert hasattr(bpy.types.Scene, "zhilan_measure")
     assert hasattr(bpy.types, "ZHILAN_PT_precision")
-    for name in ("dress", "toggle_manual_drag", "fit_switch", "work_screen", "add_shape",
+    for name in ("dress", "toggle_manual_drag", "fit_switch", "design_view", "work_screen", "add_shape",
                  "part_view", "part_edit", "part_menu",
                  "split_outline", "curve_edge", "allowance", "cut_svg", "mesh_budget", "mesh_budget_preview", "agent_command"):
         operator = getattr(bpy.ops.zhilan, name)

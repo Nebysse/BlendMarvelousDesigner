@@ -97,6 +97,14 @@ def _legacy(g):
 def capture(context, flat, faces, names, initial_mm):
     """Called before replacing the mesh. Continue keeps the original start, restarting uses the shown input."""
     g = CB.garment(context)
+    if g is None:
+        from .. import store
+        from ..garment import panel_states
+        spec = store.get(context)[0]
+        if panel_states.state(spec) == 'FITTED':
+            start = panel_states.initial(spec, flat, faces, names, initial_mm)
+            if start is not None:
+                return D._valid_positions(start, len(flat))
     if g and not is_ready(g) and not D.reset_pieces(g) and _same_layout(g, flat, faces, names):
         if _STAMP in g.data:
             try:
@@ -135,11 +143,13 @@ def _rebuild(context, g):
 
 def _current(context):
     g = CB.garment(context)
-    if not g or g.type != 'MESH':
-        raise ValueError('尚无成衣，请先模拟一次')
     if D.ZHILAN_OT_SimDress.running():
         raise ValueError('请先停止模拟')
-    if context.mode != 'OBJECT' or g.data.is_editmode:
+    if context.mode != 'OBJECT':
+        raise ValueError('请先退出编辑模式')
+    if not g or g.type != 'MESH':
+        raise ValueError('尚无合并成衣，请先模拟一次')
+    if g.data.is_editmode:
         raise ValueError('请先退出编辑模式')
     # The selection handle keeps a source-mesh ID reference but owns no
     # geometry. Still reject meshes shared by any other real object.
@@ -225,11 +235,13 @@ class ZHILAN_OT_FitSwitch(bpy.types.Operator):
     bl_options = {'UNDO'}
 
     target: bpy.props.EnumProperty(name='显示状态', items=[
-        ('READY', '准备贴合', '回到模拟开始时的摆放'),
-        ('FITTED', '贴合结果', '恢复上次贴合并继续显示已有动画')])
+        ('READY', '初始摆放', '恢复模拟开始时各片的三维摆放，保留成衣和二维纸样'),
+        ('FITTED', '成衣', '恢复上次成衣形状，保留二维纸样和调整过的摆放')])
     rebuild: bpy.props.BoolProperty(name='按纸样摆放', default=False, options={'HIDDEN', 'SKIP_SAVE'})
 
     def invoke(self, context, event):
+        if CB.garment(context) is None:
+            return self.execute(context)
         try:
             g = _current(context)
             if self.target == 'READY' and _STAMP not in g.data and _legacy(g) is None:
@@ -244,17 +256,28 @@ class ZHILAN_OT_FitSwitch(bpy.types.Operator):
     def draw(self, context):
         self.layout.label(text='将按纸样的定位重建准备状态，可能与原来的摆放不同。')
         self.layout.label(text='请先检查穿插和缝线距离，再开始模拟。', icon='INFO')
-        self.layout.label(text='仍可随时点“贴合结果”返回。')
+        self.layout.label(text='仍可随时点“成衣”返回。')
 
     def execute(self, context):
         try:
-            g = _current(context)
-            if (self.target == 'READY') == is_ready(g):
-                return {'CANCELLED'}
-            if self.target == 'READY':
-                _show_ready(context, g, self.rebuild)
-            elif _show_fitted(g):
-                self.report({'WARNING'}, '已恢复服装网格，找不到原动画缓存，暂不播放')
+            if CB.garment(context) is None:
+                from .. import store
+                from ..garment import panel_states
+                if D.ZHILAN_OT_SimDress.running() or context.mode != 'OBJECT':
+                    raise ValueError('请先停止模拟并回到物体模式')
+                sp = store.get(context)[0]
+                if sp is None:
+                    raise ValueError('缺少可编辑的纸样文档')
+                panel_states.switch(sp, self.target)
+                context.view_layer.update()
+            else:
+                g = _current(context)
+                if (self.target == 'READY') == is_ready(g):
+                    return {'CANCELLED'}
+                if self.target == 'READY':
+                    _show_ready(context, g, self.rebuild)
+                elif _show_fitted(g):
+                    self.report({'WARNING'}, '已恢复服装网格，找不到原动画缓存，暂不播放')
         except (ValueError, RuntimeError, OSError, TypeError, IndexError, KeyError) as exc:
             self.report({'WARNING'}, str(exc))
             return {'CANCELLED'}
@@ -285,25 +308,112 @@ class ZHILAN_OT_FitMark(bpy.types.Operator):
         return {'FINISHED'}
 
 
+def _design(scene):
+    design = scene.get('zhilan_design_scene')
+    if isinstance(design, bpy.types.Scene) and design != scene and design.zhilan.spec_text:
+        return design
+
+
+def _wardrobe(scene):
+    return next((s for s in bpy.data.scenes if s.get('zhilan_design_scene') == scene), None)
+
+
+class ZHILAN_OT_DesignView(bpy.types.Operator):
+    """在同一文件中打开可编辑纸样或查看独立保存的原版衣橱"""
+    bl_idname = 'zhilan.design_view'
+    bl_label = '切换制版与衣橱'
+    bl_options = {'INTERNAL'}
+
+    target: bpy.props.EnumProperty(items=[
+        ('READY', '初始摆放', '打开制版工作区，回到模拟开始前的三维摆放'),
+        ('FITTED', '成衣制版', '打开制版工作区，查看最近一次成衣形状'),
+        ('WARDROBE', '原版衣橱', '查看原版渲染造型，不会覆盖当前制版修改')])
+
+    def execute(self, context):
+        from .. import store
+        from ..garment import panel_states
+        if D.ZHILAN_OT_SimDress.running() or context.mode != 'OBJECT':
+            self.report({'WARNING'}, '请先停止模拟并回到物体模式')
+            return {'CANCELLED'}
+        win = context.window
+        model = self.target == 'WARDROBE'
+        scene = _wardrobe(context.scene) if model else _design(context.scene)
+        if scene is None or not win or win.parent:
+            self.report({'WARNING'}, '请在主窗口打开已关联的制版工程')
+            return {'CANCELLED'}
+        ws = bpy.data.workspaces.get(scene.get('zhilan_workspace', '织岚'))
+        if not ws:
+            self.report({'WARNING'}, '工作区已改名或移除，请在场景列表中选择对应场景')
+            return {'CANCELLED'}
+        if not model:
+            with context.temp_override(scene=scene, view_layer=scene.view_layers[0]):
+                g = CB.garment(context)
+                state = ('READY' if is_ready(g) else 'FITTED') if g else panel_states.state(store.get(context)[0])
+                if state != self.target and bpy.ops.zhilan.fit_switch(target=self.target) != {'FINISHED'}:
+                    self.report({'WARNING'}, '无法恢复指定的服装状态，原场景已保留')
+                    return {'CANCELLED'}
+        # Blender changes workspaces on the event loop. Setting scene first would
+        # pin the destination scene to the tab we are leaving.
+        def enter():
+            try:
+                if win.workspace == ws:
+                    win.scene = scene
+                    if model:
+                        layer = scene.view_layers.get(scene.get('zhilan_design_layer', ''))
+                        if layer:
+                            win.view_layer = layer
+            except ReferenceError:
+                pass  # The user closed the window or loaded another file.
+
+        if win.workspace == ws:
+            enter()
+        else:
+            win.workspace = ws
+            bpy.app.timers.register(enter, first_interval=.1)
+        return {'FINISHED'}
+
+
+def draw_design(layout, context):
+    scene = context.scene
+    if _design(scene) is not None and scene.get('zhilan_design_layer', context.view_layer.name) == context.view_layer.name:
+        row = layout.row(align=True)
+        row.operator('zhilan.design_view', text='初始摆放', icon='MOD_CLOTH').target = 'READY'
+        row.operator('zhilan.design_view', text='成衣制版', icon='CURVE_BEZCURVE').target = 'FITTED'
+
+
 def draw(layout, context):
+    from .. import store
+    from ..garment import panel_states
     g = CB.garment(context)
-    ready = is_ready(g) or g is None
+    local = panel_states.state(store.get(context)[0]) if g is None else None
+    ready = is_ready(g) or (g is None and local != 'FITTED')
     row = layout.row(align=True)
     row.operator_context = 'INVOKE_DEFAULT'
-    row.enabled = bool(g and context.mode == 'OBJECT' and not D.ZHILAN_OT_SimDress.running())
-    for value, label, icon, active in [('READY', '准备贴合', 'MOD_CLOTH', ready),
-                                       ('FITTED', '贴合结果', 'CHECKMARK', not ready)]:
+    row.enabled = bool((g or local) and context.mode == 'OBJECT' and not D.ZHILAN_OT_SimDress.running())
+    for value, label, icon, active in [('READY', '初始摆放', 'MOD_CLOTH', ready),
+                                       ('FITTED', '成衣', 'CHECKMARK', not ready)]:
         col = row.row(align=True)
         col.enabled = not active
         col.operator(ZHILAN_OT_FitSwitch.bl_idname, text=label, icon=icon, depress=active).target = value
+    from ..ui import toolbar
+    from ..tools import draft_tool
+    edit = layout.row(align=True)
+    edit.enabled = not D.ZHILAN_OT_SimDress.running()
+    toolbar.tool_button(edit, context, draft_tool.TOOL_ID, '改版', 'CURVE_BEZCURVE')
+    props = context.scene.zhilan
+    edit.prop(props, 'follow_edits', text='跟随版型', toggle=True)
+    if props.sync_pending:
+        edit.operator('zhilan.sync_3d', text='同步', icon='FILE_REFRESH')
+    if _wardrobe(context.scene):
+        edit.operator('zhilan.design_view', text='', icon='RENDER_STILL').target = 'WARDROBE'
 
 
 def register():
-    for cls in (ZHILAN_OT_FitSwitch, ZHILAN_OT_FitMark):
+    for cls in (ZHILAN_OT_FitSwitch, ZHILAN_OT_FitMark, ZHILAN_OT_DesignView):
         bpy.utils.register_class(cls)
 
 
 def unregister():
-    for cls in (ZHILAN_OT_FitMark, ZHILAN_OT_FitSwitch):
+    for cls in (ZHILAN_OT_DesignView, ZHILAN_OT_FitMark, ZHILAN_OT_FitSwitch):
         bpy.utils.unregister_class(cls)
 

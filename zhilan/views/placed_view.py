@@ -367,6 +367,7 @@ def leave_edit(context):
 KEEP_PREFIX = "Zhilan_PlacedKeep_"
 KEEP_PROP = "ac9_keep"          # on a kept mesh: JSON {"piece", "garment", "matrix", "props"} (see keep)
 LOCAL_INPUT = 'ac9_local_input_mesh'     # the actual placement before the first local result; owned by its result mesh
+LOCAL_FITTED = 'zhilan_local_fitted_mesh'  # reverse link while showing the editable placement
 LOCAL_RECORD = 'ac9_local_input_record'
 KEEP_OB_PROPS = (SIM_PROP, HAND_PROP, FOLD_PROP, SEAM_PROP, LAID_PROP, BORN_PROP, KK_PROP, KEY_PROP, NV_PROP, ORG_PROP, ORIGIN_SHIFT_PROP, GEN_FRAME_PROP)
 BEFORE_SEAM_PROP = "ac9_before_seam"  # fake-user mesh: the prepared shape, never the fitted result
@@ -1039,6 +1040,13 @@ def write_local_result(ob, world_m):
     sync_edit(ob)
     if not from_sim(ob):
         baseline = ob.data
+        if LOCAL_FITTED in baseline:
+            # Re-simulating a placement supersedes the previous result, never nest histories.
+            baseline = writable_mesh(ob)
+            previous = baseline[LOCAL_FITTED]
+            del baseline[LOCAL_FITTED], baseline[LOCAL_RECORD]
+            if previous.users == 0:
+                bpy.data.meshes.remove(previous)
         me = private_material_copy(baseline)
         me[LOCAL_INPUT] = baseline
         me[LOCAL_RECORD] = json.dumps(shape_record(ob))
@@ -1438,14 +1446,15 @@ def _stage_control_side(context, spec, name, *, preparation=None):
                 co = co.reshape(-1, 3)
                 co[:, k] = (2.0 * cx - co[:, k]) if attr.name == GEN_ATTR or world else -co[:, k]
                 attr.data.foreach_set('vector', co.astype(np.float32).ravel())
-        baseline = me.get(LOCAL_INPUT)
+        link = LOCAL_FITTED if LOCAL_FITTED in me else LOCAL_INPUT
+        baseline = me.get(link)
         if baseline is not None:
             local_record = json.loads(me[LOCAL_RECORD])
             if local_record.get('piece') != source:
                 raise ValueError('AC9 cannot switch control: retained input belongs to another piece')
             saved_input, saved_record = converted(baseline, local_record, ancestors)
             saved_input.use_fake_user = False
-            clone[LOCAL_INPUT] = saved_input
+            clone[link] = saved_input
             clone[LOCAL_RECORD] = json.dumps(saved_record)
         clone['ac9_material_frame'] = json.dumps(S.piece_index(spec)[name].get(MF.KEY), sort_keys=True)
         clone.update()
@@ -1820,11 +1829,16 @@ def _bary_extend(Q, Vr, T, Xr):
 
 def remesh_candidate(ob, V, T, extend=False, *, material_target=None):
     """Build a private material mesh; do not change a live object or seam backup."""
+    from ..garment import shape_sync as SS
+    SS.require_write_source(ob,material_target=material_target)
+    return _remesh_material(ob.data, V, T, extend)
+
+
+def _remesh_material(me, V, T, extend):
     from .. import dress as D
     from ..core import shape_source as SH
     from ..garment import shape_sync as SS
-    SS.require_write_source(ob,material_target=material_target)
-    me = ob.data; n = len(me.vertices)
+    n = len(me.vertices)
     Fp, co, G = np.empty(n*2), np.empty(n*3), np.empty(n*3)
     me.attributes[FLAT_ATTR].data.foreach_get('vector', Fp)
     me.vertices.foreach_get('co', co)
@@ -2398,10 +2412,11 @@ def _layout_mesh(source, matrix, spec, old_spec, n, R, t, *, _created=None):
     created.append(me)
     try:
         me.attributes[FLAT_ATTR].data.foreach_set('vector', (flat @ R.T + t).astype(np.float32).ravel())
-        baseline = source.get(LOCAL_INPUT)
+        link = LOCAL_FITTED if LOCAL_FITTED in source else LOCAL_INPUT
+        baseline = source.get(link)
         if baseline is not None:
             rec = json.loads(source[LOCAL_RECORD])
-            me[LOCAL_INPUT] = _layout_mesh(baseline, np.asarray(rec['matrix']).reshape(4, 4),
+            me[link] = _layout_mesh(baseline, np.asarray(rec['matrix']).reshape(4, 4),
                                           spec, old_spec, n, R, t, _created=created)
         frame = current[n].get(MF.KEY)
         if frame and 'regions' in frame:

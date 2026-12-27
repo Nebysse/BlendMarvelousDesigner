@@ -164,6 +164,9 @@ def draw(layout, context, wardrobe=None):
     from ..views import thickness_preview
     if wardrobe is not None and len(context.scene.view_layers) > 1:
         layout.template_search(context.window, "view_layer", context.scene, "view_layers")
+    if wardrobe is not None:
+        from ..operators import fit_state
+        fit_state.draw_design(layout, context)
     if wardrobe is None or any(ob.name in context.view_layer.objects
                                for ob in thickness_preview.exported_pieces(context.scene)):
         thickness_preview.draw(layout, context)

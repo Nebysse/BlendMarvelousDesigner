@@ -345,6 +345,7 @@ def refresh(context, spec, names, *, prepared=None, preparation=None, sync_folds
     source_owner = store.edit_owner(context)
     backup = PV.PreparedResetBackup(context, spec); backup.preparation_owner = preparation
     staged = []
+    alternate = []
     try:
         PV.require_layout_generations(spec, set(todo))
         legacy = []
@@ -426,6 +427,10 @@ def refresh(context, spec, names, *, prepared=None, preparation=None, sync_folds
             pc = next(p for p in spec['pieces'] if p['name'] == n)
             candidate['ac9_material_frame'] = json.dumps(pc.get(MF.KEY), sort_keys=True)
             staged.append((n, ob, candidate, V, T))
+            from . import panel_states
+            peer = panel_states.carry(ob, candidate, n, V, T)
+            if peer is not None:
+                alternate.append(peer)
             co = np.empty(len(candidate.vertices)*3); candidate.vertices.foreach_get('co', co)
             c = co.reshape(-1, 3)
             if not np.isfinite(c).all() or (np.linalg.norm(np.cross(c[T[:,1]]-c[T[:,0]],c[T[:,2]]-c[T[:,0]]),axis=1)<1e-14).any():
@@ -487,5 +492,9 @@ def refresh(context, spec, names, *, prepared=None, preparation=None, sync_folds
                     bpy.data.meshes.remove(candidate)
             except ReferenceError:
                 pass  # A rolled-back published candidate was already retired by its owner.
+        for mesh in alternate:
+            if not mesh.users:
+                import bpy
+                bpy.data.meshes.remove(mesh)
         backup.close()
 

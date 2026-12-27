@@ -1661,6 +1661,8 @@ def commit(context, spec, names, old_spec=None, rigid=None, sources=None, owner=
         if context.scene.zhilan.sync_pending:   # the edits deferred before went with this carry
             drop_pending(context)
     except Exception as exc:                        # noqa: BLE001 -- not only a refusal: a result folder missing a file
+        # The edited paper was saved above; leave Update 3D available on refusal.
+        context.scene.zhilan.sync_pending = True
         msg = MSG.message("3D not updated: {0}", DR.refusal(exc))
     msg = MSG.join("; ", (x for x in (msg, note, saved_note) if x))
     if msg:                                         # kept where it is seen after the report line is gone (Fable a-1)
@@ -1944,11 +1946,15 @@ def carry_to_3d(context, old_spec, new_spec, rigid=None, sources=None):
     for n, parent in sources.items():
         if n not in editing_basis and parent in editing_basis:
             editing_basis[n] = editing_basis[parent]
+    from ..garment import fit_transfer
+    projected = fit_transfer.project(context, g, base, new_spec, old_pat, old_idx, new_pat,
+                                     tris, rigid, reset, sources)
+    arranged = projected is not None and projected[0]
     try:
         Xs, rep = TR.carry(base, new_spec, old_pat, old_idx, X_old, new_pat, tris, rigid,
-                           reset=reset, sources=sources)
+                           reset=new_pat['names'] if arranged else reset, sources=sources)
     except ValueError as exc:
-        if isinstance(exc, MF.MaterialReferenceError):
+        if arranged or isinstance(exc, MF.MaterialReferenceError):
             raise
         # Combining legacy edits is valid only while the display is still this carried result's terminal.
         # A selected earlier frame or a hand edit is authoritative and must survive a refused update.
@@ -2003,6 +2009,7 @@ def carry_to_3d(context, old_spec, new_spec, rigid=None, sources=None):
     allnames = [str(x) for x in new_pat['names']]
     sub = {f"V{k}": new_pat[f"V{allnames.index(n)}"] for k, n in enumerate(names)}
     sub.update(names=np.array(names), nb=np.array([int(new_pat['nb'][allnames.index(n)]) for n in names]))
+    states = fit_transfer.pack(projected, names, sub, X)
     d = os.path.join(os.path.dirname(job), time.strftime("%Y%m%d_%H%M%S") + "_edit")
     k = 1
     while os.path.exists(d):
@@ -2037,6 +2044,7 @@ def carry_to_3d(context, old_spec, new_spec, rigid=None, sources=None):
                                         'pieces': rep['pieces'], 'mesh': mesh, 'report': report})
     ob = DR.garment_object(context, DR.garment_name(new_spec), flat, F, fp, X, names,
                            editing_basis=editing_basis)
+    fit_transfer.publish(ob, states)
     ob['ac9_job'] = d
     # the .blend knows the pattern the garment shows (user 2026-11-22); the config of the run carried from goes on
     BR.remember_spec(ob, S.dumps(new_spec), d, keep_config=record_ok)
