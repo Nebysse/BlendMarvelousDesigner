@@ -1,0 +1,40 @@
+{
+  "scope": "cd85587 scalar branch witnesses only, no actual GPU run",
+  "post_dat_seam": {
+    "start_mm": -0.5,
+    "end_mm": 0.8333333333333333,
+    "travel_mm": 1.3333333333333333,
+    "plane_hit_fraction": 0.375
+  },
+  "dat_tiny_gap": {
+    "gap_um": 1.9,
+    "translation_normal_um": 0.09999999999999999,
+    "translation_tangent_mm": 0.5,
+    "fractions": [
+      1.0,
+      0.0
+    ],
+    "per_side_tangent_mm": [
+      0.5,
+      0.0
+    ]
+  },
+  "dat_contact_radius": {
+    "gap_mm": 0.25,
+    "common_normal_mm": 0.5,
+    "common_tangent_mm": 0.5,
+    "fractions": [
+      1,
+      0.40204999999999996
+    ],
+    "relative_tangent_error_mm": 0.298975,
+    "gap_after_this_clip_mm": 0.548975
+  },
+  "near_body_quiet": {
+    "gap_mm": 2.5,
+    "contact_radius_mm": 2.0,
+    "proposed_mm_s": 10.0,
+    "implied_by_position_mm_s": 9.250000000000002,
+    "stored_velocity_mm_s": 3.7000000000000006
+  }
+}

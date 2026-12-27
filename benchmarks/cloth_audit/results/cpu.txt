@@ -1,0 +1,33 @@
+=== probe_cpu ===
+3.14.4 2.4.4
+mode QUICK base False mm 20 steps 1 drag z mm [np.float64(-17.3398)] released grab None speed z m/s -0.78409 free1 -29.8499 free10 -114.9148 free60 -231.4483
+mode QUICK base True mm 20 steps 1 drag z mm [np.float64(-17.3398)] released grab None speed z m/s -0.78409 free1 -29.8499 free10 -114.9148 free60 -231.4483
+mode QUICK base True mm 20 steps 20 drag z mm [np.float64(3.883), np.float64(2.8692), np.float64(1.8773), np.float64(0.876), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(-12.3337), np.float64(-12.2746), np.float64(-13.0382), np.float64(-14.138), np.float64(-15.1242)] released grab None speed z m/s -0.02981 free1 -15.5998 free10 -18.8335 free60 -23.2634
+mode BALANCED base False mm 20 steps 1 drag z mm [np.float64(-15.5769)] released grab None speed z m/s 0.19304 free1 -12.4819 free10 8.5635 free60 37.3944
+mode BALANCED base True mm 20 steps 1 drag z mm [np.float64(-15.5769)] released grab None speed z m/s 0.19304 free1 -12.4819 free10 -0.4 free60 -0.4
+mode BALANCED base True mm 20 steps 20 drag z mm [np.float64(3.9712), np.float64(2.9716), np.float64(1.9717), np.float64(0.9717), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(-10.3), np.float64(-11.0237), np.float64(-12.0283), np.float64(-13.0284), np.float64(-14.0283), np.float64(-15.0283)] released grab None speed z m/s 0.00912 free1 -14.8822 free10 -13.8883 free60 -12.5267
+rho 0.05 anchor 0 w [0.75 1.5  0.75 1.5 ] z2mm -19.88762
+rho 0.2 anchor 0 w [0.75 1.5  0.75 1.5 ] z2mm -19.88762
+rho 0.05 anchor 0.4 w [2.5 5.  2.5 5. ] z2mm -19.88754
+max uniform density response mm 0.0
+max distant anchor response mm 0.00031812991687179924
+triangle leg mm 0.9 center nearest error mm 0.212132 bary [0.  0.5 0.5]
+triangle leg mm 9 center nearest error mm 0.0 bary [0.33333333 0.33333333 0.33333333]
+=== hinge_cpu ===
+rho 0.05 anchor 0 w [0.75 0.75 1.5  1.5 ] angles deg [ 65.66  34.37   7.3  -15.8  -34.42 -45.57]
+rho 0.2 anchor 0 w [0.75 0.75 1.5  1.5 ] angles deg [ 65.66  34.37   7.3  -15.8  -34.42 -45.57]
+rho 0.05 anchor 0.35 w [2.25 2.25 4.5  4.5 ] angles deg [ 46.37   7.51 -22.29 -38.83 -38.51 -28.33]
+max uniform density response mm 0.0
+max distant anchor response mm 13.295182264480696
+=== bench_cpu ===
+3.14.4 2.4.4 {'backend': 'CPU', 'gpu_only': False, 'gpu': '', 'solver': 'XPBD NumPy', 'tier': 'BALANCED', 'fps': 60.0, 'substeps': 3, 'iterations': 10, 'verts': 16075, 'particles': 16075, 'faces': 30160, 'body_faces': 20870, 'merged_stitches': 0, 'spring_stitches': 754, 'self_collision': True, 'gathered_seam_edges': 0, 'ordered_radial_layers': False, 'layers': [], 'rest': 'paper pattern'} setup 0.40005679999740096
+frame 1 s 6.933224300002621 {'_self_contact': 5.101323399998364, '_body_contact': 1.2991436000083922} finite True
+frame 2 s 6.804426600006991 {'_self_contact': 5.14587809999648, '_body_contact': 1.1087850999974762} finite True
+=== area ===
+cloth total 30160 <=.5 0 min area 4.036079753824864
+avatar total 20870 <=.5 109 min area 0.024847144766658877
+=== unit_cpu ===
+----------------------------------------------------------------------
+Ran 7 tests in 8.589s
+
+OK

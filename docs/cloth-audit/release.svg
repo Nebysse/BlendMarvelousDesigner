@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="428" viewBox="0 0 1040 428" role="img" aria-labelledby="title desc">
+<title id="title">织岚 GPU 布片松手后半秒的下落距离</title>
+<desc id="desc">每组二十次。快速模式整片布中位数119.31毫米，缝合布3.53毫米。均衡模式整片布165.61毫米，缝合布2.82毫米。</desc>
+<style>text {font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#182e42} .small{font-size:15px;fill:#4e6376} .tag{font-size:17px;font-weight:600} .stat{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}</style>
+<rect width="1040" height="428" rx="14" fill="#f7fafc"/>
+<text x="32" y="44" font-size="25" font-weight="700">松手 0.5 秒后，缝合布片只下落了几毫米</text>
+<text class="small" x="32" y="77">每组 20 次 · 点为单次测量 · 深色竖线为中位数 · 横轴为下落距离（mm）</text>
+<text x="999" y="112" text-anchor="end" class="small">中位数（mm）</text>
+<line x1="205" y1="121" x2="205" y2="365" stroke="#d1dfe6"/><text class="small" x="205" y="112" text-anchor="middle">0</text>
+<line x1="357.5" y1="121" x2="357.5" y2="365" stroke="#d1dfe6"/><text class="small" x="357.5" y="112" text-anchor="middle">50</text>
+<line x1="510" y1="121" x2="510" y2="365" stroke="#d1dfe6"/><text class="small" x="510" y="112" text-anchor="middle">100</text>
+<line x1="662.5" y1="121" x2="662.5" y2="365" stroke="#d1dfe6"/><text class="small" x="662.5" y="112" text-anchor="middle">150</text>
+<line x1="815" y1="121" x2="815" y2="365" stroke="#d1dfe6"/><text class="small" x="815" y="112" text-anchor="middle">200</text>
+<text x="33" y="157" class="tag">快速</text><text x="100" y="157" class="tag">整片</text><line x1="205" x2="850" y1="152" y2="152" stroke="#dce6ed"/>
+<g fill="#006c78" fill-opacity=".58">
+<circle cx="443.41" cy="137.6" r="4.1"><title>78.167 mm</title></circle>
+<circle cx="448.09" cy="152" r="4.1"><title>79.701 mm</title></circle>
+<circle cx="483.99" cy="166.4" r="4.1"><title>91.473 mm</title></circle>
+<circle cx="489.33" cy="147.2" r="4.1"><title>93.224 mm</title></circle>
+<circle cx="527.36" cy="161.6" r="4.1"><title>105.691 mm</title></circle>
+<circle cx="545.30" cy="142.4" r="4.1"><title>111.573 mm</title></circle>
+<circle cx="547.52" cy="156.8" r="4.1"><title>112.302 mm</title></circle>
+<circle cx="552.15" cy="137.6" r="4.1"><title>113.819 mm</title></circle>
+<circle cx="554.86" cy="152" r="4.1"><title>114.709 mm</title></circle>
+<circle cx="562.69" cy="166.4" r="4.1"><title>117.274 mm</title></circle>
+<circle cx="575.08" cy="147.2" r="4.1"><title>121.338 mm</title></circle>
+<circle cx="577.67" cy="161.6" r="4.1"><title>122.187 mm</title></circle>
+<circle cx="583.01" cy="142.4" r="4.1"><title>123.938 mm</title></circle>
+<circle cx="589.66" cy="156.8" r="4.1"><title>126.117 mm</title></circle>
+<circle cx="602.90" cy="137.6" r="4.1"><title>130.460 mm</title></circle>
+<circle cx="616.13" cy="152" r="4.1"><title>134.796 mm</title></circle>
+<circle cx="622.16" cy="166.4" r="4.1"><title>136.772 mm</title></circle>
+<circle cx="622.65" cy="147.2" r="4.1"><title>136.936 mm</title></circle>
+<circle cx="629.72" cy="161.6" r="4.1"><title>139.252 mm</title></circle>
+<circle cx="699.75" cy="142.4" r="4.1"><title>162.212 mm</title></circle>
+</g><path d="M 568.88 131 v42" stroke="#006c78" stroke-width="3.5"/><text class="stat" style="fill:#006c78" x="992" y="158" text-anchor="end">119.31</text>
+<text x="33" y="214" class="tag">快速</text><text x="100" y="214" class="tag">缝合</text><line x1="205" x2="850" y1="209" y2="209" stroke="#dce6ed"/>
+<g fill="#b14824" fill-opacity=".58">
+<circle cx="212.29" cy="194.6" r="4.1"><title>2.390 mm</title></circle>
+<circle cx="212.58" cy="209" r="4.1"><title>2.485 mm</title></circle>
+<circle cx="212.76" cy="223.4" r="4.1"><title>2.544 mm</title></circle>
+<circle cx="213.32" cy="204.2" r="4.1"><title>2.728 mm</title></circle>
+<circle cx="213.70" cy="218.6" r="4.1"><title>2.852 mm</title></circle>
+<circle cx="214.46" cy="199.4" r="4.1"><title>3.103 mm</title></circle>
+<circle cx="214.84" cy="213.8" r="4.1"><title>3.226 mm</title></circle>
+<circle cx="214.88" cy="194.6" r="4.1"><title>3.241 mm</title></circle>
+<circle cx="215.32" cy="209" r="4.1"><title>3.383 mm</title></circle>
+<circle cx="215.55" cy="223.4" r="4.1"><title>3.459 mm</title></circle>
+<circle cx="215.97" cy="204.2" r="4.1"><title>3.595 mm</title></circle>
+<circle cx="216.83" cy="218.6" r="4.1"><title>3.878 mm</title></circle>
+<circle cx="217.51" cy="199.4" r="4.1"><title>4.102 mm</title></circle>
+<circle cx="218.57" cy="213.8" r="4.1"><title>4.450 mm</title></circle>
+<circle cx="218.90" cy="194.6" r="4.1"><title>4.557 mm</title></circle>
+<circle cx="219.56" cy="209" r="4.1"><title>4.775 mm</title></circle>
+<circle cx="221.12" cy="223.4" r="4.1"><title>5.284 mm</title></circle>
+<circle cx="221.81" cy="204.2" r="4.1"><title>5.511 mm</title></circle>
+<circle cx="228.64" cy="218.6" r="4.1"><title>7.750 mm</title></circle>
+<circle cx="232.46" cy="199.4" r="4.1"><title>9.003 mm</title></circle>
+</g><path d="M 215.76 188 v42" stroke="#b14824" stroke-width="3.5"/><text class="stat" style="fill:#b14824" x="992" y="215" text-anchor="end">3.53</text>
+<text x="33" y="283" class="tag">均衡</text><text x="100" y="283" class="tag">整片</text><line x1="205" x2="850" y1="278" y2="278" stroke="#dce6ed"/>
+<g fill="#006c78" fill-opacity=".58">
+<circle cx="429.02" cy="263.6" r="4.1"><title>73.450 mm</title></circle>
+<circle cx="505.93" cy="278" r="4.1"><title>98.665 mm</title></circle>
+<circle cx="519.31" cy="292.4" r="4.1"><title>103.051 mm</title></circle>
+<circle cx="559.73" cy="273.2" r="4.1"><title>116.303 mm</title></circle>
+<circle cx="616.94" cy="287.6" r="4.1"><title>135.063 mm</title></circle>
+<circle cx="621.32" cy="268.4" r="4.1"><title>136.498 mm</title></circle>
+<circle cx="626.43" cy="282.8" r="4.1"><title>138.173 mm</title></circle>
+<circle cx="626.51" cy="263.6" r="4.1"><title>138.199 mm</title></circle>
+<circle cx="645.08" cy="278" r="4.1"><title>144.288 mm</title></circle>
+<circle cx="707.49" cy="292.4" r="4.1"><title>164.750 mm</title></circle>
+<circle cx="712.76" cy="273.2" r="4.1"><title>166.478 mm</title></circle>
+<circle cx="717.48" cy="287.6" r="4.1"><title>168.027 mm</title></circle>
+<circle cx="725.14" cy="268.4" r="4.1"><title>170.538 mm</title></circle>
+<circle cx="766.71" cy="282.8" r="4.1"><title>184.168 mm</title></circle>
+<circle cx="770.56" cy="263.6" r="4.1"><title>185.429 mm</title></circle>
+<circle cx="781.47" cy="278" r="4.1"><title>189.008 mm</title></circle>
+<circle cx="795.83" cy="292.4" r="4.1"><title>193.715 mm</title></circle>
+<circle cx="803.42" cy="273.2" r="4.1"><title>196.204 mm</title></circle>
+<circle cx="806.39" cy="287.6" r="4.1"><title>197.179 mm</title></circle>
+<circle cx="842.65" cy="268.4" r="4.1"><title>209.065 mm</title></circle>
+</g><path d="M 710.12 257 v42" stroke="#006c78" stroke-width="3.5"/><text class="stat" style="fill:#006c78" x="992" y="284" text-anchor="end">165.61</text>
+<text x="33" y="340" class="tag">均衡</text><text x="100" y="340" class="tag">缝合</text><line x1="205" x2="850" y1="335" y2="335" stroke="#dce6ed"/>
+<g fill="#b14824" fill-opacity=".58">
+<circle cx="211.07" cy="320.6" r="4.1"><title>1.989 mm</title></circle>
+<circle cx="211.40" cy="335" r="4.1"><title>2.098 mm</title></circle>
+<circle cx="211.48" cy="349.4" r="4.1"><title>2.123 mm</title></circle>
+<circle cx="211.94" cy="330.2" r="4.1"><title>2.275 mm</title></circle>
+<circle cx="212.50" cy="344.6" r="4.1"><title>2.459 mm</title></circle>
+<circle cx="212.60" cy="325.4" r="4.1"><title>2.491 mm</title></circle>
+<circle cx="212.77" cy="339.8" r="4.1"><title>2.549 mm</title></circle>
+<circle cx="212.88" cy="320.6" r="4.1"><title>2.584 mm</title></circle>
+<circle cx="212.95" cy="335" r="4.1"><title>2.607 mm</title></circle>
+<circle cx="213.39" cy="349.4" r="4.1"><title>2.752 mm</title></circle>
+<circle cx="213.78" cy="330.2" r="4.1"><title>2.880 mm</title></circle>
+<circle cx="213.92" cy="344.6" r="4.1"><title>2.923 mm</title></circle>
+<circle cx="213.92" cy="325.4" r="4.1"><title>2.926 mm</title></circle>
+<circle cx="214.09" cy="339.8" r="4.1"><title>2.982 mm</title></circle>
+<circle cx="214.28" cy="320.6" r="4.1"><title>3.042 mm</title></circle>
+<circle cx="215.56" cy="335" r="4.1"><title>3.461 mm</title></circle>
+<circle cx="216.39" cy="349.4" r="4.1"><title>3.734 mm</title></circle>
+<circle cx="217.25" cy="330.2" r="4.1"><title>4.017 mm</title></circle>
+<circle cx="217.83" cy="344.6" r="4.1"><title>4.206 mm</title></circle>
+<circle cx="217.90" cy="325.4" r="4.1"><title>4.229 mm</title></circle>
+</g><path d="M 213.59 314 v42" stroke="#b14824" stroke-width="3.5"/><text class="stat" style="fill:#b14824" x="992" y="341" text-anchor="end">2.82</text>
+<path d="M32 243 H1000" stroke="#cedce6"/><text x="32" y="401" class="small">40 mm 方布 · 25 个活动粒子 · 从冻结平面下方向上拖动 20 帧 · 全程重力开启 · 60 Hz · RTX 3070 Laptop GPU</text></svg>

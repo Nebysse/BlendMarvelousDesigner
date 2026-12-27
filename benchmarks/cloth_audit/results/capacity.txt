@@ -1,0 +1,6 @@
+rest step 1 rejected 接触点过多，请增大网格间距或减少重叠裁片。
+NeDO 接触点过多，本次模拟结果未写入。
+drag step 1 returned frame 11881 finite True
+drag step 2 returned frame 11881 finite True
+NeDO 接触点过多，本次模拟结果未写入。
+drag_with_six_batches step 1 rejected 接触点过多，请增大网格间距或减少重叠裁片。
