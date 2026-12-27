@@ -22,6 +22,24 @@ from zhilan.views import pattern_view, placed_view
 C = bpy.context
 
 
+def test_missed_release(root):
+    """A new press after a lost mouse-up must not move the old grab."""
+    owner = dress.ZHILAN_OT_SimDress
+    path = root / 'grab.json'
+    path.write_text('{"id":1}', encoding='utf8')
+    brush = SimpleNamespace(grip=object(), event=lambda *args: False)
+    op = SimpleNamespace(_grab=object(), _brush=brush, _retry_target=object(),
+                         _stroke=None, proc=object(), info={'dir': str(root)},
+                         _grab_file=lambda: str(path), _grab_start=lambda *_: None)
+    op._grab_end = lambda: owner._grab_end(op)
+    op._try_release = lambda: owner._try_release(op)
+    event = SimpleNamespace(type='LEFTMOUSE', value='PRESS', alt=False, ctrl=False,
+                            shift=False, oskey=False)
+    owner._drag_event(op, C, event)
+    assert op._grab is None and op._retry_target is None and brush.grip is None
+    assert not path.exists()
+
+
 def test_grab(job, selected, anchor):
     """The panel under the brush has a different index after parked panels drop out."""
     from zhilan.solver.cpu_preview import CPUPreview
@@ -45,6 +63,32 @@ def test_grab(job, selected, anchor):
             fixed[ids] = False
             np.testing.assert_array_equal(frame[fixed], test.start[fixed])
             assert np.max(frame[indices, 2] - test.start[indices, 2]) > .001
+            released = test.step()
+            np.testing.assert_array_equal(released[fixed], test.start[fixed])
+            if factory is Preview:
+                solver = test.solver
+                pins = solver.op.model.pinned.copy()
+                # A single large, coalesced mouse movement followed by a hold.
+                # A distant goal must not keep pushing a fold through its neighbours.
+                origin = released[indices].mean(axis=0)
+                center = indices[np.argmin(np.linalg.norm(released[indices] - origin, axis=1))]
+                test.grab(dict(id=2, verts=indices, target=origin + [.18, 0., .12],
+                               origin=origin, radius=.04, strength=1.))
+                grabbed = solver.mapping.forward[test.lookup[indices]]
+                for _ in range(24):
+                    start = solver.state.positions[grabbed].copy()
+                    held = test.step()
+                    travel = np.linalg.norm(solver.force[grabbed, :3] - start, axis=1)
+                    assert travel.max() <= solver._pull_limit + 1e-6, travel.max()
+                assert np.max(np.linalg.norm(held[indices] - released[indices], axis=1)) > .003
+                test.grab(None)
+                for _ in range(40):
+                    relaxed = test.step()
+                np.testing.assert_array_equal(relaxed[fixed], test.start[fixed])
+                np.testing.assert_array_equal(pins, solver.op.model.pinned)
+                assert solver.force is solver.rest_force and not solver.op.manual_pull
+                assert solver._pull_goals is None
+                assert np.linalg.norm(relaxed[center] - held[center]) > .001
 
         if factory is Preview:
             # A tightly folded, static decoration must not block an unrelated
@@ -69,6 +113,7 @@ def test_grab(job, selected, anchor):
 
 
 def run(root):
+    test_missed_release(root)
     p = C.scene.zhilan
     p.nedo_backend = os.environ.get('ZHILAN_SELECTED_BACKEND', 'CPU')
     p.nedo_tack = p.nedo_pattern_bands = False

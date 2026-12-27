@@ -5877,9 +5877,12 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
                         return False
             self._exit_drag(context)
             return True
-        if kind == 'LEFTMOUSE' and value == 'RELEASE' and held:
+        if held and kind == 'LEFTMOUSE' and value in {'RELEASE', 'PRESS'}:
+            # A fresh press also ends a drag whose release was lost outside the window.
             self._grab_end()
-            return True
+            if value == 'RELEASE':
+                return True
+            held = False
         if self.proc is None:
             return False
         if self._brush.event(self, context, event):

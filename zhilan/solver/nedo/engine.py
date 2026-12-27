@@ -231,6 +231,11 @@ class Preview:
                 self.rest_force[:, 3] = op.vertex_mass * 1200. * mapped(support)
         self.force = self.rest_force
         self._selection = None
+        self._pull_goals = None
+        # Keep a frame's spring target inside the contact search and below
+        # half a short edge, including on fine meshes and at high frame rates.
+        self._pull_limit = min(.8 * settings.query_radius, .5 * op._p5_rest_edge,
+                               .12 * settings.dt * self.substeps)
         # An unforced, horizontal single sheet starts at exact rest. Learned
         # updates have a small bias at zero strain, so don't integrate noise.
         self._flat_rest = (not paper_rest and not self.elastic.counts and not self.has_body and not len(pairs) and len(names) == 1 and
@@ -360,6 +365,7 @@ class Preview:
     def grab(self, data):
         """Keep the hit point and initial offsets stable across skipped mouse events."""
         self.force = self.rest_force
+        self._pull_goals = None
         if not data or data.get('stroke'):
             self._pull_mode(False)
             self._selection = None
@@ -411,6 +417,8 @@ class Preview:
         # stronger spring than a sparse cage. Hard pins keep precedence.
         self.op._native.frame.goals(len(idx), idx, self.op.vertex_mass, weights, point, off,
                                     1./self.op.config.dt**2, 48.*strength, force)
+        # Advanced indexing copies just the brush goals, including support.
+        self._pull_goals = idx, force[idx, :3]
         self.force = force
         self._pull_mode(True)
 
@@ -424,6 +432,16 @@ class Preview:
         self._flat_rest = False
         if self.force is not self.rest_force:
             self._motion_start = self.state.frame
+        if self._pull_goals is not None:
+            # The GPU predictor bounds its initial guess, but the spring also
+            # acts during every solve iteration. A distant cursor can otherwise
+            # jam folded edges at the self-contact limit even after release.
+            # Advance from the actual cloth position while the mouse is still.
+            ids, targets = self._pull_goals
+            current = self.state.positions[ids]
+            delta = targets - current
+            dist = np.linalg.norm(delta, axis=1, keepdims=True)
+            self.force[ids, :3] = current + delta * (self._pull_limit / np.maximum(dist, self._pull_limit))
         self.op.config.free_motion = (self.state.frame-self._motion_start) * self.op.config.dt < .70
         self.op.config.moving_base = (not self.has_body and not self.op.has_pins and
                                       self.force is None and not self.op.fixed_query and
