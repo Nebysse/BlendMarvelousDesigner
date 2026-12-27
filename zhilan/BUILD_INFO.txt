@@ -1,2 +1,2 @@
-织岚 0.9.1-alpha.6
+织岚 0.9.1-alpha.7
 基于 AC9 Cloth Sim 0.7.0 与 NeDO；Windows OpenCL GPU / Windows 与 Linux CPU XPBD 预览

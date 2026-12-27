@@ -142,7 +142,7 @@ def _line(col, doc, filtering, depth, gid, name, label, members):
     button = row.row(align=True)
     button.alignment = 'LEFT'
     button.active = bool(available - hidden)
-    button.enabled = bool(members)
+    button.enabled = bool(available) if doc.objects is not None else bool(members)
     icon = 'MESH_DATA' if name else ('OUTLINER_COLLECTION' if depth else 'COLLECTION_COLOR_04')
     _view(button, 'SELECT', icon, gid, name, text=label if name else f'{label}  ·  {len(members)}',
           depress=selected, emboss=selected)
@@ -160,9 +160,13 @@ def _line(col, doc, filtering, depth, gid, name, label, members):
         tools.operator('zhilan.part_menu', text='', icon='THREE_DOTS', emboss=False).group = gid
 
 
-def draw(layout, context):
+def draw(layout, context, wardrobe=None):
     from ..views import thickness_preview
-    thickness_preview.draw(layout, context)
+    if wardrobe is not None and len(context.scene.view_layers) > 1:
+        layout.template_search(context.window, "view_layer", context.scene, "view_layers")
+    if wardrobe is None or any(ob.name in context.view_layer.objects
+                               for ob in thickness_preview.exported_pieces(context.scene)):
+        thickness_preview.draw(layout, context)
     head, body = layout.panel('zhilan_part_collections', default_closed=False)
     head.label(text='部件集合')
     head.operator_context = 'INVOKE_DEFAULT'
@@ -192,7 +196,8 @@ def draw(layout, context):
     if not count:
         body.label(text='没有匹配的部件' if query else '当前服装没有裁片')
     if doc.selected or doc.hidden:
-        body.label(text=f'已选 {len(doc.selected)} / {len(doc.spec["pieces"])} 片    隐藏 {len(doc.hidden)} 片')
+        unit = '件' if wardrobe is not None else '片'
+        body.label(text=f'已选 {len(doc.selected)} / {len(doc.spec["pieces"])} {unit}    隐藏 {len(doc.hidden)} {unit}')
 
 
 def register():

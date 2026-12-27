@@ -29,6 +29,13 @@ def _write(owner, key, data):
     owner[key] = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
 
 
+def wardrobe(scene):
+    """Only include ordinary garment objects under an explicitly assigned collection."""
+    root = scene.get('zhilan_wardrobe')
+    if isinstance(root, bpy.types.Collection) and root in scene.collection.children_recursive:
+        return root
+
+
 def document(context):
     """Use the current drafting document, or individual panels of a baked outfit."""
     spec = store.get(context)[0]
@@ -36,8 +43,6 @@ def document(context):
         return Parts(context, store.text(context), spec)
     from ..views.thickness_preview import exported_pieces
     obs = exported_pieces(context.scene)
-    if not obs:
-        return None
     counts = Counter(ob['paper_id'] for ob in obs)
     objects = {}
     for ob in sorted(obs, key=lambda ob: ob['first_index']):
@@ -45,6 +50,18 @@ def document(context):
         if counts[key] > 1:
             key = f'{key} · {ob.name}'
         objects[key] = ob
+    root = wardrobe(context.scene)
+    if root is not None:
+        exported = set(obs)
+        for ob in root.all_objects:
+            if ob in exported or ob.type not in {'MESH', 'CURVE'}:
+                continue
+            key = ob.name
+            while key in objects:
+                key = '· ' + key
+            objects[key] = ob
+    if not objects:
+        return None
     spec = dict(name=context.scene.name, pieces=[dict(name=n) for n in objects])
     return Parts(context, context.scene, spec, objects)
 

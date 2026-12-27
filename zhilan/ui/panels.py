@@ -545,9 +545,11 @@ class ZHILAN_PT_SimMain(bpy.types.Panel):
         spec,_=store.get(context)
         if spec is None:
             from ..views.thickness_preview import exported_pieces
-            if exported_pieces(context.scene):
+            from ..operators.parts import wardrobe
+            root = wardrobe(context.scene)
+            if root is not None or exported_pieces(context.scene):
                 from . import parts
-                parts.draw(layout, context)
+                parts.draw(layout, context, wardrobe=root)
                 layout.separator()
         if spec is not None:
             row=layout.row(align=True)

@@ -72,6 +72,39 @@ def check_export():
     return panel
 
 
+def check_wardrobe(panel):
+    parts = import_module(package + '.operators.parts')
+    root = bpy.data.collections.new('Costumes')
+    layer = bpy.data.collections.new('Old')
+    scene.collection.children.link(root)
+    root.children.link(layer)
+    cuff = triangle('Cuff', layer)
+    trim = bpy.data.objects.new('Trim', bpy.data.curves.new('Hem', 'CURVE'))
+    layer.objects.link(trim)
+    root.objects.link(panel)  # exported piece must only appear once
+    context.view_layer.update()
+    assert parts.document(context).objects == {'Shirt': panel}
+    scene['zhilan_wardrobe'] = root
+    doc = parts.document(context)
+    assert doc.objects == {'Shirt': panel, 'Cuff': cuff, 'Trim': trim}
+    props.thickness_preview = True
+    assert not cuff.modifiers and not trim.modifiers
+    props.thickness_preview = False
+    doc.set_hidden(context, {'Trim'})
+    assert trim.hide_get() and not trim.hide_render and not cuff.hide_get()
+    other = scene.view_layers.new('New')
+    other.layer_collection.children[root.name].children[layer.name].exclude = True
+    other.update()
+    first = context.window.view_layer
+    context.window.view_layer = other
+    assert parts.document(context).available == {'Shirt'}
+    context.window.view_layer = first
+    assert parts.document(context).hidden == {'Trim'}
+    scene.collection.children.unlink(root)
+    assert parts.document(context).objects == {'Shirt': panel}
+    del scene['zhilan_wardrobe']
+
+
 def check_document(export):
     sp = spec.new_spec('Preview')
     names = [precision.add_shape(sp, 'RECT', (i * 150, 0), 100, 100, name=n)
@@ -127,5 +160,7 @@ def check_document(export):
     assert text.as_string() == original
 
 
-check_document(check_export())
+export = check_export()
+check_wardrobe(export)
+check_document(export)
 print("Zhilan thickness preview passed", package)
