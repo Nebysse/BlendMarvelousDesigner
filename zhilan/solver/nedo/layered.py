@@ -76,8 +76,6 @@ class LayeredPreview:
         self.faces = _indices(scene['F'], size, 3, '网格面')
         self.seams = _indices(scene['E_st'], size, 2, '缝合点')
         self.avatar = {key: avatar[key] for key in ('body_co', 'body_tri')}
-        self.fitted = bool(cfg.get('elastic')) or bool(len(self.avatar['body_tri']) and
-                                                      (len(self.seams) or size >= 12000))
         self.lengths = np.diff(np.r_[self.offs, size])
         self.vlevel = np.repeat(self.level, self.lengths)
         self.vlast = np.repeat(self.last_active, self.lengths)
@@ -184,7 +182,7 @@ class LayeredPreview:
             old.close()
             self.current = None
         new = Preview(scene, self.avatar, cfg, separate=self.no_weld[vertices],
-                      fitted=self.fitted, network=network, collider=collider)
+                      network=network, collider=collider)
         self.collider = new.op._mesh_uid if collider is None else collider
         try:
             if self.live is not None:

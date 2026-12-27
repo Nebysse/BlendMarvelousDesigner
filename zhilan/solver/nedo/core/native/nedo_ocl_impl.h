@@ -151,6 +151,8 @@ typedef struct {
 
     /* Core physics, wind, stitch & collider kernels */
     cl_kernel k_predict_substep;
+    cl_kernel k_frame_checkpoint;
+    cl_kernel k_project_substep;
     cl_kernel k_commit_substep;
     cl_kernel k_vertex_grad;
     cl_kernel k_cloth_elastic_grad;
@@ -174,6 +176,7 @@ typedef struct {
     cl_kernel k_propose_dat_init;
     cl_kernel k_dat_prim_bounds;
     cl_kernel k_dat_clip_all;
+    cl_kernel k_dat_recover;
     cl_kernel k_dat_apply_pred;
     cl_kernel k_dat_apply_accept;
 
@@ -213,7 +216,7 @@ typedef struct {
 } NedoOclRuntime;
 
 static int ac9_dat_batches = 0;
-NEDO_EXPORT int zhilan_gpu_abi(void){ return 3; }
+NEDO_EXPORT int zhilan_gpu_abi(void){ return 4; }
 NEDO_EXPORT void ac9_nedo_dat_batches(int n){ac9_dat_batches=n>0 && n<=6 ? n : 0;}
 static NedoOclRuntime g_ocl = {0};
 
@@ -443,6 +446,8 @@ static int nedo_ocl_init(void) {
 } while (0)
 
     MAKE_K(k_predict_substep,     "k_predict_substep");
+    MAKE_K(k_frame_checkpoint,    "k_frame_checkpoint");
+    MAKE_K(k_project_substep,     "k_project_substep");
     MAKE_K(k_commit_substep,      "k_commit_substep");
     MAKE_K(k_vertex_grad,         "k_vertex_grad");
     MAKE_K(k_cloth_elastic_grad,  "k_cloth_elastic_grad");
@@ -466,6 +471,7 @@ static int nedo_ocl_init(void) {
     MAKE_K(k_dat_init,            "k_dat_init");
     MAKE_K(k_propose_dat_init,    "k_propose_dat_init");
     MAKE_K(k_dat_prim_bounds,     "k_dat_prim_bounds");
+    MAKE_K(k_dat_recover,        "k_dat_recover");
     MAKE_K(k_dat_clip_all,        "k_dat_clip_all");
     MAKE_K(k_dat_apply_pred,      "k_dat_apply_pred");
     MAKE_K(k_dat_apply_accept,    "k_dat_apply_accept");
@@ -1035,6 +1041,7 @@ typedef struct {
     cl_mem d_flag_a;      size_t cap_flag_a;
     cl_mem d_flag_b;      size_t cap_flag_b;
     cl_mem d_sc_overflow; size_t cap_sc_overflow;
+    cl_mem d_checkpoint;  size_t cap_checkpoint;
     cl_mem d_v_boxes;     size_t cap_v_boxes;
     cl_mem d_f_boxes;     size_t cap_f_boxes;
     cl_mem d_e_boxes;     size_t cap_e_boxes;
@@ -1053,6 +1060,9 @@ typedef struct {
     /* Interactive mouse grab spring targets: float4(tx, ty, tz, k_spring) per vertex */
     cl_mem d_grab_tgt_k;  size_t cap_grab_tgt_k;
     cl_mem d_cuff_mu; size_t cap_cuff_mu;
+    cl_mem d_bend_memory, d_bend_backup;
+    size_t cap_bend_memory, cap_bend_backup;
+    uint64_t bend_mesh_id; int bend_count; float bend_ratio;
     cl_mem d_limit; size_t cap_limit;
     uint64_t limit_mesh_id; int limit_n, limit_num;
     uint64_t cuff_mesh_id; int cuff_n; float cuff_dynamic;
@@ -1140,7 +1150,7 @@ static int ocl_ensure_work(int N, int W, int num_colliders, int need_sc, int num
         size_t pair_bytes = (size_t)g_ocl_work.max_sc_pairs * sizeof(int32_t);
         if (!ocl_ensure_buf(&g_ocl_work.d_sc_ref,      &g_ocl_work.cap_sc_ref,      s3, CL_MEM_READ_WRITE)) return 0;
         if (!ocl_ensure_buf(&g_ocl_work.d_dat_disp,    &g_ocl_work.cap_dat_disp,    s3, CL_MEM_READ_WRITE)) return 0;
-        if (!ocl_ensure_buf(&g_ocl_work.d_dat_frac,    &g_ocl_work.cap_dat_frac,    (size_t)N * sizeof(uint32_t), CL_MEM_READ_WRITE)) return 0;
+        if (!ocl_ensure_buf(&g_ocl_work.d_dat_frac,    &g_ocl_work.cap_dat_frac,    ((size_t)3*N + 1) * sizeof(uint32_t), CL_MEM_READ_WRITE)) return 0;
         if (!ocl_ensure_buf(&g_ocl_work.d_flag_a,      &g_ocl_work.cap_flag_a,      64, CL_MEM_READ_WRITE)) return 0;
         if (!ocl_ensure_buf(&g_ocl_work.d_flag_b,      &g_ocl_work.cap_flag_b,      64, CL_MEM_READ_WRITE)) return 0;
         if (!ocl_ensure_buf(&g_ocl_work.d_sc_overflow, &g_ocl_work.cap_sc_overflow, 64, CL_MEM_READ_WRITE)) return 0;
@@ -1718,9 +1728,35 @@ static cl_int ocl_enqueue_detect_sc_async(
 }
 
 /* Zero-sync fused 3-kernel DAT pass for prediction (d_flag_in -> d_flag_out, zero race!) */
+/* All kernel launches use the same in-order queue. Only pairs for which
+ * the static plane actually reduced motion need a second, relative test. */
+static cl_int ocl_enqueue_dat_recover(NedoOclMeshSlot *ms, cl_mem current, float radius,
+                                      cl_mem flag_in, int cond) {
+    cl_kernel k = g_ocl.k_dat_recover;
+    cl_mem e = ms->d_edges ? ms->d_edges : ms->d_faces;
+    cl_int err = g_ocl.clSetKernelArg(k, 0, sizeof(int), &ms->N);
+    err |= g_ocl.clSetKernelArg(k, 1, sizeof(int), &g_ocl_work.max_sc_pairs);
+    err |= g_ocl.clSetKernelArg(k, 2, sizeof(cl_mem), &g_ocl_work.d_sc_counts);
+    err |= g_ocl.clSetKernelArg(k, 3, sizeof(cl_mem), &g_ocl_work.d_vt_v);
+    err |= g_ocl.clSetKernelArg(k, 4, sizeof(cl_mem), &g_ocl_work.d_vt_f);
+    err |= g_ocl.clSetKernelArg(k, 5, sizeof(cl_mem), &g_ocl_work.d_ee_a);
+    err |= g_ocl.clSetKernelArg(k, 6, sizeof(cl_mem), &g_ocl_work.d_ee_b);
+    err |= g_ocl.clSetKernelArg(k, 7, sizeof(cl_mem), &current);
+    err |= g_ocl.clSetKernelArg(k, 8, sizeof(cl_mem), &g_ocl_work.d_dat_disp);
+    err |= g_ocl.clSetKernelArg(k, 9, sizeof(cl_mem), &ms->d_faces);
+    err |= g_ocl.clSetKernelArg(k,10, sizeof(cl_mem), &e);
+    err |= g_ocl.clSetKernelArg(k,11, sizeof(cl_mem), &g_ocl_work.d_sc_ref);
+    err |= g_ocl.clSetKernelArg(k,12, sizeof(float), &radius);
+    err |= g_ocl.clSetKernelArg(k,13, sizeof(cl_mem), &g_ocl_work.d_dat_frac);
+    err |= g_ocl.clSetKernelArg(k,14, sizeof(cl_mem), &flag_in);
+    err |= g_ocl.clSetKernelArg(k,15, sizeof(int), &cond);
+    size_t lsz = 128, gsz = 1024;
+    return err | g_ocl.clEnqueueNDRangeKernel(g_ocl.queue, k, 1, NULL, &gsz, &lsz, 0, NULL, NULL);
+}
+
 static cl_int ocl_enqueue_dat_pred_async(
     NedoOclMeshSlot *ms, cl_mem d_target, cl_mem d_candidate,
-    float query_radius, float gamma, cl_mem d_flag_in, cl_mem d_flag_out, int cond, int use_body_bp, int use_ogc
+    float query_radius, float gamma, cl_mem d_flag_in, cl_mem d_flag_out, int cond, int use_body_bp, int use_ogc, int sew
 ) {
     int N = ms->N, F = ms->num_faces, E = ms->num_edges;
     int mp = g_ocl_work.max_sc_pairs;
@@ -1769,8 +1805,13 @@ static cl_int ocl_enqueue_dat_pred_async(
         g_ocl.clSetKernelArg(k, 14, sizeof(cl_mem), &g_ocl_work.d_dat_frac);
         g_ocl.clSetKernelArg(k, 15, sizeof(cl_mem), &d_flag_in);
         g_ocl.clSetKernelArg(k, 16, sizeof(int),    &cond);
+        cl_mem mate = sew ? ms->d_seam_mate : ms->d_faces;
+        err |= g_ocl.clSetKernelArg(k, 17, sizeof(int), &N);
+        err |= g_ocl.clSetKernelArg(k, 18, sizeof(int), &sew);
+        err |= g_ocl.clSetKernelArg(k, 19, sizeof(cl_mem), &mate);
         size_t lsz = 128, gsz = 4096;
         err |= g_ocl.clEnqueueNDRangeKernel(g_ocl.queue, k, 1, NULL, &gsz, &lsz, 0, NULL, NULL);
+        if (!use_body_bp) err |= ocl_enqueue_dat_recover(ms, d_candidate, .5f*gamma*query_radius, d_flag_in, cond);
     }
     {
         cl_mem ogc_buf = (use_ogc && g_ocl_work.d_ogc_r) ? g_ocl_work.d_ogc_r : g_ocl_work.d_sc_ref;
@@ -1977,6 +2018,14 @@ static cl_int ocl_enqueue_iterations(
                 g_ocl.clSetKernelArg(k, 20, sizeof(cl_mem), &sr_buf);
                 g_ocl.clSetKernelArg(k, 21, sizeof(float),  &stitch_stiffness);
                 g_ocl.clSetKernelArg(k, 22, sizeof(cl_mem), &g_ocl_work.d_grad);
+                int memory = g_ocl_work.bend_mesh_id == ms->mesh_id && num_hinges > 0 &&
+                             g_ocl_work.bend_count == num_hinges && g_ocl_work.d_bend_memory;
+                cl_mem bend_state = memory ? g_ocl_work.d_bend_memory : g_ocl_work.d_grad;
+                float ratio = memory ? g_ocl_work.bend_ratio : 0.f;
+                err |= g_ocl.clSetKernelArg(k, 23, sizeof(cl_mem), &bend_state);
+                err |= g_ocl.clSetKernelArg(k, 24, sizeof(float), &ratio);
+                err |= g_ocl.clSetKernelArg(k, 25, sizeof(int), &it);
+                err |= g_ocl.clSetKernelArg(k, 26, sizeof(cl_mem), &ms->d_pos);
                 size_t lsz = 128, gsz = ocl_round_up((size_t)mx_el, lsz);
                 err |= g_ocl.clEnqueueNDRangeKernel(g_ocl.queue, k, 1, NULL, &gsz, &lsz, 0, NULL, NULL);
             }
@@ -2079,6 +2128,10 @@ static cl_int ocl_enqueue_iterations(
                 g_ocl.clSetKernelArg(k, 15, sizeof(cl_mem), &g_ocl_work.d_v_boxes);
                 g_ocl.clSetKernelArg(k, 16, sizeof(cl_mem), &g_ocl_work.d_dat_frac);
                 g_ocl.clSetKernelArg(k, 17, sizeof(cl_mem), &g_ocl_work.d_flag_b);
+                err |= g_ocl.clSetKernelArg(k,18,sizeof(int),&active_col);
+                err |= g_ocl.clSetKernelArg(k,19,sizeof(cl_mem),&g_ocl_work.d_body_pts);
+                err |= g_ocl.clSetKernelArg(k,20,sizeof(cl_mem),&g_ocl_work.d_body_nrm);
+                err |= g_ocl.clSetKernelArg(k,21,sizeof(float),&body_radius);
                 size_t lsz = 128, gsz = ocl_round_up((size_t)N, lsz);
                 err |= g_ocl.clEnqueueNDRangeKernel(g_ocl.queue, k, 1, NULL, &gsz, &lsz, 0, NULL, NULL);
             }
@@ -2120,8 +2173,14 @@ static cl_int ocl_enqueue_iterations(
                 g_ocl.clSetKernelArg(k, 14, sizeof(cl_mem), &g_ocl_work.d_dat_frac);
                 g_ocl.clSetKernelArg(k, 15, sizeof(cl_mem), &g_ocl_work.d_flag_a);
                 g_ocl.clSetKernelArg(k, 16, sizeof(int),    &cond0);
+                int sew = 0;
+                cl_mem mate = ms->d_faces;
+                err |= g_ocl.clSetKernelArg(k, 17, sizeof(int), &N);
+                err |= g_ocl.clSetKernelArg(k, 18, sizeof(int), &sew);
+                err |= g_ocl.clSetKernelArg(k, 19, sizeof(cl_mem), &mate);
                 size_t lsz = 128, gsz = 4096;
                 err |= g_ocl.clEnqueueNDRangeKernel(g_ocl.queue, k, 1, NULL, &gsz, &lsz, 0, NULL, NULL);
+                if (!use_body_bp) err |= ocl_enqueue_dat_recover(ms, g_ocl_work.d_candidate, .5f*dat_gamma*query_radius, g_ocl_work.d_flag_a, 0);
             }
             {
                 cl_mem nsb_buf = use_body_bp ? g_ocl_work.d_no_self_body : ms->d_faces;
@@ -2180,6 +2239,11 @@ static cl_int ocl_enqueue_iterations(
 }
 
 static void ocl_invalidate_mesh_aux(uint64_t mesh_id) {
+    if (g_ocl_work.bend_mesh_id == mesh_id) {
+        g_ocl_work.bend_mesh_id = 0;
+        ocl_release_cl_buf(&g_ocl_work.d_bend_memory, &g_ocl_work.cap_bend_memory);
+        ocl_release_cl_buf(&g_ocl_work.d_bend_backup, &g_ocl_work.cap_bend_backup);
+    }
     if (mesh_id == 0) return;
     if (g_ocl_work.sc_owner_mesh == mesh_id) {
         g_ocl_work.sc_owner_mesh = 0;
@@ -2952,6 +3016,38 @@ NEDO_EXPORT int ac9_nedo_limits(uint64_t id, int n, int num, const float *rest, 
     return 0;
 }
 
+/* The Live worker owns one active garment. Each hinge stores yield angle
+   and the unloaded angle of a bounded spring-slider friction element. */
+NEDO_EXPORT int zhilan_bend_memory(uint64_t id, int count, float ratio, float *data, int read) {
+    if (!id || count <= 0 || !data || !nedo_ocl_init()) return -1;
+    size_t bytes = 2 * (size_t)count * sizeof(float);
+    if (read) {
+        if (id != g_ocl_work.bend_mesh_id || count != g_ocl_work.bend_count) return -1;
+        return g_ocl.clEnqueueReadBuffer(g_ocl.queue,g_ocl_work.d_bend_memory,CL_TRUE,0,bytes,data,0,NULL,NULL);
+    }
+    g_ocl_work.bend_mesh_id = 0;
+    if (!ocl_ensure_buf(&g_ocl_work.d_bend_memory,&g_ocl_work.cap_bend_memory,bytes,CL_MEM_READ_WRITE) ||
+        !ocl_ensure_buf(&g_ocl_work.d_bend_backup,&g_ocl_work.cap_bend_backup,bytes,CL_MEM_READ_WRITE)) return -1;
+    if (g_ocl.clEnqueueWriteBuffer(g_ocl.queue,g_ocl_work.d_bend_memory,CL_TRUE,0,bytes,data,0,NULL,NULL)) return -1;
+    g_ocl_work.bend_ratio = ratio;
+    g_ocl_work.bend_count = count;
+    g_ocl_work.bend_mesh_id = id;
+    return 0;
+}
+
+/* Seam edits are rare. Keep the normal preview free of velocity readbacks. */
+NEDO_EXPORT int zhilan_read_motion(uint64_t mesh_id, int n, float *vel, float *prev) {
+    if (!mesh_id || n <= 0 || !vel || !prev) return -1;
+    for (int i = -1; i < g_ocl_mesh_cap; ++i) {
+        NedoOclMeshSlot *ms = i < 0 ? &g_ocl_scratch_mesh : &g_ocl_meshes[i];
+        if (ms->mesh_id != mesh_id || ms->N != n) continue;
+        size_t bytes = (size_t)n * 3 * sizeof(float);
+        if (g_ocl.clEnqueueReadBuffer(g_ocl.queue, ms->d_vel, CL_TRUE, 0, bytes, vel, 0, NULL, NULL)) return -1;
+        return g_ocl.clEnqueueReadBuffer(g_ocl.queue, ms->d_prev_vel, CL_TRUE, 0, bytes, prev, 0, NULL, NULL);
+    }
+    return -1;
+}
+
 NEDO_EXPORT int ac9_nedo_grip(uint64_t mesh_id, int n, const float *mu, float kinetic) {
     g_ocl_work.cuff_dynamic = kinetic;
     g_ocl_work.cuff_mesh_id = 0;
@@ -3249,6 +3345,34 @@ NEDO_EXPORT int nedo_gpu_release_mesh(uint64_t mesh_id) {
     return 0;
 }
 
+static cl_int ocl_checkpoint_frame(NedoOclMeshSlot *ms, int restore) {
+    if (g_ocl_work.bend_mesh_id == ms->mesh_id && g_ocl_work.d_bend_memory) {
+        cl_mem data = g_ocl_work.d_bend_memory, copy = g_ocl_work.d_bend_backup;
+        cl_int status = g_ocl.clEnqueueCopyBuffer(g_ocl.queue, restore ? copy : data, restore ? data : copy,
+            0, 0, (size_t)g_ocl_work.bend_count * 2 * sizeof(float), 0, NULL, NULL);
+        if (status != CL_SUCCESS) return status;
+    }
+    cl_kernel k = g_ocl.k_frame_checkpoint;
+    int n3 = 3*ms->N;
+    int cuff = g_ocl_work.cuff_mesh_id == ms->mesh_id && g_ocl_work.cuff_n == ms->N && g_ocl_work.d_cuff_mu;
+    cl_mem shear = cuff ? g_ocl_work.d_cuff_mu : ms->d_vel;
+    cl_mem scales = ms->ls_which ? ms->d_ls_b : ms->d_ls_a;
+    cl_int err = g_ocl.clSetKernelArg(k, 0, sizeof(int), &n3);
+    err |= g_ocl.clSetKernelArg(k, 1, sizeof(int), &restore);
+    err |= g_ocl.clSetKernelArg(k, 2, sizeof(int), &cuff);
+    err |= g_ocl.clSetKernelArg(k, 3, sizeof(cl_mem), &ms->d_pos);
+    err |= g_ocl.clSetKernelArg(k, 4, sizeof(cl_mem), &ms->d_vel);
+    err |= g_ocl.clSetKernelArg(k, 5, sizeof(cl_mem), &ms->d_prev_vel);
+    err |= g_ocl.clSetKernelArg(k, 6, sizeof(cl_mem), &ms->d_last_grad);
+    err |= g_ocl.clSetKernelArg(k, 7, sizeof(cl_mem), &ms->d_last_upd);
+    err |= g_ocl.clSetKernelArg(k, 8, sizeof(cl_mem), &scales);
+    err |= g_ocl.clSetKernelArg(k, 9, sizeof(cl_mem), &shear);
+    err |= g_ocl.clSetKernelArg(k,10, sizeof(cl_mem), &g_ocl_work.d_checkpoint);
+    size_t lsz=128, gsz=ocl_round_up((size_t)n3,lsz);
+    if (err != CL_SUCCESS) return err;
+    return g_ocl.clEnqueueNDRangeKernel(g_ocl.queue,k,1,NULL,&gsz,&lsz,0,NULL,NULL);
+}
+
 NEDO_EXPORT int nedo_gpu_step_frame_v4(
     uint64_t mesh_id, uint64_t geom_version, uint64_t state_version, uint64_t weights_id,
     int num_cloth_verts, int num_cloth_faces,
@@ -3434,7 +3558,16 @@ NEDO_EXPORT int nedo_gpu_step_frame_v4(
 
     int use_ogc = (use_body_bp && !g_ocl_work.no_self_has_zero &&
                    g_ocl_work.pair_bp_valid && g_ocl_work.d_ogc_r != NULL) ? 1 : 0;
-    int sc_can_reuse = (!ac9_dat_batches && do_sc && enable_dat && reuse_contacts && state_resident &&
+    int initial_ls = ms->ls_which, replayed = 0;
+    if (do_sc) {
+        if (!ocl_ensure_buf(&g_ocl_work.d_checkpoint, &g_ocl_work.cap_checkpoint,
+                            6*s3 + 6*sizeof(float), CL_MEM_READ_WRITE)) return ocl_fail_pending();
+        err |= ocl_checkpoint_frame(ms, 0);
+        if (err != CL_SUCCESS) return ocl_fail_pending();
+    }
+retry_contacts:
+    ;
+    int sc_can_reuse = (!replayed && !ac9_dat_batches && do_sc && enable_dat && reuse_contacts && state_resident &&
                         g_ocl_work.sc_owner_mesh == mesh_id &&
                         g_ocl_work.sc_owner_state == state_version &&
                         fabsf(g_ocl_work.sc_owner_radius - query_radius) < 1e-6f &&
@@ -3531,7 +3664,7 @@ NEDO_EXPORT int nedo_gpu_step_frame_v4(
                     int cond = (dp == 0) ? 0 : 1;
                     err |= ocl_enqueue_dat_pred_async(
                         ms, g_ocl_work.d_target, g_ocl_work.d_candidate, query_radius, dat_gamma,
-                        f_in, f_out, cond, use_body_bp, use_ogc
+                        f_in, f_out, cond, use_body_bp, use_ogc, 0
                     );
                     if (!ac9_dat_batches || dp+1<n_dp)
                         err |= ocl_enqueue_detect_sc_async(ms, g_ocl_work.d_candidate, query_radius, max_axis_ext, mean_axis_ext, dat_gamma, use_ogc, f_out, 1);
@@ -3552,40 +3685,68 @@ NEDO_EXPORT int nedo_gpu_step_frame_v4(
             has_pin_targets, alpha, ms->d_pos, ms->d_last_grad, ms->d_last_upd, &ls_in, &ls_out
         );
 
+        /* Keep the last certified position intact. Reuse predictor scratch
+         * for the requested position and the non-kinetic normal offset. */
+        int project = num_stitches > 0 && stitch_stiffness > 0.f && ms->d_seam_mate;
+        int stabilize = (init_mode & 4) != 0;
+        int guard = do_sc && enable_dat && (project || do_col || do_skin || stabilize);
+        cl_mem base = g_ocl_work.d_candidate, proposal = g_ocl_work.d_target;
+        cl_mem split = g_ocl_work.d_inertial;
         if (do_skin) {
-            err |= ocl_project_surface(skin, ms->d_pos, g_ocl_work.d_candidate, alpha, inv_substeps,
+            base = g_ocl_work.d_proposed;
+            err |= g_ocl.clEnqueueCopyBuffer(g_ocl.queue, g_ocl_work.d_candidate, base, 0, 0, s3, 0, NULL, NULL);
+            err |= ocl_project_surface(skin, ms->d_pos, base, alpha, inv_substeps,
                                        cull_radius, body_radius, body_stiffness, friction);
         }
-        /* 5. Commit velocity & positions (with split-impulse depenetration & speed safety guard) */
-        {
-            cl_kernel k = g_ocl.k_commit_substep;
-            g_ocl.clSetKernelArg(k, 0,  sizeof(int),    &N);
-            g_ocl.clSetKernelArg(k, 1,  sizeof(cl_mem), &ms->d_pos);
-            g_ocl.clSetKernelArg(k, 2,  sizeof(cl_mem), &ms->d_vel);
-            g_ocl.clSetKernelArg(k, 3,  sizeof(cl_mem), &ms->d_prev_vel);
-            g_ocl.clSetKernelArg(k, 4,  sizeof(cl_mem), &g_ocl_work.d_candidate);
-            g_ocl.clSetKernelArg(k, 5,  sizeof(float),  &inv_dt);
-            g_ocl.clSetKernelArg(k, 6,  sizeof(int),    &do_col);
-            g_ocl.clSetKernelArg(k, 7,  sizeof(cl_mem), &g_ocl_work.d_body_pts);
-            g_ocl.clSetKernelArg(k, 8,  sizeof(cl_mem), &g_ocl_work.d_body_disp);
-            g_ocl.clSetKernelArg(k, 9,  sizeof(cl_mem), &g_ocl_work.d_body_nrm);
-            g_ocl.clSetKernelArg(k, 10, sizeof(float),  &body_radius);
-            g_ocl.clSetKernelArg(k, 11, sizeof(int),    &do_sc);
-            g_ocl.clSetKernelArg(k, 12, sizeof(float),  &dt);
-            g_ocl.clSetKernelArg(k, 13, sizeof(cl_mem), &ms->d_pinned);
+        for (int pass=0; pass<2; ++pass) {
+            cl_kernel k = pass ? g_ocl.k_commit_substep : g_ocl.k_project_substep;
+            cl_mem history = pass ? ms->d_prev_vel : proposal;
+            cl_mem input = pass ? (guard ? g_ocl_work.d_candidate : proposal) : base;
+            err |= g_ocl.clSetKernelArg(k, 0,  sizeof(int),    &N);
+            err |= g_ocl.clSetKernelArg(k, 1,  sizeof(cl_mem), &ms->d_pos);
+            err |= g_ocl.clSetKernelArg(k, 2,  sizeof(cl_mem), &ms->d_vel);
+            err |= g_ocl.clSetKernelArg(k, 3,  sizeof(cl_mem), &history);
+            err |= g_ocl.clSetKernelArg(k, 4,  sizeof(cl_mem), &input);
+            err |= g_ocl.clSetKernelArg(k, 5,  sizeof(float),  &inv_dt);
+            err |= g_ocl.clSetKernelArg(k, 6,  sizeof(int),    &do_col);
+            err |= g_ocl.clSetKernelArg(k, 7,  sizeof(cl_mem), &g_ocl_work.d_body_pts);
+            err |= g_ocl.clSetKernelArg(k, 8,  sizeof(cl_mem), &g_ocl_work.d_body_disp);
+            err |= g_ocl.clSetKernelArg(k, 9,  sizeof(cl_mem), &g_ocl_work.d_body_nrm);
+            err |= g_ocl.clSetKernelArg(k, 10, sizeof(float),  &body_radius);
+            if (pass == 0) err |= g_ocl.clSetKernelArg(k, 11, sizeof(cl_mem), &split);
+            else err |= g_ocl.clSetKernelArg(k, 11, sizeof(int), &do_sc);
+            err |= g_ocl.clSetKernelArg(k, 12, sizeof(float),  &dt);
+            err |= g_ocl.clSetKernelArg(k, 13, sizeof(cl_mem), &ms->d_pinned);
             int has_cuff = g_ocl_work.cuff_mesh_id == ms->mesh_id && g_ocl_work.cuff_n == N && g_ocl_work.d_cuff_mu;
             cl_mem cuff_buf = has_cuff ? g_ocl_work.d_cuff_mu : ms->d_mass;
             err |= g_ocl.clSetKernelArg(k, 14, sizeof(int), &has_cuff);
             err |= g_ocl.clSetKernelArg(k, 15, sizeof(cl_mem), &cuff_buf);
-            int project = num_stitches > 0 && stitch_stiffness > 0.f && ms->d_seam_mate;
-            int stabilize = (init_mode & 4) != 0;
-            cl_mem mates = project ? ms->d_seam_mate : ms->d_mass;
-            err |= g_ocl.clSetKernelArg(k, 16, sizeof(int), &project);
-            err |= g_ocl.clSetKernelArg(k, 17, sizeof(cl_mem), &mates);
-            err |= g_ocl.clSetKernelArg(k, 18, sizeof(cl_mem), &ms->d_mass);
-            err |= g_ocl.clSetKernelArg(k, 19, sizeof(int), &stabilize);
+            if (!pass) {
+                cl_mem mates = project ? ms->d_seam_mate : ms->d_mass;
+                err |= g_ocl.clSetKernelArg(k, 16, sizeof(int), &project);
+                err |= g_ocl.clSetKernelArg(k, 17, sizeof(cl_mem), &mates);
+                err |= g_ocl.clSetKernelArg(k, 18, sizeof(cl_mem), &ms->d_mass);
+                err |= g_ocl.clSetKernelArg(k, 19, sizeof(int), &stabilize);
+            } else {
+                err |= g_ocl.clSetKernelArg(k, 16, sizeof(cl_mem), &proposal);
+                err |= g_ocl.clSetKernelArg(k, 17, sizeof(cl_mem), &split);
+            }
             size_t lsz = 128, gsz_n = ocl_round_up((size_t)N, lsz);
             err |= g_ocl.clEnqueueNDRangeKernel(g_ocl.queue, k, 1, NULL, &gsz_n, &lsz, 0, NULL, NULL);
+            if (!pass && guard) {
+                err |= ocl_enqueue_dat_pred_async(ms, proposal, g_ocl_work.d_candidate,
+                    query_radius, dat_gamma, g_ocl_work.d_flag_a, g_ocl_work.d_flag_b,
+                    0, use_body_bp, use_ogc, project);
+                /* A weld may need more than the remaining query radius.
+                 * Only refresh on device if the first pass exhausted it. */
+                if (project || !ac9_dat_batches) {
+                    err |= ocl_enqueue_detect_sc_async(ms, g_ocl_work.d_candidate, query_radius,
+                        max_axis_ext, mean_axis_ext, dat_gamma, use_ogc, g_ocl_work.d_flag_b, 1);
+                    if (project) err |= ocl_enqueue_dat_pred_async(ms, proposal, g_ocl_work.d_candidate,
+                        query_radius, dat_gamma, g_ocl_work.d_flag_b, g_ocl_work.d_flag_a,
+                        1, use_body_bp, use_ogc, project);
+                }
+            }
         }
     }
 
@@ -3626,15 +3787,35 @@ NEDO_EXPORT int nedo_gpu_step_frame_v4(
     }
     g_ocl_col.bvh_in_flight = 0;
     g_ocl_col_static.bvh_in_flight = 0;
-    if (sc_ovf && ac9_dat_batches) {
-        fprintf(stderr, "NeDO 接触点过多，本次模拟结果未写入。\n");
-        g_ocl_work.sc_owner_mesh=0;
-        ms->state_version=0;
-        return -2;
-    }
-    if (sc_ovf && g_ocl_work.max_sc_pairs < 4194304) {
-        g_ocl_work.max_sc_pairs *= 2;
+    if (sc_ovf) {
+        /* Never publish a frame solved with a partial pair list. The usual
+         * path keeps one fence. Only an overflow incurs this second read. */
         g_ocl_work.sc_owner_mesh = 0;
+        g_ocl_work.ogc_valid = 0;
+        ms->ls_which = initial_ls;
+        ms->state_version = 0;
+        ms->state_vram_only = 0;
+        err |= ocl_checkpoint_frame(ms, 1);
+        if (err != CL_SUCCESS) return ocl_fail_pending();
+        err |= g_ocl.clEnqueueReadBuffer(g_ocl.queue, ms->d_pos,       CL_FALSE, 0, s3, pos_io, 0, NULL, NULL);
+        err |= g_ocl.clEnqueueReadBuffer(g_ocl.queue, ms->d_vel,       CL_FALSE, 0, s3, vel_io, 0, NULL, NULL);
+        err |= g_ocl.clEnqueueReadBuffer(g_ocl.queue, ms->d_prev_vel,  CL_FALSE, 0, s3, prev_vel_io, 0, NULL, NULL);
+        err |= g_ocl.clEnqueueReadBuffer(g_ocl.queue, ms->d_last_grad, CL_FALSE, 0, s3, last_grad_io, 0, NULL, NULL);
+        err |= g_ocl.clEnqueueReadBuffer(g_ocl.queue, ms->d_last_upd,  CL_FALSE, 0, s3, last_update_io, 0, NULL, NULL);
+        cl_mem old_ls = initial_ls ? ms->d_ls_b : ms->d_ls_a;
+        err |= g_ocl.clEnqueueReadBuffer(g_ocl.queue, old_ls, CL_TRUE, 0, 6*sizeof(float), log_scale6_io, 0, NULL, NULL);
+        if (err != CL_SUCCESS) return ocl_fail_pending();
+        if (!replayed && g_ocl_work.max_sc_pairs < 4194304) {
+            int previous = g_ocl_work.max_sc_pairs;
+            g_ocl_work.max_sc_pairs = previous > 2097152 ? 4194304 : 2*previous;
+            if (ocl_ensure_work(N, W, do_col, do_sc, num_faces, num_edges)) {
+                replayed = 1;
+                goto retry_contacts;
+            }
+            g_ocl_work.max_sc_pairs = previous;
+        }
+        fprintf(stderr, "NeDO contact capacity exceeded. Restored the previous frame.\n");
+        return -2;
     }
     return (err == CL_SUCCESS) ? 0 : -1;
 }

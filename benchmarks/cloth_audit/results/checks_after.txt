@@ -1,0 +1,92 @@
+[motion_gpu]
+delayed release False False 186.17431819438934
+delayed release True False 186.17428839206696
+delayed release True True 154.60844337940216
+gap mm 2.5 delta mm [0.16666608 0.         0.        ] velocity mm/s [9.999961 0.       0.      ]
+gap mm 2.5 delta mm [0.         0.16666669 0.        ] velocity mm/s [0.       9.999998 0.      ]
+parallel QUICK gap mm 0.25 travel mm [0.99999905 0.99999905] min gap 0.25
+parallel QUICK gap mm 0.4 travel mm [0.99999905 0.99999905] min gap 0.4
+parallel QUICK gap mm 0.75 travel mm [0.99999905 0.99999905] min gap 0.75
+parallel QUICK gap mm 1.5 travel mm [0.99999905 0.99999905] min gap 1.5
+parallel QUICK gap mm 2.0 travel mm [0.99999905 0.99999905] min gap 2.0
+parallel BALANCED gap mm 0.25 travel mm [0.99999905 0.99999905] min gap 0.25
+parallel BALANCED gap mm 0.4 travel mm [0.99999905 0.99999905] min gap 0.4
+parallel BALANCED gap mm 0.75 travel mm [0.99999905 0.99999905] min gap 0.75
+parallel BALANCED gap mm 1.5 travel mm [0.99999905 0.99999905] min gap 1.5
+parallel BALANCED gap mm 2.0 travel mm [0.99999905 0.99999905] min gap 2.0
+
+[live_seams]
+CPUPreview False False ok
+CPUPreview False True ok
+CPUPreview True False ok
+CPUPreview True True ok
+Preview False False ok
+Preview False True ok
+Preview True False ok
+Preview True True ok
+
+[bend_gpu]
+tip mm at 15, 39 and 65 [-3.27685499 -1.99394976 -0.33352253] [-5.49190072  0.3407207   0.78141497]
+
+[capacity_gpu]
+rest step 1 returned frame 11881 finite True
+rest step 2 returned frame 11881 finite True
+drag step 1 returned frame 11881 finite True
+drag step 2 returned frame 11881 finite True
+drag_with_six_batches step 1 returned frame 11881 finite True
+drag_with_six_batches step 2 returned frame 11881 finite True
+
+[probe_cpu]
+3.14.4 2.4.4
+mode QUICK base False mm 20 steps 1 drag z mm [np.float64(-10.0)] released grab None speed z m/s 0.0 free1 -10.0 free10 -10.0 free60 -10.0
+mode QUICK base True mm 20 steps 1 drag z mm [np.float64(0.4)] released grab None speed z m/s 0.0 free1 0.4 free10 0.4 free60 0.4
+mode QUICK base True mm 20 steps 20 drag z mm [np.float64(4.1245), np.float64(3.14), np.float64(2.1419), np.float64(1.1422), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4)] released grab None speed z m/s 0.0 free1 0.4 free10 0.4 free60 0.4
+mode BALANCED base False mm 20 steps 1 drag z mm [np.float64(-10.0)] released grab None speed z m/s 0.0 free1 -10.0 free10 -10.0 free60 -10.0
+mode BALANCED base True mm 20 steps 1 drag z mm [np.float64(0.4)] released grab None speed z m/s 0.0 free1 0.4 free10 0.4 free60 0.4
+mode BALANCED base True mm 20 steps 20 drag z mm [np.float64(4.1245), np.float64(3.14), np.float64(2.1419), np.float64(1.1422), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4), np.float64(0.4)] released grab None speed z m/s 0.0 free1 0.4 free10 0.4 free60 0.4
+rho 0.05 anchor 0 w [1.5 3.  1.5 3. ] z2mm -19.88757
+rho 0.2 anchor 0 w [0.375 0.75  0.375 0.75 ] z2mm -19.88774
+rho 0.05 anchor 0.4 w [1.5 3.  1.5 3. ] z2mm -19.88757
+max uniform density response mm 0.0006748080538405624
+max distant anchor response mm 0.0
+triangle leg mm 0.9 center nearest error mm 0.0 bary [0.33333333 0.33333333 0.33333333]
+triangle leg mm 9 center nearest error mm 0.0 bary [0.33333333 0.33333333 0.33333333]
+
+[hinge_cpu]
+rho 0.05 anchor 0 w [1.5 1.5 3.  3. ] angles deg [ 46.22   5.01 -23.54 -34.87 -29.55 -15.73]
+rho 0.2 anchor 0 w [0.375 0.375 0.75  0.75 ] angles deg [ 71.54  43.56  16.67  -6.68 -25.78 -39.14]
+rho 0.05 anchor 0.35 w [1.5 1.5 3.  3. ] angles deg [ 46.22   5.01 -23.54 -34.87 -29.55 -15.73]
+max uniform density response mm 18.577318016572463
+max distant anchor response mm 0.0
+
+[cpu15]
+3.14.4 2.4.4 {'backend': 'CPU', 'gpu_only': False, 'gpu': '', 'solver': 'XPBD NumPy', 'tier': 'BALANCED', 'fps': 60.0, 'substeps': 3, 'iterations': 10, 'verts': 16075, 'particles': 16075, 'faces': 30160, 'body_faces': 20870, 'merged_stitches': 0, 'spring_stitches': 754, 'self_collision': True, 'gathered_seam_edges': 0, 'ordered_radial_layers': False, 'layers': [], 'rest': 'paper pattern'} setup 0.33088349999889033
+frame 1 s 2.3347699000005377 {'_self_contact': 1.4785129000010784, '_body_contact': 0.2629785000026459} finite True
+frame 2 s 2.213874900000519 {'_self_contact': 1.412804400002642, '_body_contact': 0.2937655999994604} finite True
+frame 3 s 2.191921400000865 {'_self_contact': 1.3617025000057765, '_body_contact': 0.3206145000003744} finite True
+frame 4 s 2.2234067999961553 {'_self_contact': 1.3474778999952832, '_body_contact': 0.35317729999223957} finite True
+frame 5 s 2.7327434000035282 {'_self_contact': 1.6612801000010222, '_body_contact': 0.4393304999975953} finite True
+frame 6 s 2.414644100004807 {'_self_contact': 1.4942930000106571, '_body_contact': 0.370826099999249} finite True
+frame 7 s 2.4766497000018717 {'_self_contact': 1.5527597999971476, '_body_contact': 0.39649680000002263} finite True
+frame 8 s 2.344042400000035 {'_self_contact': 1.4763187999997172, '_body_contact': 0.3524639000024763} finite True
+frame 9 s 2.3060102999952505 {'_self_contact': 1.4415555999948992, '_body_contact': 0.34829270000045653} finite True
+frame 10 s 2.3313292999955593 {'_self_contact': 1.478151199997228, '_body_contact': 0.33553560000291327} finite True
+frame 11 s 2.4417281999994884 {'_self_contact': 1.575370100006694, '_body_contact': 0.35440429999289336} finite True
+frame 12 s 2.443177100001776 {'_self_contact': 1.5718209999977262, '_body_contact': 0.35551079999277135} finite True
+frame 13 s 2.499166800000239 {'_self_contact': 1.6337452000007033, '_body_contact': 0.34948970000550617} finite True
+frame 14 s 2.4272830999980215 {'_self_contact': 1.5665904999987106, '_body_contact': 0.3395223000043188} finite True
+frame 15 s 2.4886108999999124 {'_self_contact': 1.6026746999996249, '_body_contact': 0.34317030000238447} finite True
+step seconds p50 p95 [2.4146441  2.56923978] total 35.86935829999857
+pins 88 paper ratio p50 p95 max [1.00842647 1.25410236 3.03816622]
+gap mm p50 p95 max [0.         0.         0.18244982]
+
+[standalone candidate overflow injection]
+AUDIT_REAL_DEVICE_OVERFLOW batches=0 replayed=0
+AUDIT_REAL_DEVICE_OVERFLOW batches=0 replayed=1
+NeDO contact capacity exceeded. Restored the previous frame.
+AUDIT_REAL_DEVICE_OVERFLOW batches=2 replayed=0
+GPU OpenCL + Fused TensorCore FP16 (NVIDIA GeForce RTX 3070 Laptop GPU) bend_hysteresis True
+before rollback at 16 max bend 0.3881216 vel 0.08173696
+expected 接触点过多，请增大网格间距或减少重叠裁片。
+rollback max abs delta {'positions': 0.0, 'vel': 0.0, 'prev': 0.0, 'grad': 0.0, 'upd': 0.0, 'scales': 0.0, 'bend': 0.0}
+successful capacity retry advanced frames 2 max changes {'positions': 0.0014270767569541931, 'vel': 0.010668933391571045, 'prev': 0.007107183337211609, 'grad': 0.0008476200746372342, 'upd': 2.328673144802451e-05, 'scales': 0.4424552917480469, 'bend': 0.08414620161056519}

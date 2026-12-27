@@ -298,7 +298,8 @@ NEDO_EXPORT void nedo_cloth_elasticity_grad(
         float al = sqrtf(dot3(first, first));
         float bl = sqrtf(dot3(second, second));
         float el = sqrtf(dot3(edge, edge));
-        if (al < 1e-6f || bl < 1e-6f || el < 1e-6f) continue;
+        float min_cross = el * fmaxf(8.e-5f, .01f * el);
+        if (al < min_cross || bl < min_cross || el < 1e-6f) continue;
 
         float inv_al = 1.0f / al;
         float inv_bl = 1.0f / bl;
@@ -438,7 +439,7 @@ NEDO_EXPORT void nedo_cloth_elasticity_grad_per_face(
     const int32_t *faces,
     const float *dm_inv,
     const float *area,
-    const float *face_mat, /* (F, 3) [mu, bulk, slope] */
+    const float *face_mat, /* (F, 3) [mu, bulk, slope] or [-warp, weft, shear] */
     int num_hinges,
     const int32_t *hinges,
     const float *bending_weight,
@@ -461,11 +462,22 @@ NEDO_EXPORT void nedo_cloth_elasticity_grad_per_face(
         float cr[3]; cross3(f0, f1, cr);
         float det = dot3(cr, cr);
         float ratio = sqrtf(det > 1e-20f ? det : 1e-20f);
-        float deriv = (det < 1e-20f) ? slope : (bulk * (ratio - 1.0f) - mu) / (2.0f * ratio);
-        float d2 = 2.0f * deriv;
+        float k0 = mu, k1 = mu, d2;
+        if (mu < 0.f) {
+            /* CPU reference for k_cloth_elastic_grad, NeDO preset mu=12, bulk=36. */
+            float warp = -mu, weft = bulk, shear = slope;
+            float s = fminf(warp, weft);
+            float u = fmaxf(sqrtf(dot3(f0, f0)), 1.e-7f);
+            float v = fmaxf(sqrtf(dot3(f1, f1)), 1.e-7f);
+            k0 = 12.f*s + (12.f*(shear-s)*v + 48.f*(warp-s)*(u-1.f))/u;
+            k1 = 12.f*s + (12.f*(shear-s)*u + 48.f*(weft-s)*(v-1.f))/v;
+            d2 = (36.f*s*(ratio-1.f) - 12.f*shear)/ratio;
+        } else {
+            d2 = det < 1e-20f ? 2.f*slope : (bulk*(ratio-1.f) - mu)/ratio;
+        }
         float f1xc[3], cxf0[3]; cross3(f1, cr, f1xc); cross3(cr, f0, cxf0);
-        float p0[3] = { ar*(mu*f0[0] + d2*f1xc[0]), ar*(mu*f0[1] + d2*f1xc[1]), ar*(mu*f0[2] + d2*f1xc[2]) };
-        float p1[3] = { ar*(mu*f1[0] + d2*cxf0[0]), ar*(mu*f1[1] + d2*cxf0[1]), ar*(mu*f1[2] + d2*cxf0[2]) };
+        float p0[3] = { ar*(k0*f0[0] + d2*f1xc[0]), ar*(k0*f0[1] + d2*f1xc[1]), ar*(k0*f0[2] + d2*f1xc[2]) };
+        float p1[3] = { ar*(k1*f1[0] + d2*cxf0[0]), ar*(k1*f1[1] + d2*cxf0[1]), ar*(k1*f1[2] + d2*cxf0[2]) };
         float g1[3] = { p0[0]*dm00 + p1[0]*dm01, p0[1]*dm00 + p1[1]*dm01, p0[2]*dm00 + p1[2]*dm01 };
         float g2[3] = { p0[0]*dm10 + p1[0]*dm11, p0[1]*dm10 + p1[1]*dm11, p0[2]*dm10 + p1[2]*dm11 };
         float *gi0 = grad + i0 * 3, *gi1 = grad + i1 * 3, *gi2 = grad + i2 * 3;
@@ -535,12 +547,14 @@ NEDO_EXPORT void nedo_stitch_grad(
         int j = stitch_indices[s * 3 + 1];
         int k = stitch_indices[s * 3 + 2];
         float r = stitch_ratios[s];
+        float local_stiffness = stiffness;
+        if (j == k && r < 0.f) { local_stiffness *= -r; r = 0.f; }
         float one_m_r = 1.0f - r;
         const float *xi = x + i * 3, *xj = x + j * 3, *xk = x + k * 3;
         float *gi = grad + i * 3, *gj = grad + j * 3, *gk = grad + k * 3;
         for (int c = 0; c < 3; ++c) {
             float gap = (xi[c] - xj[c]) - r * (xk[c] - xj[c]);
-            float f = stiffness * gap;
+            float f = local_stiffness * gap;
             gi[c] += f;
             gj[c] -= one_m_r * f;
             gk[c] -= r * f;

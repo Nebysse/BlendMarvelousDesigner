@@ -11,6 +11,7 @@ from unittest.mock import patch
 import numpy as np
 
 from zhilan.solver.nedo import layered
+from zhilan.solver.nedo.live_seams import LiveSeams
 from zhilan.solver.nedo.seams import close_seams
 
 
@@ -18,6 +19,7 @@ class PreviewStub(layered.Preview):
     """Use the real weld selection, pin bookkeeping and live parameter updates."""
     def __init__(self, scene, avatar, cfg, *, separate, **unused):
         self.cfg = cfg
+        self._live_seams = LiveSeams(scene, avatar, cfg)
         self.names = cfg['nedo_names']
         self.start = scene['Xinit'] / 1000
         self.part = np.repeat(np.arange(len(self.names)), 3)

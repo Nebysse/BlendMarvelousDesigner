@@ -5,10 +5,35 @@ from numbers import Real
 import numpy as np
 
 
-def band_faces(centers, path, width):
-    """AC9 side / internal elastic band. Find the nearest nonempty line segment per triangle."""
+def _touches_band(poly, start, axis, length, width):
+    """Exact capsule overlap with a convex triangle or line segment, in mm."""
+    # In these coordinates the centreline runs from (0,0) to (length,0).
+    rel = poly - start[:, None, :]
+    x = np.einsum('ijk,ik->ij', rel, axis)
+    y = np.einsum('ijk,ik->ij', rel, axis[:, ::-1] * [-1., 1.])
+    dx = x - np.clip(x, 0., length[:, None])
+    contact = np.any(dx*dx + y*y < width**2, axis=1)
+    # A line may pass through the polygon with all vertices outside the band.
+    ex = np.roll(x, -1, axis=1) - x
+    yn = np.roll(y, -1, axis=1)
+    ey = yn - y
+    cut = y * yn <= 0.
+    at = x - ex * np.divide(y, ey, out=np.zeros_like(y), where=ey != 0.)
+    contact |= ((np.min(np.where(cut, at, np.inf), axis=1) <= length) &
+                (np.max(np.where(cut, at, -np.inf), axis=1) >= 0.))
+    # The rounded end of a finite line can touch an edge between vertices.
+    e2 = np.maximum(ex*ex + ey*ey, 1.e-20)
+    for offset in (x, x-length[:, None]):
+        t = np.clip(-(offset*ex + y*ey)/e2, 0., 1.)
+        contact |= np.any((offset+t*ex)**2 + (y+t*ey)**2 < width**2, axis=1)
+    return contact
+
+
+def band_faces(centers, path, width, triangles=None):
+    """Find the nearest overlapping segment. Point queries are used by tacks."""
     path = np.asarray(path, float)
-    if path.ndim != 2 or path.shape[1] != 2 or not np.isfinite(path).all() or not float(width) > 0.:
+    width = float(width)
+    if path.ndim != 2 or path.shape[1] != 2 or not np.isfinite(path).all() or not 0. < width < np.inf:
         raise ValueError('松紧线或弹力带宽度无效。')
     delta = np.diff(path, axis=0)
     length2 = np.sum(delta**2, axis=1)
@@ -16,6 +41,11 @@ def band_faces(centers, path, width):
     if not np.any(use):
         raise ValueError('请为松紧线选择两个不同的点。')
     start, delta, length2 = path[:-1][use], delta[use], length2[use]
+    length = np.sqrt(length2)
+    axes = delta / length[:, None]
+    if triangles is not None:
+        triangles = np.asarray(triangles, float)
+        radius = np.linalg.norm(triangles-centers[:, None], axis=2).max(axis=1)
     # Limit temporary storage for long, finely sampled pattern lines.
     hit, dirs = [], []
     stride = max(1, 150000//len(delta))
@@ -24,11 +54,21 @@ def band_faces(centers, path, width):
         t = np.clip(np.einsum('ijk,jk->ij',dr,delta)/length2, 0., 1.)
         dr -= t[:,:,None]*delta
         d2 = np.einsum('ijk,ijk->ij',dr,dr)
+        if triangles is None:
+            d2[d2 >= width**2] = np.inf
+        else:
+            # Expensive overlap tests are confined to uncertain candidates:
+            # centre outside the capsule, bounding circle touching it.
+            d2[d2 >= (width + radius[i:i+stride, None])**2] = np.inf
+            row, col = np.nonzero((d2 >= width**2) & np.isfinite(d2))
+            if len(row):
+                keep = _touches_band(triangles[i+row], start[col], axes[col], length[col], width)
+                d2[row[~keep], col[~keep]] = np.inf
         which = d2.argmin(axis=1)
-        j = np.flatnonzero(d2[np.arange(len(dr)),which] < float(width)**2)
+        j = np.flatnonzero(np.isfinite(d2[np.arange(len(dr)),which]))
         hit.extend(i+j)
         dirs.extend(which[j])
-    return np.asarray(hit, dtype=np.int32), (delta/np.sqrt(length2[:,None]))[np.asarray(dirs,dtype=np.int32)]
+    return np.asarray(hit, dtype=np.int32), axes[np.asarray(dirs,dtype=np.int32)]
 
 
 def along(uv, faces, tangent, inverse, ratio):
@@ -54,7 +94,7 @@ def along(uv, faces, tangent, inverse, ratio):
         v = np.einsum('nij,nj->ni', B, t[valid])
         length = np.linalg.norm(v,axis=1)
         v /= np.maximum(length[:,None],1.e-9)
-        gain = np.clip(length/float(ratio), .25, 4.) - 1.
+        gain = length/float(ratio) - 1.
         out[valid] += (inv[valid] @ (v[:,:,None]*v[:,None,:])) * gain[:,None,None]
     return out.astype('f')
 
@@ -105,7 +145,7 @@ def support_scales(names, local, base):
 
 
 def tension_scales(names, tension):
-    """Validate material coefficients before building the temporary seam mesh."""
+    """Validate the independent in-plane gain for each paper piece."""
     if not isinstance(tension, dict) or not tension.keys() <= set(names):
         raise ValueError('抗拉倍率必须按当前裁片名称设置。')
     for name, value in tension.items():
@@ -157,6 +197,9 @@ class Elasticity:
                 self.edge.append(dict(e))
             else:
                 self.whole[e['piece']] = dict(e)
+        # Live controls send ratios only. Returning to 100% disables the band
+        # without discarding its authored axis, strength or timing.
+        self.whole_defaults = {name: dict(e) for name, e in self.whole.items()}
         if self.edge or self.whole or self.auto:
             entering = None
             if cfg.get('nedo_sequential') and cfg.get('layers'):
@@ -188,20 +231,29 @@ class Elasticity:
             if not len(fi):
                 continue
             if entry.get('line'):
-                centers = uv[f[fi]].mean(axis=1)
-                keep, t = band_faces(centers,entry['line'],entry.get('w',10.))
+                triangles = uv[f[fi]]
+                keep, t = band_faces(triangles.mean(axis=1), entry['line'], entry.get('w',10.),
+                                     triangles=triangles)
                 fi = fi[keep]
             else:
                 t = np.broadcast_to(_long_axis(uv[np.unique(f[fi])]), (len(fi),2))
             if not len(fi):
-                continue
+                raise ValueError(f'裁片 {name} 的松紧线没有覆盖网格，请检查路径和带宽。')
             if 'dir' in entry:
                 t = np.broadcast_to(np.asarray(entry['dir'],float),(len(fi),2))
             ratio = float(entry['ratio'])
             scale = float(entry.get('ke_scale', .3))
             if not np.isfinite(scale) or scale <= 0.:
                 raise ValueError('弹力强度无效。')
-            target[fi] = along(uv, f[fi], t, target[fi], ratio)
+            previous = target[fi]
+            target[fi] = along(uv, f[fi], t, previous, ratio)
+            # For large contractions extend the transition instead of replacing
+            # the requested paper length with a permanently clamped rest length.
+            if initial:
+                old = np.abs(np.linalg.det(previous))
+                new = np.abs(np.linalg.det(target[fi]))
+                if np.any((new > old*4.) | (old > new*4.)):
+                    frames = max(frames, 30)
             if ratio > 1.:
                 if self._growth is None:
                     self._growth = np.ones(len(self.model.rest),'f')
@@ -264,7 +316,7 @@ class Elasticity:
         value = {name: float(r) for name,r in ratios.items() if name in self.names and float(r) != 1.}
         if value == {name:float(e['ratio']) for name,e in self.whole.items()}:
             return
-        self.whole = {name:dict(self.whole.get(name,{}),piece=name,ratio=r) for name,r in value.items()}
+        self.whole = {name:dict(self.whole_defaults.get(name,{}),piece=name,ratio=r) for name,r in value.items()}
         self.compile()
 
     def _set_limits(self, op):

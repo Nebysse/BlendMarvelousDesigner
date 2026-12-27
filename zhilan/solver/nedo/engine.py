@@ -7,8 +7,14 @@ import numpy as np
 
 from .core import LearnedOptimizer, load_weights, build_cloth_model, NedoSolver, SimConfig
 from .core.native_bridge import require_native_backend
-from .seams import close_seams
-from .elastic import Elasticity, support_scales, tension_scales
+from .seams import close_seams, point_stitches
+from .live_seams import LiveSeams
+if '.' in __package__:
+    from ..seam_conflicts import blocked_seams
+else:
+    from seam_conflicts import blocked_seams
+from .elastic import Elasticity, support_scales
+from .fabric import apply_fabric
 
 
 def y_up(points):
@@ -92,6 +98,15 @@ class _LiveSolver(NedoSolver):
 
 class Preview:
     """A resident OpenCL cloth simulation. Public arrays use metres in AC9 vertex order."""
+    _auto_motion = False
+
+    def _supported(self, pin):
+        if self.support or (self._support_by_part is not None and
+                            np.any(self._support_by_part[self.part[~pin]])):
+            return True
+        a, b = self.seams.T
+        return bool(np.any(pin[a] != pin[b]) or np.any(np.ptp(pin[self.faces].astype('i1'), axis=1)))
+
     def __init__(self, scene, avatar, cfg, *, separate=None, fitted=None, network=None, collider=None):
         tier = cfg['nedo_mode']
         if tier not in ('QUICK', 'BALANCED') or not cfg.get('live'):
@@ -109,6 +124,7 @@ class Preview:
                 (starts[1:] < starts[:-1]).any() or starts[-1] >= n):
             raise ValueError('裁片的排列与网格不一致，请重新生成服装网格。')
         self.names = names
+        self._live_seams = LiveSeams(scene, avatar, cfg)
         self.part = np.repeat(np.arange(len(names), dtype='i'), np.diff(np.r_[starts, n]))
         self.frozen = frozenset(cfg.get('frozen_pieces', ()))
         self.hard = np.zeros(n, bool)
@@ -118,14 +134,19 @@ class Preview:
             self.hard[inds[weight > 0.]] = True
         pin = self.hard | self._held(self.frozen)
         no_merge = pin if separate is None else pin | separate
-        scales = tension_scales(names, cfg.get('nedo_tension', {}))
-        if scales is not None:
-            # A gathered seam must be able to shorten on the reinforced side.
-            # Keep the two charts coupled by stitches, without sharing mass.
-            no_merge = no_merge | (scales[self.part] > 1.)
+        self.faces, self.seams, self.offsets = faces, pairs, starts
+        # A geometric weld bypasses every contact kernel. Keep a blocked
+        # short seam as a constrained pair until the obstruction moves away.
+        if len(pairs) and len(names) >= 3:
+            hits = blocked_seams(self.start, faces, pairs, starts, names, tolerance=0.)
+            if hits:
+                no_merge = no_merge.copy()
+                no_merge[pairs[[hit['seam'] for hit in hits]]] = True
+        # A material edit must not change which seams carry shared mass.
+        # Many-to-one gathers already stay separate in close_seams.
         mapping = self.mapping = close_seams(y_up(self.start), faces, pairs, pinned=no_merge)
         s = mapping.pairs
-        stitch = np.column_stack((s, s[:, 1])), np.zeros(len(s), 'f')
+        stitch = point_stitches(scene, faces, mapping)
         count = len(mapping.x)
         fps = float(cfg.get('fps', 60.))
         if not (1 <= fps <= 1000):
@@ -137,34 +158,26 @@ class Preview:
         local_support = cfg.get('nedo_piece_support', {})
         support = support_scales(names, local_support, self.support)
         self.has_body = len(tris) > 0
+        # Being sewn, elastic, dense, or next to a frozen piece does not support
+        # a falling panel. Only constraints tying moving cloth to the world do.
+        self._auto_motion = fitted is None
+        self._support_by_part = support
         if fitted is None:
-            fitted = bool(cfg.get('elastic')) or (self.has_body and (bool(len(pairs)) or count >= 12000))
+            fitted = self._supported(pin)
         supported = fitted and self.support >= .5
         if self.has_body and not fitted:
             # A free sheet can cross the collider shell in one 1/60 s fall.
             # Keep the body query interval <= 1/120 s even in the quick tier.
             self.substeps = max(self.substeps, int(np.ceil(120./fps)))
         self.iterations = 4 if tier == 'QUICK' else 5
-        # NeDO uses an isotropic 3D rest mesh. Keep relative piece density and bending
-        # differences within a well-conditioned range around the preview material.
-        defs = cfg.get('fabric_pieces') or {}
-        d_ref = float((cfg.get('mi') or {}).get('D', 2e-6))
-        fabrics = [defs.get(name, {}) for name in names]
-        density = np.clip([float(f.get('rho', cfg.get('density', .1))) for f in fabrics], .05, .35)
-        bending = np.sqrt(np.clip([float(f.get('D', d_ref))/max(d_ref, 1e-10) for f in fabrics], .16, 9.))
-        if not np.isfinite(density).all() or not np.isfinite(bending).all():
-            raise ValueError('面料参数无效。')
         def mapped(values):
             sums = np.bincount(mapping.forward, weights=values[self.part], minlength=count)
             return (sums / np.bincount(mapping.forward, minlength=count)).astype('f')
-        # AC9 solves with its own strain law, rest charts and a seam ramp. This is
-        # deliberately a separate preview preset, not an AC9 material conversion.
         self.gravity = abs(float(cfg.get('gravity_z', -9.81))) or 9.81
         # At a seam sewn against a fixed panel, the two sides approach zero
         # distance. Use the fitted garment's shorter initial contact search
         # here too. The velocity-aware expansion still applies to free sheets.
-        anchored = np.any(pin[pairs[:, 0]] != pin[pairs[:, 1]])
-        query_radius = .0019 if supported else (.0023 if fitted or anchored else .004)
+        query_radius = .0019 if supported else (.0023 if fitted else .004)
         settings = SimConfig(
             dt=1. / (fps * self.substeps), iterations=self.iterations,
             stabilize=bool(cfg.get('nedo_stabilize', True)),
@@ -183,7 +196,7 @@ class Preview:
         if not backend.has_gpu:
             raise RuntimeError('找不到支持 OpenCL 的显卡，请检查显卡驱动。织岚仅支持 GPU 模拟。')
         batches = 1 if supported else (2 if fitted else 6)
-        if not hasattr(backend.lib, 'zhilan_gpu_abi') or backend.lib.zhilan_gpu_abi() != 3:
+        if not hasattr(backend.lib, 'zhilan_gpu_abi') or backend.lib.zhilan_gpu_abi() != 4:
             raise RuntimeError('GPU 动态库与插件版本不匹配，请重新安装织岚并重启 Blender。')
         ptr = ctypes.c_void_p
         self._copy = backend.lib.zhilan_copy_frame
@@ -198,19 +211,23 @@ class Preview:
         select(batches)
         self._set_batches, self._normal_batches = select, batches
         self._pulling = False
-        model = build_cloth_model(mapping.x, mapping.faces, pinned=pin[mapping.first],
-                                  stitches=stitch, vertex_density=mapped(density),
-                                  vertex_edge_ke=mapped(.000045 * bending))
+        model = build_cloth_model(mapping.x, mapping.faces, pinned=pin[mapping.first], stitches=stitch)
         paper_rest = bool(cfg.get('nedo_paper_rest'))
         if paper_rest:
             from .paper_metric import apply_paper_metric
             anchors = self.frozen.intersection(cfg.get('assembly_anchors', ()))
             apply_paper_metric(backend, scene, faces, mapping, model,
                                static=self._held(anchors) if anchors else None)
+        # Integrate on the selected reference surface, before strengthening and
+        # elastic bands rescale the membrane energy independently of the mass.
+        apply_fabric(model, scene, faces, self.part, cfg)
         self.elastic = Elasticity(cfg, scene, faces, self.part, model)
         t_weights = time.perf_counter()
         op = self.op = _LiveSolver(model, network or LearnedOptimizer(*load_weights()), settings)
         op.fixed_query = fitted
+        # Avoid collecting hundreds of thousands of irrelevant near pairs on
+        # fine sheets. Motion beyond this radius uses extra DAT refreshes.
+        settings.query_radius = min(query_radius, max(.001, 1.45 * op._p5_rest_edge))
         self.state = op.create_state(mapping.x)
         # Plasticity is disabled. The resident cloth must see the current rest
         # metric, including every AC9 elastic adjustment, not the initial copy.
@@ -243,10 +260,16 @@ class Preview:
         t_done = time.perf_counter()
         self._motion_start = 0
         self._limit = 3. + float(np.max(np.abs(self.start)))
+        friction = cfg.get('bend_fric2') or {}
+        self._stick = float(friction.get('ratio', 100.))
+        self._bend_start = .001 * float(friction.get('start_mm', 2.))
+        if not np.isfinite([self._stick, self._bend_start]).all() or min(self._stick,self._bend_start) < 0:
+            raise ValueError('弯曲滞回参数无效。')
+        self._bend_pending = self._stick > 0 and bool(np.any(model.hinge_kappa_y > 0))
         self.diagnostics = dict(backend_s=t_mesh-t_backend, geometry_s=t_weights-t_mesh, weights_body_s=t_done-t_weights,
                                 stabilize=settings.stabilize, gpu_only=True, tier=tier, fps=fps, substeps=self.substeps,
                                 iterations=self.iterations, gpu=str(backend.gpu_name), support=self.support,
-                                particles=count, verts=n, faces=len(faces), body_faces=len(tris),
+                                particles=count, verts=n, faces=len(faces), body_faces=len(tris), bend_hysteresis=False,
                                 self_collision=True, dat_batches=batches, elastic=self.elastic.counts,
                                 nedo_tension=dict(self.elastic.tension),
                                 nedo_piece_support=dict(local_support),
@@ -256,10 +279,37 @@ class Preview:
                                 spring_stitches=len(s), model='nedo_2026_12_05.npz',
                                 rest='paper pattern' if paper_rest else 'current 3D garment', gravity=settings.gravity)
 
+    def _bend_memory(self, *, read=False):
+        """Prepare or inspect the slider on an explicit transition, never per iteration."""
+        model = self.op.model
+        data = np.zeros((len(model.hinge_kappa_y), 2), 'f')
+        if not read:
+            # Distance between the two face centroids normal to the common edge.
+            data[:, 0] = np.minimum(model.hinge_kappa_y * model.hinge_heights.sum(axis=1)/3., np.pi)
+        function = self.op._native.lib.zhilan_bend_memory
+        function.argtypes = (ctypes.c_uint64, ctypes.c_int, ctypes.c_float, ctypes.c_void_p, ctypes.c_int)
+        function.restype = ctypes.c_int
+        if function(self.op._mesh_uid, len(data), self._stick, data.ctypes.data, int(read)):
+            raise RuntimeError('无法同步面料弯曲滞回状态。')
+        return data
+
+    def _enable_bending(self):
+        if self._bend_start and len(self.mapping.pairs):
+            a, b = self.mapping.pairs.T
+            delta = self.state.positions[a] - self.state.positions[b]
+            # A few obstructed stitches must not disable friction for an entire dress.
+            if np.count_nonzero(np.einsum('ij,ij->i', delta, delta) > self._bend_start**2) > .05 * len(a):
+                return
+        self._bend_memory()
+        self._bend_pending = False
+        self.diagnostics['bend_hysteresis'] = True
+
     def _held(self, names):
         return np.array([name in names for name in self.names], bool)[self.part]
 
     def params(self, live):
+        if self._live_seams.update(self, live):
+            return
         self.elastic.params(live.get('elastic'))
         if 'nedo_stabilize' in live:
             self.op.config.stabilize = bool(live['nedo_stabilize'])
@@ -273,6 +323,22 @@ class Preview:
             return
         self.frozen = held
         self._sync_pins()
+        if self._auto_motion:
+            # A formerly attached piece can become completely free on unfreeze.
+            # Keep the integrator clock and state history, restart its launch window.
+            self._motion_start = self.state.frame
+            fitted = self._supported(self.op.model.pinned[self.mapping.forward])
+            if self.op.fixed_query != fitted:
+                self.op.fixed_query = fitted
+                cfg = self.op.config
+                cfg.initialization = 'adaptive' if fitted else 'gravity'
+                cfg.damping_rate = 4. if fitted else 1.5
+                cfg.query_radius = min(.0023 if fitted else .004, max(.001, 1.45 * self.op._p5_rest_edge))
+                self._normal_batches = 2 if fitted else 6
+                self._set_batches(0 if self._pulling and not fitted else self._normal_batches)
+                self.diagnostics['dat_batches'] = self._normal_batches
+                self._pull_limit = min(.8 * cfg.query_radius, .5 * self.op._p5_rest_edge,
+                                       .12 * cfg.dt * self.substeps)
 
     def _sync_pins(self):
         new = self.tacked.copy()
@@ -423,6 +489,8 @@ class Preview:
         self._pull_mode(True)
 
     def step(self, *, readback_full=False):
+        if self._bend_pending and (self.state.frame // self.substeps) % 4 == 0:
+            self._enable_bending()
         if self._tack_pending:
             self._try_tack()
         self.elastic.update(self.op)

@@ -18,6 +18,44 @@ def _normals(x, f):
     a,b,c=f.T
     return np.cross(x[b]-x[a],x[c]-x[a])
 
+
+def point_stitches(scene, faces, mapping):
+    """Integrate remaining point springs over their two reference seam arcs.
+
+    The (i, j, j) form never interpolates along an edge. Its unused ratio
+    stores -weight, leaving ordinary (i, j, k) barycentric stitches intact.
+    Half of each incident boundary edge belongs to each sample. A repeated
+    gather anchor shares its arc among all its partners.
+    """
+    s = mapping.pairs
+    indices = np.column_stack((s, s[:, 1]))
+    ratios = np.zeros(len(s), 'f')
+    if not len(s):
+        return indices, ratios
+    all_pairs = np.asarray(scene['E_st'], dtype='i').reshape(-1, 2)
+    degree = np.bincount(all_pairs.ravel(), minlength=len(mapping.forward))
+    # Work on original charts: the welded side of a seam is no longer a
+    # boundary in the merged mesh. Include it in neighbouring arc lengths.
+    hit = degree[faces] > 0
+    fi, corner = np.nonzero(hit & np.roll(hit, -1, axis=1))
+    edges = np.column_stack((faces[fi, corner], faces[fi, (corner + 1) % 3]))
+    edges, count = np.unique(np.sort(edges, axis=1), axis=0, return_counts=True)
+    boundary = edges[count == 1]
+    coords = np.asarray(scene['flat'] if 'flat' in scene else scene['Xinit'], dtype=float)
+    delta = coords[boundary[:, 0]] - coords[boundary[:, 1]]
+    lengths = np.linalg.norm(delta, axis=1)
+    arcs = .5 * np.bincount(boundary.ravel(), weights=np.repeat(lengths, 2), minlength=len(degree))
+    # Isolated tacks and internal seam samples have no boundary quadrature.
+    # A 6 mm sample keeps the original reference spring strength.
+    ends = mapping.first[s]
+    arc = np.where(arcs[ends] > 0., arcs[ends] / 6., 1.) / degree[ends]
+    weights = np.clip(arc.mean(axis=1), .05, 2.)
+    if not np.isfinite(weights).all():
+        raise ValueError('缝合点参考长度无效。')
+    ratios[:] = -weights
+    return indices, ratios
+
+
 def close_seams(x, f, pairs, pinned=None, distance=.012):
     """Coalesce disjoint, close vertex pairs only. Keep the rest as physical springs."""
     x=np.ascontiguousarray(x,'f')

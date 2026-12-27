@@ -454,7 +454,7 @@ class NedoSolver:
                     substeps, iters, init_mode, cfg.reuse_contacts, readback_full,
                     state.positions, state.velocity, state.previous_velocity, state.history, state.log_scale6,
                     self.vertex_mass, self.model.pinned, pin_prev_full, pin_curr_full,
-                    self.model.faces, c_dm, self.model.face_area, None,
+                    self.model.faces, c_dm, self.model.face_area, self.model.cloth_face_mat,
                     self.model.edges, self.model.vt_filter, self.model.ee_filter,
                     self.model.bending_indices, self.bending_weight,
                     self.model.stitch_indices, self.model.stitch_ratios, cfg.stitch_stiffness,

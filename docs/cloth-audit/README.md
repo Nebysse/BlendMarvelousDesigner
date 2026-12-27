@@ -1,5 +1,7 @@
 # 织岚布料模拟算法审查
 
+**后续修复**　[0.9.1-alpha.11 的对照数据与剩余限制](repairs.md)。下文保留原始故障记录。
+
 **审查基线**　`0.9.1-alpha.10` · Git `cd85587` · Windows x64 · Python 3.14.4 · NumPy 2.4.4 · RTX 3070 Laptop GPU · OpenCL / Fused TensorCore FP16
 
 现有 62 项单元测试全部通过。下列复现实验单独运行，暴露了现有测试没有拦截的行为。

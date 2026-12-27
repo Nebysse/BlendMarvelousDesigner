@@ -41,8 +41,8 @@ def release(split, tier, *, contact=True, gravity=True, stabilize=True, division
         origin = x.mean(axis=0) / 1000.0
         pins = p.op.model.pinned.copy()
         assert not pins[p.mapping.forward[idx]].any()
-        if override is None:
-            assert p.op.fixed_query == split
+        # Classification is an output of this experiment. Do not require the
+        # old solver's mapping from a split panel to its fitted preset.
 
         def sample():
             frame = p.step()

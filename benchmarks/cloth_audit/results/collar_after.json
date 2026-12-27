@@ -1,0 +1,152 @@
+[
+  {
+    "n": 16075,
+    "frames": 240,
+    "seconds": 3.2574147999985144,
+    "device": "GPU OpenCL + Fused TensorCore FP16 (NVIDIA GeForce RTX 3070 Laptop GPU)",
+    "blocked_before": 16,
+    "blocked_after": 9,
+    "bend_hysteresis": true,
+    "step_ms_p50_p95": [
+      13.516399998479756,
+      14.067670002623345
+    ],
+    "seam_mm_p50_p95_max": [
+      0.0,
+      0.6871142476797104,
+      8.761353492736816
+    ],
+    "paper_ratio_p50_p95_max": [
+      1.0016386619107154,
+      1.1660250259364429,
+      2.825138747214633
+    ],
+    "dx_mm": 0,
+    "dz_mm": 0
+  },
+  {
+    "n": 16075,
+    "frames": 240,
+    "seconds": 3.191023999999743,
+    "device": "GPU OpenCL + Fused TensorCore FP16 (NVIDIA GeForce RTX 3070 Laptop GPU)",
+    "blocked_before": 0,
+    "blocked_after": 0,
+    "bend_hysteresis": true,
+    "step_ms_p50_p95": [
+      13.377349998336285,
+      13.666789998751483
+    ],
+    "seam_mm_p50_p95_max": [
+      0.0,
+      0.6158606499433518,
+      6.0198163986206055
+    ],
+    "paper_ratio_p50_p95_max": [
+      1.0016720222107522,
+      1.163162127349669,
+      2.8614834668133984
+    ],
+    "dx_mm": 1,
+    "dz_mm": 4
+  },
+  {
+    "n": 16075,
+    "frames": 240,
+    "seconds": 4.988498600003368,
+    "device": "GPU OpenCL + Fused TensorCore FP16 (NVIDIA GeForce RTX 3070 Laptop GPU)",
+    "blocked_before": 0,
+    "blocked_after": 0,
+    "bend_hysteresis": true,
+    "step_ms_p50_p95": [
+      20.550500001263572,
+      23.194219998913468
+    ],
+    "seam_mm_p50_p95_max": [
+      0.0,
+      0.6175422787666321,
+      6.17379903793335
+    ],
+    "paper_ratio_p50_p95_max": [
+      1.0016448501930793,
+      1.1615645570347908,
+      2.8662592909724833
+    ],
+    "dx_mm": 0,
+    "dz_mm": 5.5
+  },
+  {
+    "n": 16075,
+    "frames": 240,
+    "seconds": 5.175464100000681,
+    "device": "GPU OpenCL + Fused TensorCore FP16 (NVIDIA GeForce RTX 3070 Laptop GPU)",
+    "blocked_before": 0,
+    "blocked_after": 0,
+    "bend_hysteresis": true,
+    "step_ms_p50_p95": [
+      21.187999998801388,
+      23.68055500155606
+    ],
+    "seam_mm_p50_p95_max": [
+      0.0,
+      0.6087367743253709,
+      5.914619445800781
+    ],
+    "paper_ratio_p50_p95_max": [
+      1.0016996939463862,
+      1.1627742776477932,
+      2.7675006657059185
+    ],
+    "dx_mm": 0,
+    "dz_mm": 6
+  },
+  {
+    "n": 16075,
+    "frames": 240,
+    "seconds": 5.014803899997787,
+    "device": "GPU OpenCL + Fused TensorCore FP16 (NVIDIA GeForce RTX 3070 Laptop GPU)",
+    "blocked_before": 0,
+    "blocked_after": 0,
+    "bend_hysteresis": true,
+    "step_ms_p50_p95": [
+      21.02029999878141,
+      22.664830000212532
+    ],
+    "seam_mm_p50_p95_max": [
+      0.0,
+      0.5931109011173249,
+      5.922816753387451
+    ],
+    "paper_ratio_p50_p95_max": [
+      1.001645083216426,
+      1.1626933058534288,
+      2.797841342720958
+    ],
+    "dx_mm": 0,
+    "dz_mm": 7
+  },
+  {
+    "n": 16075,
+    "frames": 240,
+    "seconds": 5.148400199999742,
+    "device": "GPU OpenCL + Fused TensorCore FP16 (NVIDIA GeForce RTX 3070 Laptop GPU)",
+    "blocked_before": 0,
+    "blocked_after": 0,
+    "bend_hysteresis": true,
+    "step_ms_p50_p95": [
+      21.592699999018805,
+      22.78961500051082
+    ],
+    "seam_mm_p50_p95_max": [
+      0.0,
+      0.6007973343133927,
+      5.624697685241699
+    ],
+    "paper_ratio_p50_p95_max": [
+      1.0016289090736863,
+      1.164923428259699,
+      2.8664307561679068
+    ],
+    "dx_mm": 0,
+    "dz_mm": 8
+  }
+]

@@ -9,7 +9,7 @@ import numpy as np
 from audit_gpu import Preview, plane, sheet
 
 
-def contact(tier, action, height=0.5, fps=60, drag_steps=20):
+def contact(tier, action, height=0.5, fps=60, drag_steps=20, seam_length=15.):
     base = sheet(divisions=10)
     n = len(base["Xinit"])
     x = np.array([[-7.0, -6.0, height], [13.0, -6.0, height], [-7.0, 14.0, height]])
@@ -18,7 +18,7 @@ def contact(tier, action, height=0.5, fps=60, drag_steps=20):
     parts = [base["Xinit"], x]
     faces = [base["F"], [[n, n + 1, n + 2]]]
     if stitch:
-        parts.append(x + [0.0, 0.0, -15.0])
+        parts.append(x + [0.0, 0.0, -seam_length])
         faces.append([[n + 3, n + 4, n + 5]])
     co = np.vstack(parts)
     seam = [[n, n + 3]] if action == "sew" else []

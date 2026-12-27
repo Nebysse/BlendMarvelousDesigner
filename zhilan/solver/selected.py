@@ -39,6 +39,12 @@ class SelectedPreview:
 
         local = dict(Xinit=initial[subset], F=remap('F', 3), E_st=remap('E_st', 2),
                      offs=np.cumsum(lengths[include]) - lengths[include])
+        for key, label in (('E_st', 'E_seam'), ('E_st_off', 'E_seam_off')):
+            if label in scene:
+                mapped = lookup[_indices(scene[key], size, 2, key)]
+                included = (mapped >= 0).all(axis=1)
+                local[key] = mapped[included]
+                local[label] = np.asarray(scene[label])[included]
         if 'flat' in scene:
             local['flat'] = scene['flat'][subset]
         pins = []

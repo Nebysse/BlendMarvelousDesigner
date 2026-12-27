@@ -8,6 +8,7 @@ import time
 import numpy as np
 
 from nedo.engine import Preview
+from seam_conflicts import blocked_seams
 
 
 def _report(stage, report):
@@ -174,6 +175,13 @@ def run(idx_file, av_file, config, stage, max_steps=None):
                 if done:
                     break
             log['t_total'] = time.perf_counter()-t0
+            local = getattr(solver, 'solver', solver)
+            if len(local.names) >= 3 and len(local.seams):
+                positions = frame[solver.lookup >= 0] if local is not solver else frame
+                offs = np.searchsorted(local.part, np.arange(len(local.names)))
+                conflicts = blocked_seams(positions, local.faces, local.seams, offs, local.names)
+                if conflicts:
+                    log['blocked_seams'] = conflicts
             log['stopped_at'] = index
             log['published'] = publish_count
             kept=record.count-2

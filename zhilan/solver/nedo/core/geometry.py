@@ -28,6 +28,10 @@ class ClothModel:
     vertex_density: np.ndarray | None = None  # optional (N,) per-vertex density for multi-layer cloth
     hinge_edge_ke: np.ndarray | None = None   # optional (H,) per-hinge bending stiffness for multi-layer cloth
     is_volumetric: bool = False
+    hinge_faces: np.ndarray | None = None     # (H, 2) incident faces in opposite-vertex order
+    hinge_heights: np.ndarray | None = None   # (H, 2) reference triangle altitudes in metres
+    hinge_kappa_y: np.ndarray | None = None   # (H,) reference yield curvature, 1/m
+    cloth_face_mat: np.ndarray | None = None  # (F, 3) NeDO orthotropic preview [-warp, weft, shear]
 
 
 @dataclass
@@ -334,7 +338,7 @@ def build_cloth_model(
     h_ke = None
     if vertex_edge_ke is not None and len(bending_indices) > 0:
         v_ke = np.asarray(vertex_edge_ke, dtype=np.float32)
-        h_ke = np.ascontiguousarray(v_ke[bending_indices[:, 2]], dtype=np.float32)
+        h_ke = v_ke[bending_indices[:, 2:4]].mean(axis=1)
 
     return ClothModel(
         rest=rest,
@@ -353,6 +357,7 @@ def build_cloth_model(
         stitch_ratios=stitch_ratios,
         vertex_density=v_dens,
         hinge_edge_ke=h_ke,
+        hinge_faces=face_pairs,
     )
 
 

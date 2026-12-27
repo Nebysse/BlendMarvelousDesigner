@@ -5460,6 +5460,12 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
             with open(rl,encoding='utf8') as stream:
                 log=json.load(stream)
             self.solver_s.append(log.get('t_total',0.))
+            if log.get('blocked_seams'):
+                blocked = log['blocked_seams']
+                first = max(blocked, key=lambda item: item['gap_mm'])
+                self.report({'WARNING'}, f"有 {len(blocked)} 处缝线被其他裁片挡住。"
+                            f"{first['piece_a']} 与 {first['piece_b']} 之间夹有 {first['blocker']}，"
+                            f"间距 {first['gap_mm']:.1f} mm。请调整裁片摆放。")
             if log.get('recording_full'):
                 self.report({'WARNING'}, '剩余磁盘空间不足，录制已停止并保留现有帧。')
             if log.get('error'):

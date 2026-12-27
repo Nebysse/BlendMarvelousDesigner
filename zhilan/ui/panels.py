@@ -247,6 +247,8 @@ def draw_run(layout,context,status=True):
         body.enabled=not run
         body.prop(p,'nedo_paper_rest',text='按二维纸样原长受力')
         if p.nedo_backend == 'GPU':
+            body.label(text='经纬、剪切和弯曲按面料参数缩放')
+            body.label(text='GPU 克重范围为 50–350 g/m²')
             selected = SEL.piece_selection(context, spec)[0]
             body.label(text=f'已选 {len(selected)} 片 · 镜像配对同步' if selected else '选择裁片调整抗拉与保形，可多选')
             _nedo_field(body, p, spec, selected, 'nedo_tension')

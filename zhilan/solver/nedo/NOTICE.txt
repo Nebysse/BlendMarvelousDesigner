@@ -39,3 +39,10 @@ OpenCL prediction before collision processing. The local GPU ABI is 3.
 
 Local changes in 0.8.5
 Ordered GPU activation and per-stage convergence, frozen collision geometry, strict flat pattern reconstruction, validation and batch PC2 replay. ABI remains 3.
+
+Local changes in 0.9.1-alpha.11
+GPU ABI 4 adds motion readback for seam edits, directional material response,
+area-weighted density and symmetric bending with bounded friction history.
+GPU contact processing now checks the final prediction, limits motion at
+obstructions and restores the previous state on candidate overflow.
+Use the bundled DLL and Python sources together.

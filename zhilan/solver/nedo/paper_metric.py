@@ -46,4 +46,12 @@ def apply_paper_metric(backend, scene, faces, mapping, model, *, static=None):
     model.face_area[:]=area
     # Accumulate areas from both sides of a welded seam. A single welded 3D
     # vertex can represent separate paper points and must not share their UV.
-    model.vertex_area[:]=np.bincount(mapping.forward,weights=weights,minlength=len(mapping.x))
+    if static is not None:
+        # Static faces retain their 3D area. Rebuild the lumped areas from
+        # that same mixed metric before resolving per-vertex densities.
+        model.vertex_area[:] = np.bincount(mapping.faces.ravel(), weights=np.repeat(area/3., 3),
+                                           minlength=len(mapping.x))
+        # Match nf_triangles for isolated or very small vertices.
+        np.maximum(model.vertex_area, 1.e-8, out=model.vertex_area)
+    else:
+        model.vertex_area[:]=np.bincount(mapping.forward,weights=weights,minlength=len(mapping.x))
