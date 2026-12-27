@@ -2772,7 +2772,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     redo: with continue_job, the pieces a Reset put back -- from their adjusted shapes (a hand move kept), sewn on.
     placed_only: retained for placed-shape callers; all preparation now leaves unplaced pieces and their seams out
     of the run (user 2026-10-30), without changing the stored pieces' enabled states.
-    local: with live, Local Sim's pieces (the others left out as Off).
+    local: with live, move these pieces against fixed, already assembled pieces.
     new_placed: with continue_job, what flush_placed(new_placed=...) filled -- pieces of redo the last result does
     not have, started from their moved adjusted shapes.
     for_build: the input of a model built ahead (build_ahead.py), never a result: no resume gate (it is read only
@@ -3205,7 +3205,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
                 cfg[k_] = os.path.join(d, n_)
                 if os.path.exists(cfg[k_]):
                     os.remove(cfg[k_])
-            if not (props.local_gravity if local is not None else props.live_gravity) or no_support:
+            if not props.live_gravity or no_support:
                 cfg['gravity_z'] = 0.0
             # the frames a Live run keeps besides its first and last: every one with Keep Simulate Frames on, none
             # off (user 2026-11-29: the sewing frames were kept with no switch on)
@@ -3365,15 +3365,14 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     if pf_rep:
         rep2 = rep2 + [pf_rep]
     if local is not None:
-        # Local Sim (user 2026-10-23, DECISIONS cloth-sim-phase-live-local-sim-2026-10-23): Live's one stage with only
-        # the selected pieces moving; the others are left out as Off (not simulated, nothing touches them), so
-        # only the seams among the selected pull. Their folds come in over 30 frames from the angle they have
-        # (fold_ramp), the bend hysteresis after them
+        # Keep the full chart and its vertex numbering for the next selection.
+        # The worker excludes unassembled panels and only moves this selection.
         loc = [n_ for n_ in names if n_ in local]
+        if not loc or set(loc) != set(local):
+            raise ValueError('选中的裁片未全部摆放，请检查三维摆放后重试')
         kind = 'local'
         for _label, cfg in stg:
             cfg['active_pieces'] = loc
-            cfg['frozen_pieces'] = [n_ for n_ in cfg.get('frozen_pieces') or [] if n_ in loc]
             if cfg.get('ghost_pieces'):
                 cfg['ghost_pieces'] = [n_ for n_ in cfg['ghost_pieces'] if n_ in loc]
             cfg.pop('mirror_map', None)
@@ -3396,15 +3395,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
         strengthened = S.strengthen_pieces(spec, names)
         if strengthened:
             cfg['strengthen_pieces'] = strengthened
-    # the pieces' layers (spec piece "layer"; user 2026-10-25, DECISIONS on layers 2026-10-25): every
-    # stage, until a person sets them back to 0 (cfg layers, the solver's cloth-cloth contact with a side)
-    layers_ = {p_['name']: S.piece_layer(p_) for p_ in spec.get('pieces', [])
-               if p_.get('name') in names and S.piece_layer(p_)}
     layer_reach = {}
-    if layers_:
-        for _label, cfg in stg:
-            cfg['layers'] = dict(layers_)
-        # NeDO activates complete patterns. Legacy seam-ring counts are inapplicable.
     # the mesh: what this job runs on and, after a Continue on another Mesh Size, where the shape came from and how
     # it arrived (measured before the solver runs, as a placement is: Fable r3 §1-2)
     h_now = _mesh_h(flat, F_all)
@@ -3479,21 +3470,15 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
             if gathered:
                 options['gather_rest_edges'] = gathered
                 rep2.append(f"  CPU experimental gathered seam edges: {len(gathered)}")
-        # Layer numbers live on pattern pieces and survive mesh regeneration.
-        # A single Live job keeps the same vertex numbering for its whole cache.
-        if props.nedo_sequential and local is None:
-            schedule = sorted({int(layers_.get(name, 0)) for name in names})
-            if len(schedule) > 1:
-                fps = float(cfg0.get('fps', 60.))
-                seconds = float(props.nedo_layer_seconds)
-                options.update(nedo_sequential=True, nedo_wait_fit=True, nedo_freeze_done=True,
-                               nedo_layer_delay=int(np.ceil(fps * seconds)), nedo_live_seconds=seconds)
-                cs['nedo_schedule'] = schedule
-                cs['nedo_layers'] = {n: layers_.get(n, 0) for n in names}
+        if local is not None:
+            # Ignore historical layer numbers. Previously accepted panels and
+            # manually frozen panels serve as static seam and collision anchors.
+            basis = _assembly_basis(context, source)
+            anchors = {n for n in names if basis.get(n) == CB.RESULT}
+            anchors.update(cfg0.get('frozen_pieces') or ())
+            options.update(selected_pieces=loc, assembly_anchors=sorted(anchors - set(loc)))
         if _backend == 'GPU':
-            options.update(S.nedo_piece_options(spec, names, options.get('nedo_sequential', False)))
-        if _backend=='CPU' and props.nedo_ordered_radial and options.get('nedo_sequential'):
-            options['ordered_radial_center_mm']=list(map(float,props.nedo_radial_center_mm))
+            options.update(S.nedo_piece_options(spec, names, sequential=False))
         cs.update(options)
         stg=[('CPU XPBD' if _backend=='CPU' else 'NeDO GPU',dict(cfg0,**options,nedo_names=list(names),frozen_pieces=sorted(frozen_names)))]
         _resume_note = ('CPU XPBD' if _backend=='CPU' else 'NeDO') + ' 从当前形状开始，重新计算速度和接触。'
@@ -3522,7 +3507,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     if not for_build:     # a build's folder is temporary and never a result (about 0.02 s of each build ahead)
         open(os.path.join(d, 'ac9_spec.json'), 'w', encoding='utf-8').write(S.dumps(_build.source_spec()))  # what a
         #   later pattern edit is carried from (draft_tool.carry_to_3d, _carry_pending)
-    what = S.run_name({'continue': 'CONTINUE', 'live': 'LIVE'}.get(kind, 'START'))
+    what = S.run_name({'continue': 'CONTINUE', 'live': 'LIVE', 'local': 'LOCAL'}.get(kind, 'START'))
     log(context, d, 'start', f"{what}: {len(names)} pieces, mesh {h_now:.1f} mm, {len(flat)} vertices, "
                              f"{len(stg)} stage(s), {BID.line()}", job=d, mesh=mesh, addon=info['addon'])
     if fab_notes:
@@ -4594,6 +4579,38 @@ def undo_to_before(msg):
     bpy.app.timers.register(run, first_interval=0.05)
 
 
+def _assembly_basis(context, spec):
+    from .garment import control_basis as CB
+    from .operators import fit_state
+    # READY swaps the mesh coordinates without destroying the saved result.
+    # Starting a new assembly here must disregard that inactive result.
+    if fit_state.is_ready(CB.garment(context, spec)):
+        return {pc['name']: CB.PLACED for pc in spec['pieces']}
+    return {n: c['basis'] for n, c in CB.contexts(context, spec).items()}
+
+
+def selected_sim_pieces(context, pieces_json=''):
+    """Resolve once before selection handles are cleared. Never expand mirror pairs."""
+    from .tools import selection
+    spec = store.get(context)[0]
+    if not spec:
+        return []
+    placed = S.placed_after_twins(spec)
+    active = {pc['name'] for pc in spec['pieces'] if S.piece_state(pc) == 'active'} & placed
+    if not pieces_json:
+        return [n for n in selection.pieces(context) if n in active]
+    try:
+        names = json.loads(pieces_json)
+    except ValueError:
+        names = None
+    if not isinstance(names, list) or not names or not all(isinstance(n, str) and n for n in names):
+        raise ValueError('pieces_json 需要非空的裁片名称数组')
+    invalid = set(names) - active
+    if invalid:
+        raise ValueError('裁片不存在、未摆放、已关闭或已冻结：' + '、'.join(sorted(invalid)))
+    return list(dict.fromkeys(names))
+
+
 class ZHILAN_OT_SimDress(bpy.types.Operator):
     """从当前形状开始缝合与贴合，再按一次保留结果"""
     bl_idname = "zhilan.dress"
@@ -4602,6 +4619,8 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
 
     _timer = None
     xinit_from: bpy.props.StringProperty(options={'HIDDEN', 'SKIP_SAVE'})   # diagnosis: JSON {pattern, place, rings}
+    pieces_json: bpy.props.StringProperty(name="模拟裁片 JSON", options={'HIDDEN', 'SKIP_SAVE'})
+    max_steps: bpy.props.IntProperty(name="模拟步数（0 手动停止）", min=0, default=0, options={'HIDDEN', 'SKIP_SAVE'})
     mode: bpy.props.EnumProperty(translation_context=CTX, items=[('START', S.run_name('START'), "Sew and simulate from the placement"),
                                         ('CONTINUE', S.run_name('CONTINUE'), "Go on from the last result (frozen pieces stay)"),
                                         ('LIVE', S.run_name('LIVE'), "Go on from the last result (or, before one, from the placement) until stopped (Esc keeps it)"),
@@ -4768,7 +4787,9 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         if type(self).running():
             type(self).request_stop(context)
             return {'CANCELLED'}
-        if self.mode not in LIVE_MODES:
+        if self.pieces_json:
+            self.mode = self.button = 'LOCAL'
+        elif self.mode not in LIVE_MODES:
             self.mode='LIVE'
             self.button='LIVE' 
         self._pending_stop = None
@@ -4785,15 +4806,13 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         # GPU programs end in a failure; the run goes on (core/driver_check.py)
         local = None
         if self.mode == 'LOCAL':
-            # the selected pieces (placed objects, pattern pieces, pieces picked on the garment), read before the
-            # Move Piece handle goes (it is selected)
-            from .garment import placement as PL_
-            spec0 = store.get(context)[0]
-            on = {pc['name'] for pc in spec0['pieces'] if pc.get('enabled', True)}
-            local = sorted(set(PL_.selected_pieces(context)) & on)
-            if not local:
-                MSG.set_status(props, MSG.message("Local Sim did not start: select the pieces to simulate first"))
-                self.report({'ERROR'}, MSG.current_message(props))
+            try:
+                local = selected_sim_pieces(context, self.pieces_json)
+                if not local:
+                    raise ValueError('请先选中已摆放且未冻结的裁片')
+            except ValueError as exc:
+                MSG.set_status(props, MSG.message(str(exc)))
+                self.report({'WARNING'}, str(exc))
                 return {'CANCELLED'}
         if not bpy.app.background and (getattr(props, 'sync_pending', False) or _prewarm_running()
                                        or _BUILT_H.get('h') != float(props.mesh_size)):
@@ -4940,8 +4959,10 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
                                         MSG.join(', ', (k_.replace('|', ' ') for k_ in sorted(self.info['taper_left_out'])))))
         sc_off = self._start_check(context, screen0, flat, Xinit)
         from .garment import control_basis as CB
-        self._basis_before = {n: c['basis'] for n, c in CB.contexts(context, spec).items()}
+        self._basis_before = _assembly_basis(context, spec)
         from .operators import fit_state as FS
+        from .garment import wardrobe_sync
+        wardrobe_sync.before_change(context)
         ready_state = FS.capture(context, flat, F, self.info['names'], Xinit)
         self.ob = garment_object(context, garment_name(spec), flat, F, fp, Xinit, self.info['names'],
                                  editing_basis=self._basis_before)
@@ -4987,10 +5008,9 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         # likely cause of the morning's "Nothing to continue"; _finish puts the old cache back in that case)
         self.prev_job = cj
         BR.note(self.ob, self.info.get('dir'), cj)   # this run's folder, deleted as an old run once a newer one is there
-        # Local Sim before any result: its result goes back to the adjusted shapes, not into a garment (user
-        # 2026-10-23, for now: from the dressed garment it is the garment's, from the placement the adjusted shapes')
+        # A common garment preserves the first placement and per-piece basis
+        # across consecutive selections, including after saving and reopening.
         self.local = local
-        self.to_placed = self.mode == 'LOCAL' and not cj
         if cj:
             self.ob['ac9_job'] = cj
         self.k = -1
@@ -5005,15 +5025,6 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         if self._paused:
             log(context, self.info['dir'], 'info', f"{self._paused} modifier(s) on the garment off while it runs")
         cls = type(self)
-        settings = self.info['settings']
-        self._order = settings.get('nedo_schedule', ())
-        self._delay = settings.get('nedo_layer_delay', 1)
-        self._layer_no = 0
-        self._layer_first = 1
-        self._next_check = 0.
-        self._waiting = self._locked_layers = frozenset()
-        if self._order:
-            self._sync_layer(0)
         self._manual_drag = False
         self._brush = None
         cls._active_instance = self
@@ -5115,6 +5126,8 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         self.log = open(os.path.join(d, 'solver_stdout.txt'), 'w', encoding='utf-8')
         env = solver_process_env(self.python, self.info.get('solver_env', {}))
         args = [os.path.join(d, 'scene.idx.npz'), os.path.join(d, 'avatar.npz'), *self.stage_dirs]
+        if self.max_steps:
+            args.append(str(self.max_steps))
         cfg1 = os.path.join(self.stage_dirs[0], 'config.json')
         self._native_io = None
         if len(self.stage_dirs)!=1 or self.info['settings'].get('nedo_mode') not in ('QUICK','BALANCED'):
@@ -5363,37 +5376,6 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         quiet = now - seen[1]
         return quiet if quiet >= PREP_QUIET_S else 0
 
-    def _sync_layer(self, step):
-        index = self._layer_no
-        locked = None
-        if step:
-            now = time.monotonic()
-            if (index+1 >= len(self._order) or step < self._layer_first+self._delay
-                    or now < self._next_check):
-                return
-            self._next_check = now + .08
-            try:
-                with open(self._stage_file('layers.json'), encoding='utf8') as fp:
-                    records = json.load(fp)['transitions']
-                for i, event in enumerate(records):
-                    if event['first_step'] > step:
-                        break
-                    index = i
-                    self._layer_first = event['first_step']
-                    locked = event.get('locked')
-            except (OSError, KeyError, ValueError, TypeError):
-                return
-        if index != self._layer_no or step == 0:
-            self._layer_no = index
-            layer = self._order[index]
-            self._waiting = frozenset(n for n, k in self.info['settings']['nedo_layers'].items() if k > layer)
-            # The GPU may keep a sleeve active beyond its own layer. Hit tests
-            # must use the same lock set as the step currently on screen.
-            if locked is None:
-                locked = (n for n, k in self.info['settings']['nedo_layers'].items() if k < layer)
-            self._locked_layers = frozenset(locked)
-            self._stroke_bvh = None
-
     def _poll(self, context):
         props = context.scene.zhilan
         if getattr(self, '_deferred_start', None):
@@ -5435,9 +5417,6 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
             self._live_n=getattr(self,'_live_n',{})
             self._live_n[self.k]=self._live_n.get(self.k,0)+1
         f,n=self._progress()
-        if self._order:
-            shown_step = self._last_index if link is not None and self._last_index else f
-            self._sync_layer(shown_step)
         el = time.time() - self.t_start
         stalled = self._track_frames(f)
         # the solver needs ~10 s to start (Python, warp, kernels) before its first frame: said, not shown as frame 0
@@ -5465,15 +5444,8 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         else:
             device = self.info['settings'].get('nedo_backend','GPU')
             tier = "快速" if self.info['settings']['nedo_mode']=='QUICK' else "精细"
-            if self._order and self._waiting:
-                i = self._layer_no
-                remain = self._layer_first + self._delay - shown_step
-                state = f'至少再等 {remain} 步' if remain > 0 else '等待缝口和运动稳定'
-                MSG.set_status(props, f"第 {self._order[i]} 层 · {state}")
-            elif self._order:
-                MSG.set_status(props, f"{device} {tier} · 末层 {self._order[-1]} · 第 {shown_step} 步")
-            else:
-                MSG.set_status(props,f"{device} {tier} · 第 {f} 帧 · {el:.1f} 秒")
+            scope = f" · 选中 {len(self.local)} 片" if self.local is not None else ""
+            MSG.set_status(props,f"{device} {tier}{scope} · 第 {f} 帧 · {el:.1f} 秒")
         if self.proc.poll() is None:
             return
         self.log.close()
@@ -5672,13 +5644,10 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         # last thing the run does: what follows here and there (the result put on the adjusted shapes, the person's
         # modifiers on again, the hidden pieces' mask) is then in the step, not a change after it
         self._result_step = not bpy.app.background
+        from .garment import wardrobe_sync
+        if (not err or by_user) and not self._finish_failed:
+            wardrobe_sync.after_simulation(context, self)
         if err:
-            return
-        if getattr(self, 'to_placed', False):
-            put, notes = self._to_placed(context, allf[-1])
-            MSG.set_status(context.scene.zhilan, MSG.message("done: solver {0:.0f} s; the adjusted shapes of {1} are the result (Phase Sim starts them from it)",
-                   sum(self.solver_s), ', '.join(put) or '-') + MSG.join('', ("; " + n_ for n_ in notes)))
-            self.report({'INFO'}, MSG.current_message(context.scene.zhilan))
             return
         done = (MSG.message('已保留贴合结果 · 求解 {0:.1f} 秒',sum(self.solver_s)) if dropped else
                 MSG.message('已保存动画 · 时间轴 {0} 帧 · 求解 {1:.1f} 秒',len(allf),sum(self.solver_s)))
@@ -5686,50 +5655,6 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
             done += ' · '+MSG.message(watch_text,*watch_args)
         MSG.set_status(context.scene.zhilan,done,brief=done)
         self.report({'INFO'}, MSG.current_message(context.scene.zhilan))
-
-    @PB.prepared_consumer
-    def _to_placed(self, context, X, *, preparation=None):
-        """Local Sim from the placement: the selected pieces' last shape X (m, the run's vertices) written into their
-        placed objects -- the user's shape from then on (Phase Sim starts them from it, Back to Placed Shape drops it) --
-        and the garment the run made removed: there was none before. Returns (pieces written, notes)."""
-        spec = store.get(context)[0]
-        d = self.info['dir']
-        names = list(self.info['names'])
-        with np.load(os.path.join(d, 'scene.idx.npz')) as index:
-            offs = list(index['offs']) + [len(X)]
-            flat, triangles = index['flat'], index['F']
-        g = bpy.data.objects.get(self.ob_name)
-        if g is not None:
-            preparation.retire_after_commit(g)
-        r = prepare(context, context.scene.zhilan.mesh_size, shapes_only=True, local=self.local, preparation=preparation)
-        PLV.build(context, spec, r['pat'], r['tris'], r['X'], r['pairs'])
-        PLV.detach_result_pairs(context, spec, self.local)
-        obs = PLV.objects(spec)
-        put, notes = [], []
-        for n in self.local:
-            ob = obs.get(n)
-            if ob is None or ob.get(PLV.PROP) != n:
-                if ob is not None and obs.get(ob.get(PLV.PROP)) is ob and ob.get(PLV.PROP) not in self.local:
-                    notes.append(MSG.message("{0} follows its pair {1}: select that side", n, ob.get(PLV.PROP)))
-                continue
-            i = names.index(n)
-            Xi = np.asarray(X[offs[i]:offs[i + 1]], np.float64)
-            me = ob.data
-            if len(Xi) != len(me.vertices):
-                notes.append(MSG.message("{0}: its placed object's vertices were edited, not written", n))
-                continue
-            source_flat = flat[offs[i]:offs[i + 1]]
-            if not PLV.layout_matches(ob, source_flat):
-                dst = np.empty((len(me.vertices), 2), np.float32)
-                me.attributes[PLV.FLAT_ATTR].data.foreach_get('vector', dst.ravel())
-                mask = (triangles >= offs[i]).all(axis=1) & (triangles < offs[i + 1]).all(axis=1)
-                Xi = carry_shape(dst, source_flat, triangles[mask] - offs[i], Xi, extend=False)
-            PLV.write_local_result(ob, Xi)
-            put.append(n)
-        if notes:
-            PLV.link_pairs(context, spec)  # a rejected write leaves its placement pair linked
-        PLV.invalidate_shown()
-        return put, notes
 
     # This switch belongs to the modal instance, never to a saved scene.
     _manual_drag = False
@@ -5806,8 +5731,8 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         from .operators import piece_hide as PH
         spec = store.get(context)[0]
         hid = PH.names(context.scene, spec) if spec is not None else frozenset()
-        if self._waiting or self._locked_layers:
-            hid = self._waiting.union(hid, self._locked_layers)
+        if self.local is not None:
+            hid = set(hid) | (set(self.info['names']) - set(self.local))
         pa = me.attributes.get('ac9_piece')
         if not hid or pa is None or pa.domain != 'FACE' or len(pa.data) != len(me.polygons):
             return None
@@ -6002,7 +5927,7 @@ class ZHILAN_OT_SimDress(bpy.types.Operator):
         if spec is None:
             return
         props = context.scene.zhilan
-        gravity = (props.local_gravity if self.mode == 'LOCAL' else props.live_gravity) and not self.info.get('no_support')
+        gravity = props.live_gravity and not self.info.get('no_support')
         # The store publishes a new document or increments GEN on a committed
         # edit. Keep the object (not its id) and capture the other live inputs.
         inputs = (store.GEN[0], self.mode, gravity, props.nedo_stabilize, tuple(self.info['names']),
@@ -6358,7 +6283,7 @@ class ZHILAN_OT_ToggleManualDrag(bpy.types.Operator):
         active = ZHILAN_OT_SimDress._active_instance
         if active is not None and active._manual_drag:
             return "放开布料并退出拖拽，模拟继续运行"
-        return "自动启动模拟。左键拉布，滚轮调半径，Shift 加滚轮调力度，右键或 Esc 退出拖拽"
+        return "有选择时只模拟选中的裁片。左键拉布，滚轮调半径，Shift 加滚轮调力度，右键或 Esc 退出拖拽"
 
     @classmethod
     def poll(cls, context):
@@ -6383,7 +6308,9 @@ class ZHILAN_OT_ToggleManualDrag(bpy.types.Operator):
             return {'CANCELLED'}
         if active is None:
             try:
-                bpy.ops.zhilan.dress('INVOKE_DEFAULT', mode='LIVE', button='LIVE')
+                from .tools import selection
+                mode = 'LOCAL' if selection.pieces(context) else 'LIVE'
+                bpy.ops.zhilan.dress('INVOKE_DEFAULT', mode=mode, button=mode)
             except RuntimeError as exc:
                 self.report({'WARNING'}, str(exc))
                 return {'CANCELLED'}

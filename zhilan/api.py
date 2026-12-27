@@ -77,8 +77,11 @@ def _read(context, spec, revision):
                       for s in spec["seams"]],
             "edges": {x["name"]: [e["id"] for e in x["edges"]] for x in spec["pieces"]},
             "simulation": {"backend": p.nedo_backend, "quality": p.nedo_mode,
-                           "gravity": bool(p.live_gravity), "floor": bool(p.floor), "ordered_radial": bool(p.nedo_ordered_radial),
-                           "radial_center_mm": list(p.nedo_radial_center_mm), "body_recovery_mm": float(p.nedo_body_recovery_mm),
+                           "gravity": bool(p.live_gravity), "floor": bool(p.floor),
+                           "body_recovery_mm": float(p.nedo_body_recovery_mm),
+                           "auto_sync": bool(p.wardrobe_auto_sync),
+                           "wardrobe_status": context.scene.get("zhilan_wardrobe_status", ""),
+                           "active_pieces": getattr(dress.ZHILAN_OT_SimDress._active_instance, 'local', None),
                            "running": dress.ZHILAN_OT_SimDress.running(),
                            "status": p.dress_status}}
 
@@ -216,15 +219,11 @@ def execute(request, context=None):
                        "quality": ("nedo_mode", ("QUICK", "BALANCED")),
                        "gravity": ("live_gravity", (True, False)),
                        "floor": ("floor", (True, False)),
-                       "ordered_radial": ("nedo_ordered_radial", (True, False))}
+                       "auto_sync": ("wardrobe_auto_sync", (True, False))}
             settings = request["settings"]
-            if not isinstance(settings, dict) or not settings or set(settings) - (set(options)|{"radial_center_mm","body_recovery_mm"}):
+            if not isinstance(settings, dict) or not settings or set(settings) - (set(options)|{"body_recovery_mm"}):
                 raise ValueError("Unknown simulation setting")
             for k, value in settings.items():
-                if k=="radial_center_mm":
-                    if not isinstance(value,list) or len(value)!=2 or any(type(x) not in (int,float) or not math.isfinite(x) for x in value):
-                        raise ValueError("radial_center_mm expects two finite numbers")
-                    continue
                 if k=="body_recovery_mm":
                     if type(value) not in (float,int) or not math.isfinite(value) or not 0<=value<=30:
                         raise ValueError("body_recovery_mm must be 0–30")
@@ -233,12 +232,12 @@ def execute(request, context=None):
                 if type(value) is not type(choices[0]) or value not in choices:
                     raise ValueError(f"Invalid {k}: {value!r}")
             for k, value in settings.items():
-                attr={"radial_center_mm":"nedo_radial_center_mm","body_recovery_mm":"nedo_body_recovery_mm"}.get(k)
-                setattr(p,attr or options[k][0],value)
+                setattr(p, "nedo_body_recovery_mm" if k == "body_recovery_mm" else options[k][0], value)
             result = _read(context, spec, revision)
         elif action in ("start_simulation", "stop_simulation"):
             from . import dress
-            _check_keys(request, ("revision",) if action == "start_simulation" else ())
+            start = action == "start_simulation"
+            _check_keys(request, ("revision",) if start else (), ("pieces", "max_steps") if start else ())
             run = dress.ZHILAN_OT_SimDress
             if action == "stop_simulation":
                 if run.running():
@@ -247,17 +246,27 @@ def execute(request, context=None):
             else:
                 _revision(request, revision)
                 _idle(context)
-                if bpy.app.background or context.window is None:
-                    raise ValueError("Start simulation requires a Blender GUI; use installed worker tests for background")
+                steps = request.get("max_steps", 0)
+                if type(steps) is not int or not 0 <= steps <= 2147483647:
+                    raise ValueError("max_steps must be a nonnegative integer")
+                local = "pieces" in request
+                names = json.dumps(request["pieces"], ensure_ascii=False) if local else ""
+                if local:
+                    dress.selected_sim_pieces(context, names)
+                mode = "LOCAL" if local else "LIVE"
+                kwargs = dict(mode=mode, button=mode, pieces_json=names, max_steps=steps)
+                if bpy.app.background and not steps:
+                    raise ValueError("Background simulation requires positive max_steps")
                 window = context.window
-                area = next((a for a in window.screen.areas if a.type == 'VIEW_3D'), None)
-                if not area:
+                area = next((a for a in window.screen.areas if a.type == 'VIEW_3D'), None) if window else None
+                if not area and not bpy.app.background:
                     raise ValueError("Open a 3D View before starting")
-                region = next((r for r in area.regions if r.type == 'WINDOW'), None)
-                with context.temp_override(window=window, area=area, region=region):
+                override = {} if bpy.app.background else dict(window=window, area=area,
+                    region=next(r for r in area.regions if r.type == 'WINDOW'))
+                with context.temp_override(**override):
                     if not bpy.ops.zhilan.dress.poll():
                         raise ValueError("A placed pattern and any required body guides must exist")
-                    status = bpy.ops.zhilan.dress('EXEC_DEFAULT', mode="LIVE", button="LIVE")
+                    status = bpy.ops.zhilan.dress('EXEC_DEFAULT', **kwargs)
                 result = {"operator_status": sorted(status), "running": run.running()}
                 if 'CANCELLED' in status:
                     raise ValueError("Simulation was not started: " + str(context.scene.zhilan.dress_status))

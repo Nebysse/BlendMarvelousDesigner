@@ -143,17 +143,17 @@ class TestLayerFollow(unittest.TestCase):
         self.assertEqual(layered._stage_p95(values, ~carried), 8.)
         self.assertEqual(layered._stage_p95(values, np.zeros(100, bool)), 0.)
 
-    def test_live_publishes_empty_and_partial_locks_only_when_available(self):
-        # Match the standalone worker import path, without initializing OpenCL.
+    def test_live_ignores_old_activation_order_and_preserves_manual_freeze(self):
         solver = str(Path(layered.__file__).resolve().parents[1])
         with patch.object(sys, 'path', [solver, *sys.path]):
-            from nedo_live import _publish_layers
+            from nedo_live import _live_config
         with TemporaryDirectory() as folder:
-            rows = [dict(level=0, first_step=1), dict(level=1, first_step=2, locked=[]),
-                    dict(level=2, first_step=3, locked=['衬衫'])]
-            self.assertTrue(_publish_layers(Path(folder), rows))
-            data = json.loads((Path(folder)/'layers.json').read_text(encoding='utf8'))
-            self.assertEqual(data['transitions'], rows)
+            path = Path(folder) / 'config.json'
+            requested = dict(selected_pieces=['sleeve'], frozen_pieces=['shirt'])
+            old = dict(requested, nedo_sequential=True, layers={'shirt': 0, 'sleeve': 1},
+                       nedo_layer_delay=180, ordered_radial_center_mm=[0., 0.], nedo_freeze_done=True)
+            path.write_text(json.dumps(old), encoding='utf8')
+            self.assertEqual(_live_config(path), requested)
 
     def test_default_still_welds_and_locks_whole_previous_layer(self):
         p = self.preview()

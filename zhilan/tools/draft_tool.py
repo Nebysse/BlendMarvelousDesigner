@@ -1588,8 +1588,13 @@ def commit(context, spec, names, old_spec=None, rigid=None, sources=None, owner=
     names = list(names)
     if old_spec is not None:
         from ..core import material_frame as MF
+        from ..garment import wardrobe_sync
+        wardrobe_sync.before_change(context)
         MF.begin_edit(old_spec, spec, names, sources)
     _, saved_note = store.commit(context, spec, owner=owner)
+    if old_spec is not None and wardrobe_sync.wardrobe(context.scene):
+        context.scene[wardrobe_sync.STATUS] = '纸样已改 · 请重新模拟'
+        context.scene[wardrobe_sync.PENDING] = True
     sp, outlines = store.get(context)
     prune_span_selection(sp)
     try:

@@ -66,8 +66,8 @@ print(pre["result"]["total_faces"], pre["result"]["invalid_pieces"])
 | set_seam_gather | revision, seam, side（a/b/none；CPU 纸样原长实验） |
 | set_piece_state | revision, piece, state (active/freeze/off_all), solo (可选，默认与镜像联动) |
 | add_boundary_seam | revision, a, b；每侧 {piece, from:[edge_id,t], to:[edge_id,t], dir:1 或 -1}；t 在 0–1 |
-| configure_simulation | revision, settings（backend CPU/GPU、quality QUICK/BALANCED、gravity/floor/ordered_radial 布尔值、radial_center_mm 两个有限数字、body_recovery_mm 0–30） |
-| start_simulation | revision（有 3D 视图、已放置的纸样时，经 GUI 原生模拟入口启动） |
+| configure_simulation | revision, settings（backend CPU/GPU、quality QUICK/BALANCED、gravity/floor/auto_sync 布尔值、body_recovery_mm 0–30） |
+| start_simulation | revision，可选 pieces（非空的裁片名数组）、max_steps（正整数步数，后台必填） |
 | stop_simulation | 无（请求停止并保留布形） |
 
 先查 inspect 的边 ID，确定两侧缝合方向；add_boundary_seam 使用与 GUI 同样的镜像缝线规则。复杂内部线和 M:N 缝合目前通过原生工具制作。初始创建裁片、编辑尺寸仍可直接走已有 Blender 操作符：
@@ -80,3 +80,20 @@ bpy.ops.zhilan.curve_edge(piece="后片", edge="E3", mode="BEND", rise=12)
 ~~~
 
 CPU XPBD 是预览后备模式，不是 NeDO 的完全等价实现。Linux 云测试覆盖安装、裁片生成、批量预检、缝线、持久化及 CPU worker；GUI 模拟启动/停止仍需有显示的真实会话验证。
+
+## 按裁片装配
+
+从 inspect 读取 revision 和当前裁片名。start_simulation 指定 pieces 时仅模拟列出的裁片，省略时模拟整件。空数组、未知名和不可用裁片会被拒绝。不要根据中文显示标签猜测内部名称。已装配的其他片保持固定，尚未装配的其他片不参与碰撞或缝合。
+
+~~~python
+# 在 Blender 后台按顺序装配。同一工程内，每次调用等待指定步数完成。
+for pieces in [["Shirt_F", "Shirt_B"], ["Puff_R", "Cuff_R"], ["Puff_R"]]:
+    state = api.execute(dict(version=1, action="inspect"))["result"]
+    task = dict(version=1, action="start_simulation", revision=state["revision"],
+                pieces=pieces, max_steps=240)
+    answer = api.execute(task)
+    if not answer["ok"]:
+        raise RuntimeError(answer["error"])
+~~~
+
+图形界面的调用会立即返回。用 inspect 查询 simulation.running 是否已结束，再发起下一组。未传 max_steps 时，用 stop_simulation 请求停止。关联工程中的 auto_sync 默认开启，每次只写回当前解算的裁片。simulation.wardrobe_status 返回衣橱同步提示。停止或同步操作都不会自动保存 .blend 文件。

@@ -269,22 +269,6 @@ def _set_strengthen_factor(self, v):
         _ops().set_piece_strengthen(bpy.context, sel, factor=v)
 
 
-def _get_layer(self):
-    from .core import spec as S
-    spec, n, _ = _act()
-    pc = next((p for p in (spec or {}).get('pieces', []) if p['name'] == n), None)
-    return S.piece_layer(pc) if pc else 0
-
-
-def _set_layer(self, v):
-    spec, n, sel = _act()
-    if spec is not None:
-        from .core import spec as S
-        pcs = S.piece_index(spec)
-        sel = _different(sel, int(v), lambda n: S.piece_layer(pcs[n]))
-        _ops().set_piece_layer(bpy.context, sel, int(v))
-
-
 def _nedo_getter(key):
     def get(self):
         from .core import spec as S
@@ -763,22 +747,12 @@ class ZhilanProps(PropertyGroup):
         ('BALANCED',"精细","每秒 60 帧时每帧计算两个子步，适合检查贴合与碰撞",2)],
         default='QUICK', description="GPU 和 CPU 分别使用各自的快速或精细求解参数")
     nedo_flat_object: StringProperty(name="平片回放对象", default="", options={'HIDDEN'})
-    nedo_sequential: BoolProperty(name="顺序层", default=False, options=set(),
-        description="按层号从小到大依次开始模拟，同层同时开始。关闭时所有层一起开始，保留已分配的层号")
-    nedo_layer_seconds: FloatProperty(name="每层至少（秒）", default=2.5, min=1.0, max=10.,
-        precision=1, step=10, options=set(), description="达到最短时间且缝口、运动稳定后，下一层才能开始。平片复算至少等待 2 秒")
     nedo_tension: FloatProperty(name="抗拉倍率", min=1., max=6., default=1., precision=2, step=10,
         get=_nedo_getter('nedo_tension'), set=_nedo_setter('nedo_tension'), options=set(),
         description="提高所选裁片的面内刚度，保持原长设定。1 为默认值。可单独加强袖口带，镜像配对同步")
     nedo_piece_support: FloatProperty(name="局部保形", min=0., max=1., default=0., precision=2, step=1,
         get=_nedo_getter('nedo_piece_support'), set=_nedo_setter('nedo_piece_support'), options=set(),
         description="适用于已预摆出弧度的裁片，例如泡泡袖。取此值和全局「保持初始形状」的较大值，镜像配对同步")
-    nedo_follow: IntProperty(name="继续参与层数", min=-1, max=255, default=0,
-        get=_nedo_getter('nedo_follow'), set=_nedo_setter('nedo_follow'), options=set(),
-        description="本层完成后，所选裁片继续参与的后续非空层数。0 为立即固定，-1 为持续参与。镜像配对同步，手动固定优先")
-    nedo_ordered_radial: BoolProperty(name="环绕裙层序（CPU 实验）",default=False,
-        description="仅用于围绕同一垂直轴的多层裙：之前层固定后，下一层沿径向保持在其外侧")
-    nedo_radial_center_mm: FloatVectorProperty(name="环绕中心 XY (mm)",size=2,default=(0.,0.),precision=2)
     nedo_body_recovery_mm: FloatProperty(name="深穿插恢复 (mm)", default=0., min=0., max=30.,
         description="CPU 实验：扩大静态人体最近面搜索半径；0 使用正常动态碰撞范围")
     nedo_paper_rest: BoolProperty(name="纸样原长",default=False,
@@ -830,10 +804,8 @@ class ZhilanProps(PropertyGroup):
     stroke_strength: FloatProperty(name="Smooth Strength", default=1.0, min=0.05, max=1.0,
                                    description="How hard the smooth brush presses the cloth down and carries it "
                                                "along (the cloth's physics stays on)")
-    # ... and in Local Sim, off by default there (the selected pieces folded or shaped in the air)
-    local_gravity: BoolProperty(name="Gravity", default=False,
-                                description="Local Sim pulls the selected pieces down by gravity (can be switched "
-                                            "while it runs)")
+    wardrobe_auto_sync: BoolProperty(name="自动同步衣橱", default=True,
+                                    description="保留模拟结果时同步衣橱成衣，局部模拟只更新所选裁片")
     # a pattern edit carried to the dressed garment and the adjusted shapes at once (on), or left until Update 3D, the
     # switch back on or the next Phase / Live / Local Sim (off: the pattern edits return in 0.1 s instead of up to
     # 1.8 s). User 2026-10-27, DECISIONS cloth-sim-work-screen-layout-2026-10-27 (TASKS 85)
@@ -934,8 +906,6 @@ class ZhilanProps(PropertyGroup):
     piece_strengthen_factor: FloatProperty(name="Strength Factor", translation_context=CTX,
         min=1.0, max=100.0, get=_get_strengthen_factor, set=_set_strengthen_factor,
         description="Stiffness multiplier; mass stays the same")
-    piece_layer: IntProperty(name="顺序层", min=0, max=9, get=_get_layer, set=_set_layer, options=set(),
-                             description="将所选裁片及其镜像配对设为同一层。启用顺序层后，层号越小越早开始模拟")
     piece_elastic: FloatProperty(name="Elastic", translation_context=CTX, min=30.0, max=100.0, precision=0, subtype='PERCENTAGE',
                                  get=_get_elastic, set=_set_elastic, options=set(),
                                  description="Rest length of the selected pieces along their long axis, as a share "

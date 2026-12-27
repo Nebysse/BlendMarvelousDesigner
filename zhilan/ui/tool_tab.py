@@ -727,11 +727,6 @@ class ZHILAN_PT_ToolPiece(_ToolTab, bpy.types.Panel):
                 sub.active = bool(pc.get('strengthen'))
                 sub.prop(props, "piece_strengthen_factor", text="")
             field("piece_strengthen", tx("Strengthen"), lambda n: bool(pcs[n].get('strengthen')), factor, live=True)
-            from .. import dress as _D
-            # a layer kept in an older file is shown here while Experimental Features are off, so it can be set back
-            if not _D.experimental(context) and any(S.piece_layer(x) for x in spec.get('pieces', [])):
-                field("piece_layer", "Layer", lambda n: S.piece_layer(pcs[n]),
-                      lambda row: row.operator("zhilan.layers_to_zero", text="", icon='LOOP_BACK'))
 
         # the sections below start folded, a summary to the right of each heading (user 2026-11-29); what a person
         # opens stays open (Blender keeps it per heading). New idnames so the folding starts from these defaults
@@ -802,13 +797,10 @@ class ZHILAN_PT_ToolPiece(_ToolTab, bpy.types.Panel):
                 col = body.column()
                 col.use_property_split = True
                 col.use_property_decorate = False
-                ZHILAN_PT_ToolPiece._draw_experimental(context, col, spec, pc, pcs, names, field, L)
+                ZHILAN_PT_ToolPiece._draw_experimental(context, col, pc, pcs, names, L)
 
     @staticmethod
-    def _draw_experimental(context, col, spec, pc, pcs, names, field, L):
-        """Role, Start Shape (user 2026-11-22: labels for filling fields and the automation to come, not read by a
-        Simulate run) and Layer (user 2026-11-12) under Experimental Features."""
-        from ..core import spec as S
+    def _draw_experimental(context, col, pc, pcs, names, L):
         from ..core import roles as RO
         if names:
             row = col.row()
@@ -836,9 +828,6 @@ class ZHILAN_PT_ToolPiece(_ToolTab, bpy.types.Panel):
                     col.label(text=w_)
         else:
             col.label(text_ctxt=CTX, text="Role: (the piece is off)")
-        # the layer (user 2026-10-25): higher = kept outside the lower while they differ; the arrow: every piece's 0
-        field("piece_layer", "Layer", lambda n: S.piece_layer(pcs[n]),
-              lambda row: row.operator("zhilan.layers_to_zero", text="", icon='LOOP_BACK'), container=col)
 
     @staticmethod
     def _draw_placement(context, body, spec, pc, name, names, field, L):

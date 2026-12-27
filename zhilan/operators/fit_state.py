@@ -10,7 +10,7 @@ import numpy as np
 
 from ..garment import control_basis as CB
 from .. import dress as D
-from ..garment import mesh_buffers as MB, result_reference as RR
+from ..garment import mesh_buffers as MB, result_reference as RR, wardrobe_sync as WS
 
 _READY = '.zhilan_ready'
 _RESULT = '.zhilan_fitted'
@@ -315,19 +315,39 @@ def _design(scene):
 
 
 def _wardrobe(scene):
-    return next((s for s in bpy.data.scenes if s.get('zhilan_design_scene') == scene), None)
+    return WS.wardrobe(scene)
+
+
+class ZHILAN_OT_SyncWardrobe(bpy.types.Operator):
+    """用上次保留的模拟结果更新衣橱，保留材质、印花和修形，局部模拟只更新当次选中的裁片"""
+    bl_idname = 'zhilan.sync_wardrobe'
+    bl_label = '同步衣橱'
+    bl_options = {'UNDO'}
+
+    def execute(self, context):
+        if D.ZHILAN_OT_SimDress.running() or context.mode != 'OBJECT':
+            self.report({'WARNING'}, '请先停止模拟并回到物体模式')
+            return {'CANCELLED'}
+        try:
+            WS.before_change(context)
+            message = WS.sync(context, selected=json.loads(context.scene.get(WS.LAST, 'null')))
+        except Exception as exc:
+            self.report({'WARNING'}, f'衣橱未更新 · {exc}')
+            return {'CANCELLED'}
+        self.report({'INFO'}, message)
+        return {'FINISHED'}
 
 
 class ZHILAN_OT_DesignView(bpy.types.Operator):
-    """在同一文件中打开可编辑纸样或查看独立保存的原版衣橱"""
+    """在同一文件中打开可编辑纸样或查看带材质、印花和修形的衣橱成衣"""
     bl_idname = 'zhilan.design_view'
     bl_label = '切换制版与衣橱'
     bl_options = {'INTERNAL'}
 
     target: bpy.props.EnumProperty(items=[
         ('READY', '初始摆放', '打开制版工作区，回到模拟开始前的三维摆放'),
-        ('FITTED', '成衣制版', '打开制版工作区，查看最近一次成衣形状'),
-        ('WARDROBE', '原版衣橱', '查看原版渲染造型，不会覆盖当前制版修改')])
+        ('FITTED', '成衣制版', '回到最近的成衣形状，带入衣橱中选中的裁片'),
+        ('WARDROBE', '查看衣橱', '查看带材质与印花的成衣')])
 
     def execute(self, context):
         from .. import store
@@ -345,7 +365,13 @@ class ZHILAN_OT_DesignView(bpy.types.Operator):
         if not ws:
             self.report({'WARNING'}, '工作区已改名或移除，请在场景列表中选择对应场景')
             return {'CANCELLED'}
+        picked = []
         if not model:
+            root = context.scene.get('zhilan_wardrobe')
+            if (isinstance(root, bpy.types.Collection)
+                    and context.scene.get('zhilan_design_layer') == context.view_layer.name):
+                picked = [ob['paper_id'] for ob in context.selected_objects
+                          if ob.get('paper_id') and root.all_objects.get(ob.name) == ob]
             with context.temp_override(scene=scene, view_layer=scene.view_layers[0]):
                 g = CB.garment(context)
                 state = ('READY' if is_ready(g) else 'FITTED') if g else panel_states.state(store.get(context)[0])
@@ -362,6 +388,10 @@ class ZHILAN_OT_DesignView(bpy.types.Operator):
                         layer = scene.view_layers.get(scene.get('zhilan_design_layer', ''))
                         if layer:
                             win.view_layer = layer
+                    elif picked:
+                        from ..tools import selection
+                        with bpy.context.temp_override(window=win):
+                            selection.project(bpy.context, picked)
             except ReferenceError:
                 pass  # The user closed the window or loaded another file.
 
@@ -405,15 +435,27 @@ def draw(layout, context):
     if props.sync_pending:
         edit.operator('zhilan.sync_3d', text='同步', icon='FILE_REFRESH')
     if _wardrobe(context.scene):
-        edit.operator('zhilan.design_view', text='', icon='RENDER_STILL').target = 'WARDROBE'
+        sync = layout.row(align=True)
+        sync.enabled = not D.ZHILAN_OT_SimDress.running()
+        sync.prop(props, 'wardrobe_auto_sync', text='自动同步衣橱', toggle=True)
+        publish = sync.row(align=True)
+        publish.enabled = not ready and not context.scene.get(WS.PENDING, False)
+        publish.operator('zhilan.sync_wardrobe', text='', icon='FILE_REFRESH')
+        sync.operator('zhilan.design_view', text='衣橱', icon='RENDER_STILL').target = 'WARDROBE'
+        message = context.scene.get(WS.STATUS)
+        if message:
+            from ..i18n import wrap
+            from ..ui.panels import _wrap_width
+            for i, line in enumerate(wrap(message, max(16, _wrap_width(context) - 8))):
+                layout.label(text=line, icon='INFO' if i == 0 else 'BLANK1', translate=False)
 
 
 def register():
-    for cls in (ZHILAN_OT_FitSwitch, ZHILAN_OT_FitMark, ZHILAN_OT_DesignView):
+    for cls in (ZHILAN_OT_FitSwitch, ZHILAN_OT_FitMark, ZHILAN_OT_SyncWardrobe, ZHILAN_OT_DesignView):
         bpy.utils.register_class(cls)
 
 
 def unregister():
-    for cls in (ZHILAN_OT_DesignView, ZHILAN_OT_FitMark, ZHILAN_OT_FitSwitch):
+    for cls in (ZHILAN_OT_DesignView, ZHILAN_OT_SyncWardrobe, ZHILAN_OT_FitMark, ZHILAN_OT_FitSwitch):
         bpy.utils.unregister_class(cls)
 

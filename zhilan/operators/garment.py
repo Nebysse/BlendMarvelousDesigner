@@ -1301,99 +1301,6 @@ def set_piece_nedo(context, names, key, value):
         _tag_redraw(context)
 
 
-def set_piece_layer(context, sel, k):
-    """Pieces `sel` and their pairs on layer `k` (spec pieces[].layer, 0 = not stored; user 2026-10-25,
-    DECISIONS on layers 2026-10-25). The message, None when nothing is selected."""
-    if not sel:
-        return None
-    spec, _ = store.get(context)
-    spec = bom_to_spec.S.loads(bom_to_spec.S.dumps(spec))
-    tw = {}
-    for a_, b_ in bom_to_spec.S.twins(spec):
-        tw[a_], tw[b_] = b_, a_
-    both = set(sel) | {tw[n] for n in sel if n in tw}
-    for pc in spec['pieces']:
-        if pc['name'] in both:
-            if k:
-                pc['layer'] = int(k)
-            else:
-                pc.pop('layer', None)
-    store.put(context, spec, seams=False)
-    _tag_redraw(context)
-    return tx("{0} piece(s): layer {1}", len(both), int(k))
-
-
-class ZHILAN_OT_SimSequenceLayer(bpy.types.Operator):
-    """为所选裁片分配模拟顺序，或选取同一层的裁片"""
-    bl_idname = "zhilan.sequence_layer"
-    bl_label = "顺序层"
-    bl_options = {'UNDO', 'INTERNAL'}
-
-    action: EnumProperty(items=[('SET', "分配", ""), ('SELECT', "选取", ""), ('CLEAR', "归零", "")],
-                         default='SET', options={'SKIP_SAVE'})
-    layer: bpy.props.IntProperty(name="层号", min=0, max=9, options={'SKIP_SAVE'})
-    extend: bpy.props.BoolProperty(default=False, options={'HIDDEN', 'SKIP_SAVE'})
-
-    @classmethod
-    def description(cls, context, properties):
-        k = properties.layer
-        if properties.action == 'SELECT':
-            return f"选中第 {k} 层的所有裁片，按住 Shift 可追加选择"
-        if properties.action == 'CLEAR':
-            return f"将第 {k} 层的裁片及其镜像配对移回第 0 层，保留裁片和缝线"
-        return f"将所选裁片及其镜像配对移到第 {k} 层，启用顺序层后生效"
-
-    @classmethod
-    def poll(cls, context):
-        from ..dress import ZHILAN_OT_SimDress
-        return not ZHILAN_OT_SimDress.running() and store.text(context) is not None
-
-    def invoke(self, context, event):
-        self.extend = event.shift
-        return self.execute(context)
-
-    def execute(self, context):
-        spec = store.get(context)[0]
-        if spec is None:
-            return {'CANCELLED'}
-        if self.action == 'SET':
-            names = SEL.piece_selection(context, spec)[0]
-        else:
-            names = [pc['name'] for pc in spec['pieces'] if S.piece_layer(pc) == self.layer]
-        if not names:
-            self.report({'WARNING'}, "请先选择裁片" if self.action == 'SET' else "这一层没有裁片")
-            return {'CANCELLED'}
-        if self.action == 'SELECT':
-            SEL.apply(context, names, 'ADD' if self.extend else 'SET', active=names[0], interaction=True)
-            _tag_redraw(context)
-        else:
-            msg = set_piece_layer(context, names, 0 if self.action == 'CLEAR' else self.layer)
-            self.report({'INFO'}, msg)
-        return {'FINISHED'}
-
-
-class ZHILAN_OT_SimLayersToZero(bpy.types.Operator):
-    """将当前服装的所有裁片移回第 0 层，保留裁片和缝线"""
-    bl_idname = "zhilan.layers_to_zero"
-    bl_label = "全部归零"
-    bl_options = {'REGISTER', 'UNDO'}
-
-    @classmethod
-    def poll(cls, context):
-        from ..dress import ZHILAN_OT_SimDress
-        if ZHILAN_OT_SimDress.running():
-            return False
-        spec = store.get(context)[0]
-        return spec is not None and any(bom_to_spec.S.piece_layer(p) for p in spec.get('pieces', []))
-
-    def execute(self, context):
-        spec, _ = store.get(context)
-        names = [p['name'] for p in spec['pieces'] if bom_to_spec.S.piece_layer(p)]
-        set_piece_layer(context, set(names), 0)
-        self.report({'INFO'}, f"已将 {len(names)} 片移回第 0 层")
-        return {'FINISHED'}
-
-
 def set_piece_elastic(context, sel, percent):
     """Pieces `sel` elastic at `percent` of the pattern's length (100: not elastic). The message, None when nothing
     is selected. Shared by Piece Elastic and the Tool tab's Elastic field."""
@@ -1405,7 +1312,7 @@ def set_piece_elastic(context, sel, percent):
     tw = {}
     for a_, b_ in bom_to_spec.S.twins(spec):
         tw[a_], tw[b_] = b_, a_
-    # sel may be a tuple (the Tool tab field passes properties._different's), as set_piece_layer allows for
+    # sel may be a tuple (the Tool tab field passes properties._different's)
     both = set(sel) | {tw[n] for n in sel if n in tw}
     el = [e for e in spec.get('elastic', []) if not (e.get('piece') in both and not e.get('line')
                                                       and not e.get('side'))]
@@ -2320,8 +2227,8 @@ class ZHILAN_OT_SeamGather(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (ZHILAN_OT_SeamGather, ZHILAN_OT_SimSetUnits, ZHILAN_OT_SimFoldMatchMirror, ZHILAN_OT_SimLayersToZero, ZHILAN_OT_SimProposeRoles,ZHILAN_OT_SimSetRole, ZHILAN_OT_SimSetStart, ZHILAN_OT_SimImportBOM, ZHILAN_OT_SimUseSelectedPieces, ZHILAN_OT_SimGarmentFromSelection,
-           ZHILAN_OT_SimSequenceLayer, ZHILAN_OT_SimSelectGarment, ZHILAN_OT_SimRenameGarment, ZHILAN_OT_SimSwitchGarment, ZHILAN_OT_SimEnableAllPieces,
+CLASSES = (ZHILAN_OT_SeamGather, ZHILAN_OT_SimSetUnits, ZHILAN_OT_SimFoldMatchMirror, ZHILAN_OT_SimProposeRoles,ZHILAN_OT_SimSetRole, ZHILAN_OT_SimSetStart, ZHILAN_OT_SimImportBOM, ZHILAN_OT_SimUseSelectedPieces, ZHILAN_OT_SimGarmentFromSelection,
+           ZHILAN_OT_SimSelectGarment, ZHILAN_OT_SimRenameGarment, ZHILAN_OT_SimSwitchGarment, ZHILAN_OT_SimEnableAllPieces,
            ZHILAN_OT_SimSeamsFromBOM, ZHILAN_OT_SimReadDrape, ZHILAN_OT_SimSeamEdit, ZHILAN_OT_SimSeamPath, ZHILAN_OT_SimSeamPathPart, ZHILAN_OT_SimSeamAttach, ZHILAN_OT_SimSeamAttachUntil, ZHILAN_OT_SimSetFold, ZHILAN_OT_SimPiecesOnOff, ZHILAN_OT_SimFreeze, ZHILAN_OT_SimPieceState, ZHILAN_OT_SimInvertPieceSelection, ZHILAN_OT_SimSelectPiece, ZHILAN_OT_SimRefresh,
            ZHILAN_OT_SimPieceMesh, ZHILAN_OT_SimPieceElastic, ZHILAN_OT_ElasticEdge, ZHILAN_OT_SimPieceFabric, ZHILAN_OT_SimPieceInterlining,
            ZHILAN_OT_SimFabricAdd, ZHILAN_OT_SimFabricRemove, ZHILAN_OT_SimFabricDefault, ZHILAN_OT_SimFabricSelect, ZHILAN_OT_SimColliderSelect, ZHILAN_OT_SimFabricNew,

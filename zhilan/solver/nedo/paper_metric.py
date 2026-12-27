@@ -4,7 +4,7 @@ Only precomputation lives here. The actual solve remains entirely on the GPU.
 """
 import numpy as np
 
-def apply_paper_metric(backend, scene, faces, mapping, model):
+def apply_paper_metric(backend, scene, faces, mapping, model, *, static=None):
     if 'flat' not in scene:
         raise ValueError('缺少二维纸样，请关闭「纸样原长」。')
     uv=np.asarray(scene['flat'],dtype=np.float64)
@@ -32,6 +32,14 @@ def apply_paper_metric(backend, scene, faces, mapping, model):
     i,j,k,l=dm.reshape(-1,4).T
     norm2=((d*i-b*k)**2+(d*j-b*l)**2+(a*k-c*i)**2+(a*l-c*j)**2)
     unsafe=norm2 > 16.*np.minimum(det**2,(i*l-j*k)**2)
+    if static is not None:
+        # Immutable assembly anchors supply collisions and stitch endpoints.
+        # Their folded surfaces cannot relax. Keep their current 3D metric
+        # locally, without relaxing the strain limit for any moving triangle.
+        held = static[faces].all(axis=1)
+        dm[held] = initial[held]
+        area[held] = model.face_area[held]
+        unsafe &= ~held
     if np.any(unsafe):
         raise ValueError(f'有 {int(unsafe.sum())} 个三角形的初始拉伸或压缩过大。请调整摆放，或关闭「纸样原长」沿用三维形状。')
     model.dm_inverse[:]=dm

@@ -98,7 +98,7 @@ class ZHILAN_OT_LivePlayKey(bpy.types.Operator):
             return True
         btn = D.ZHILAN_OT_SimDress.running_button()
         if btn is not None:
-            return btn == 'LIVE'          # a Phase Sim running: the key does what it did before
+            return btn in D.LIVE_MODES
         return D.ZHILAN_OT_SimDress.poll(context)
 
     def execute(self, context):

@@ -160,6 +160,11 @@ class Preview:
         # AC9 solves with its own strain law, rest charts and a seam ramp. This is
         # deliberately a separate preview preset, not an AC9 material conversion.
         self.gravity = abs(float(cfg.get('gravity_z', -9.81))) or 9.81
+        # At a seam sewn against a fixed panel, the two sides approach zero
+        # distance. Use the fitted garment's shorter initial contact search
+        # here too. The velocity-aware expansion still applies to free sheets.
+        anchored = np.any(pin[pairs[:, 0]] != pin[pairs[:, 1]])
+        query_radius = .0019 if supported else (.0023 if fitted or anchored else .004)
         settings = SimConfig(
             dt=1. / (fps * self.substeps), iterations=self.iterations,
             stabilize=bool(cfg.get('nedo_stabilize', True)),
@@ -170,7 +175,7 @@ class Preview:
             friction_eps=float(np.clip(cfg.get('friction_epsilon',.001),.0001,.1)),
             body_contact_radius=float(np.clip(cfg.get('body_gap', .002), .0005, .005)),
             body_contact_stiffness=130., cloth_contact_stiffness=80., stitch_stiffness=30.,
-            cloth_contact_radius=.00025, query_radius=.0019 if supported else (.0023 if fitted else .004),
+            cloth_contact_radius=.00025, query_radius=query_radius,
             enable_self_collision=True, enable_dat=True, reuse_contacts=True)
         t_backend = time.perf_counter()
         backend = _open_backend()
@@ -199,7 +204,9 @@ class Preview:
         paper_rest = bool(cfg.get('nedo_paper_rest'))
         if paper_rest:
             from .paper_metric import apply_paper_metric
-            apply_paper_metric(backend, scene, faces, mapping, model)
+            anchors = self.frozen.intersection(cfg.get('assembly_anchors', ()))
+            apply_paper_metric(backend, scene, faces, mapping, model,
+                               static=self._held(anchors) if anchors else None)
         self.elastic = Elasticity(cfg, scene, faces, self.part, model)
         t_weights = time.perf_counter()
         op = self.op = _LiveSolver(model, network or LearnedOptimizer(*load_weights()), settings)

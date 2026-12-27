@@ -50,6 +50,9 @@ try {
         Invoke-ZhilanBlender --python-exit-code 1 --python tests/smoke.py
         Invoke-ZhilanBlender --python-exit-code 1 --python tests/preview_thickness.py
         Invoke-ZhilanBlender --python-exit-code 1 --python tests/fit_state.py
+        Invoke-ZhilanBlender --python-exit-code 1 --python tests/fit_panels.py
+        Invoke-ZhilanBlender --python-exit-code 1 --python tests/wardrobe_sync.py
+        Invoke-ZhilanBlender --factory-startup --python-exit-code 1 --python tests/selected_sim.py
         Invoke-ZhilanBlender --python-exit-code 1 --python tests/fit_transfer.py
     }
     if ($Cpu) {
@@ -57,6 +60,13 @@ try {
     }
     if ($Gpu) {
         Invoke-ZhilanBlender --factory-startup --python-exit-code 1 --python tests/simulate.py
+        $previousBackend = $env:ZHILAN_SELECTED_BACKEND
+        try {
+            $env:ZHILAN_SELECTED_BACKEND = 'GPU'
+            Invoke-ZhilanBlender --factory-startup --python-exit-code 1 --python tests/selected_sim.py
+        } finally {
+            $env:ZHILAN_SELECTED_BACKEND = $previousBackend
+        }
     }
     Get-FileHash -Algorithm SHA256 -LiteralPath $package
 } finally {

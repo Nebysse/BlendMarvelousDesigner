@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 import traceback
 
-def main(idx, avatar, folder):
+def main(idx, avatar, folder, max_steps=None):
     stage=Path(folder)
     config=stage/'config.json'
     log_file=stage/'run_log.json'
@@ -21,7 +21,7 @@ def main(idx, avatar, folder):
             if not cfg.get('live') or cfg.get('nedo_mode') not in ('QUICK','BALANCED'):
                 raise ValueError('此任务未启用实时布料模拟，请从织岚面板重新开始。')
             import nedo_live
-            nedo_live.run(idx,avatar,config,stage)
+            nedo_live.run(idx,avatar,config,stage,max_steps=int(max_steps) if max_steps else None)
             return 0
         except Exception as exc:
             traceback.print_exc()
@@ -32,6 +32,6 @@ def main(idx, avatar, folder):
             faulthandler.disable()
 
 if __name__ == '__main__':
-    if len(sys.argv)!=4:
+    if len(sys.argv) not in (4, 5):
         sys.exit('织岚仅支持单个布料模拟任务。')
     sys.exit(main(*sys.argv[1:]))

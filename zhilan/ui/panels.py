@@ -143,71 +143,65 @@ def _nedo_field(layout, props, spec, selected, key):
         layout.label(text=str(exc), icon='ERROR')
 
 
-def draw_sequence_layers(layout, context, spec, run):
-    p = context.scene.zhilan
-    head, body = layout.panel('zhilan_sequence_layers', default_closed=True)
-    head.label(text='顺序层')
-    switch = head.row(align=True)
-    switch.enabled = not run
-    switch.prop(p, 'nedo_sequential', text='启用')
+def _draw_group_selection(layout, spec, run):
+    if not spec.get('garments'):
+        return
+    from ..core import bom_to_spec as BS
+    groups = BS.garment_pieces(spec)
+    if len(groups) < 2:
+        return
+    head, body = layout.panel('zhilan_sim_groups', default_closed=True)
+    head.label(text='按服装组选取')
     if body is None:
         return
-    body.enabled = not run
-    delay = body.row()
-    delay.enabled = p.nedo_sequential
-    delay.prop(p, 'nedo_layer_seconds')
-    body.label(text='小号先缝，稳定后进入下一层，跳过空层' if p.nedo_sequential else '未启用，各层会同时开始', icon='INFO')
-
-    if spec.get('garments'):
-        from ..core import bom_to_spec as BS
-        groups = BS.garment_pieces(spec)
-        if len(groups) > 1:
-            title, group_box = body.panel('zhilan_sequence_groups', default_closed=True)
-            title.label(text='按服装组选取')
-            if group_box:
-                labels = {g['id']: g['name'] for g in spec['garments']}
-                rows = group_box.column(align=True)
-                rows.operator_context = 'INVOKE_DEFAULT'
-                for gid, members in groups.items():
-                    label = labels.get(gid) or gid or '未分组'
-                    op = rows.operator('zhilan.select_garment', text=f'{label} · {len(members)} 片',
-                                       translate=False, icon='RESTRICT_SELECT_OFF')
-                    op.garment = gid
-
-    layers = {pc['name']: S.piece_layer(pc) for pc in spec['pieces']}
-    selected = SEL.piece_selection(context, spec)[0]
-    current = {layers[n] for n in selected}
-    if selected:
-        where = f'第 {next(iter(current))} 层' if len(current) == 1 else '混合层'
-        body.label(text=f'已选 {len(selected)} 片 · {where}')
-    else:
-        body.label(text='请先在视图中选择裁片，可多选')
-    if p.nedo_backend == 'GPU' and p.nedo_sequential:
-        _nedo_field(body, p, spec, selected, 'nedo_follow')
-        body.label(text='0 立即固定，-1 持续参与')
-    buttons = body.column(align=True)
-    buttons.enabled = bool(selected)
-    buttons.label(text='分配到层号（镜像配对同步）')
-    for first in (0, 5):
-        row = buttons.row(align=True)
-        for k in range(first, first + 5):
-            op = row.operator('zhilan.sequence_layer', text=str(k), depress=current == {k})
-            op.action, op.layer = 'SET', k
-
-    from collections import Counter
-    counts = Counter(layers.values())
+    labels = {g['id']: g['name'] for g in spec['garments']}
     rows = body.column(align=True)
+    rows.enabled = not run
     rows.operator_context = 'INVOKE_DEFAULT'
-    for k, count in sorted(counts.items()):
-        row = rows.row(align=True)
-        op = row.operator('zhilan.sequence_layer', text=f'选取第 {k} 层 · {count} 片',
-                          icon='RESTRICT_SELECT_OFF')
-        op.action, op.layer = 'SELECT', k
-        if k:
-            op = row.operator('zhilan.sequence_layer', text='归零')
-            op.action, op.layer = 'CLEAR', k
-    if any(counts):
-        body.operator('zhilan.layers_to_zero', text='全部归零', icon='LOOP_BACK')
+    for gid, members in groups.items():
+        label = labels.get(gid) or gid or '未分组'
+        op = rows.operator('zhilan.select_garment', text=f'{label} · {len(members)} 片',
+                           translate=False, icon='RESTRICT_SELECT_OFF')
+        op.garment = gid
+
+
+def _draw_sim_controls(layout, context, run):
+    from .. import dress as D
+    active = D.ZHILAN_OT_SimDress._active_instance
+    row = layout.row(align=True)
+    row.scale_y = 1.45
+    row.operator_context = 'INVOKE_DEFAULT'
+    if run:
+        op = row.operator('zhilan.dress', text='停止并保留', icon='PAUSE', depress=True)
+        op.mode = run
+        op.button = D.ZHILAN_OT_SimDress.running_button() or run
+        count = len(getattr(active, 'local', None) or ())
+    else:
+        count = len(D.selected_sim_pieces(context))
+        split = row.split(factor=.41, align=True)
+        op = split.operator('zhilan.dress', text='全部模拟', icon='PLAY')
+        op.mode = op.button = 'LIVE'
+        local = split.row(align=True)
+        local.enabled = bool(count)
+        op = local.operator('zhilan.dress', text=f'仅模拟选中 ({count})', icon='RESTRICT_SELECT_OFF')
+        op.mode = op.button = 'LOCAL'
+    if run and run not in D.LIVE_MODES:
+        return
+    manual = getattr(active, '_manual_drag', False)
+    drag = layout.row(align=True)
+    drag.scale_y = 1.2
+    label = f'手动拖拽选中 ({count})' if count else '手动拖拽'
+    drag.operator('zhilan.toggle_manual_drag', text='退出手动拖拽' if manual else label,
+                  icon='VIEW_PAN', depress=manual)
+    if manual:
+        b = active._brush
+        layout.label(text='左键拉布 · 右键退出', icon='MOUSE_LMB')
+        layout.label(text=f'滚轮半径 {b.radius_mm} mm', icon='MOUSE_MMB')
+        layout.label(text=f'Shift + 滚轮力度 {b.strength:.1f}×', icon='FORCE_FORCE')
+    elif count:
+        layout.label(text='选片模拟时其余固定', icon='LOCKED')
+    elif not run:
+        layout.label(text='部件集合 · Shift 加选', icon='MOUSE_LMB')
 
 
 def draw_run(layout,context,status=True):
@@ -224,20 +218,7 @@ def draw_run(layout,context,status=True):
     g=D.garment(spec)
     layout.use_property_decorate=False
     FS.draw(layout,context)
-    row=layout.row(align=True)
-    row.scale_y=1.48
-    row.operator_context='INVOKE_DEFAULT'
-    op=row.operator('zhilan.dress',text='停止并保留' if run else '开始模拟',
-                    icon='PAUSE' if run else 'PLAY',depress=bool(run))
-    op.mode=op.button='LIVE'
-    manual=False
-    if not run or run in D.LIVE_MODES:
-        active=D.ZHILAN_OT_SimDress._active_instance
-        manual=getattr(active,'_manual_drag',False)
-        drag=layout.row(align=True)
-        drag.scale_y=1.25
-        drag.operator('zhilan.toggle_manual_drag',text='退出手动拖拽' if manual else '手动拖拽',
-                      icon='VIEW_PAN',depress=manual)
+    _draw_sim_controls(layout, context, run)
     q=layout.row(align=True)
     q.enabled=not run
     q.prop(p,'nedo_backend',expand=True)
@@ -251,23 +232,15 @@ def draw_run(layout,context,status=True):
     options=layout.row(align=True)
     options.prop(p,'live_gravity',text='重力',toggle=True,icon='FORCE_FORCE')
     options.prop(p,'nedo_stabilize',toggle=True,icon='MOD_SMOOTH')
-    if run:
-        if manual:
-            b=active._brush
-            layout.label(text='左键拉布 · 右键退出',icon='MOUSE_LMB')
-            layout.label(text=f'滚轮半径 {b.radius_mm} mm',icon='MOUSE_MMB')
-            layout.label(text=f'Shift + 滚轮力度 {b.strength:.1f}×',icon='FORCE_FORCE')
-        else:
-            layout.label(text='点手动拖拽即可拉布',icon='MOUSE_LMB')
     if status and (run or p.dress_status):
         draw_run_status(layout,context,spec)
     from . import parts
+    _draw_group_selection(layout, spec, run)
     parts.draw(layout, context)
     if not run:
         openings=EE.opening_edges(spec)
         if openings:
             EE.button(layout,spec,openings,'ALL_OPEN')
-    draw_sequence_layers(layout, context, spec, run)
     head,body=layout.panel('zhilan_fit_options',default_closed=True)
     head.label(text='弹性与贴合')
     if body:
@@ -281,10 +254,6 @@ def draw_run(layout,context,status=True):
             body.label(text='局部保形适用于预摆出弧度的裁片')
         if p.nedo_backend=='CPU':
             body.prop(p,'nedo_body_recovery_mm')
-            if p.nedo_sequential:
-                body.prop(p,'nedo_ordered_radial')
-                if p.nedo_ordered_radial:
-                    body.prop(p,'nedo_radial_center_mm')
         body.prop(p,'nedo_pattern_bands')
         body.prop(p,'nedo_tack')
         row=body.row(align=True)
@@ -313,15 +282,6 @@ def draw_run(layout,context,status=True):
         sub=TT.fold(body,'zhilan_runs','模拟记录')
         if sub is not None:
             draw_run_log(sub,context)
-def _run_button(row, run, btn, mode, text, icon):
-    """Simulate's button: Stop while it runs (pressed), off while another runs."""
-    sub = row.row(align=True)
-    sub.enabled = run is None or btn == mode
-    op = sub.operator("zhilan.dress", text="Stop" if btn == mode else text,
-                      icon='PAUSE' if btn == mode else icon, depress=btn == mode)
-    op.mode, op.button = mode, mode
-
-
 def draw_hidden_note(layout, context, spec):
     """'n hidden (still simulated)', when pieces of this garment are hidden in 3D (piece_hide)."""
     from ..operators import piece_hide as PH

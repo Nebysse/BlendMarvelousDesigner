@@ -20,7 +20,7 @@ def check_registration():
     assert type(addon.preferences).__module__ == PACKAGE + ".dress"
     assert hasattr(bpy.types.Scene, "zhilan_measure")
     assert hasattr(bpy.types, "ZHILAN_PT_precision")
-    for name in ("dress", "toggle_manual_drag", "fit_switch", "design_view", "work_screen", "add_shape",
+    for name in ("dress", "toggle_manual_drag", "fit_switch", "design_view", "sync_wardrobe", "work_screen", "add_shape",
                  "part_view", "part_edit", "part_menu",
                  "split_outline", "curve_edge", "allowance", "cut_svg", "mesh_budget", "mesh_budget_preview", "agent_command"):
         operator = getattr(bpy.ops.zhilan, name)
@@ -157,6 +157,10 @@ def exercise_ops(folder):
                            "settings":{"backend":"CPU","quality":"QUICK","gravity":False}})
     assert setting["ok"] and setting["result"]["simulation"]["backend"] == "CPU", setting
     assert not api.execute({"version":1,"action":"start_simulation","revision":ins["revision"]})["ok"]
+    for invalid in ([], ["missing"], "Front", [None]):
+        result = api.execute({"version":1, "action":"start_simulation", "revision":ins["revision"],
+                              "pieces":invalid, "max_steps":1})
+        assert not result["ok"], result
     seam_req = {"version":1,"action":"add_boundary_seam","revision":ins["revision"],
                 "a":{"piece":"前片","from":["E3",0],"to":["E3",1],"dir":1},
                 "b":{"piece":"后片","from":["E3",1],"to":["E3",0],"dir":-1}}

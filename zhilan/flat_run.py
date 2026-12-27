@@ -12,21 +12,19 @@ _running = None
 
 
 def set_replay(obj, scene, report):
-    groups = json.loads(obj['zhilan_flat_groups'])
-    stages = report['stages']
-    starts = [1 + (int(entry['step']) - 1)//6 for entry in stages]
-    m = obj.modifiers[obj['zhilan_stage_mask']]
-    driver = m.driver_add('threshold').driver
-    driver.type = 'SCRIPTED'
-    driver.expression = ('(0.5' + ''.join(f'+(frame<{f})' for f in starts[1:])
-                         + f')/{len(groups)}')
-    obj['zhilan_layer_frames'] = json.dumps(starts)
+    # Retire the old staggered visibility only after accepting the new cache.
+    mask = obj.modifiers.get(obj.get('zhilan_stage_mask', ''))
+    if mask is not None and mask.type == 'MASK':
+        mask.driver_remove('threshold')
+        mask.show_viewport = mask.show_render = False
+    groups = json.loads(obj.get('zhilan_flat_groups', '[]'))
+    old_frames = json.loads(obj.pop('zhilan_layer_frames', '[]'))
+    markers = {('织岚 · ' + g[1], frame) for g, frame in zip(groups, old_frames)}
+    markers.add(('织岚 · 同时起缝', 1))
     for marker in list(scene.timeline_markers):
-        if marker.name.startswith('织岚 · '):
+        if (marker.name, marker.frame) in markers:
             scene.timeline_markers.remove(marker)
-    for i, frame in enumerate(starts):
-        label = groups[i][1] if len(starts) > 1 else '同时起缝'
-        scene.timeline_markers.new('织岚 · '+label, frame=frame)
+    scene.timeline_markers.new('织岚 · 同时起缝', frame=1)
     scene.frame_start = 1
     scene.frame_end = int(report['frames'])
     scene.render.fps = int(report['fps'])
@@ -44,34 +42,20 @@ def draw(layout, context):
     if obj is None:
         layout.label(text='找不到平片回放对象', icon='ERROR')
         return
-    groups = json.loads(obj['zhilan_flat_groups'])
-    layout.label(text=f'{sum(g[2] for g in groups)} 片纸样 · 仅使用刚体摆放')
-    options = layout.column()
-    options.enabled = _running is None
-    options.prop(p, 'nedo_layer_seconds', text='每层至少（秒）')
-    if p.nedo_layer_seconds < 2.0:
-        options.label(text='平片复算每层至少等待 2 秒', icon='INFO')
-    options.label(text='缝口收拢且稳定后才放下一层')
-    options.label(text='已缝层固定并参与碰撞')
+    groups = json.loads(obj.get('zhilan_flat_groups', '[]'))
+    count = f'{sum(g[2] for g in groups)} 片纸样' if groups else '全部纸样'
+    layout.label(text=f'{count} · 同时起缝')
     row = layout.row()
     row.scale_y = 1.45
     row.operator_context = 'INVOKE_DEFAULT'
-    row.operator('zhilan.sew_flat', text='取消复算' if _running else '从平片重新缝合',
+    row.operator('zhilan.sew_flat', text='取消复算' if _running else '从平片全部模拟',
                  icon='CANCEL' if _running else 'PLAY')
     if _running:
         layout.label(text=_running.status)
     else:
-        layout.label(text='空格播放 · 第 1 帧查看平片')
-        frames = json.loads(obj['zhilan_layer_frames'])
-        layout.separator()
-        layout.label(text='当前缓存 · 点击跳转')
-        col = layout.column(align=True)
-        for (level, title, count), f in zip(groups, frames):
-            op = col.operator('screen.frame_offset', text=f'{f:04d}  {title} · {count} 片',
-                              icon='KEYFRAME_HLT' if f <= context.scene.frame_current
-                              and (f == frames[-1] or context.scene.frame_current < frames[frames.index(f)+1])
-                              else 'KEYFRAME')
-            op.delta = f - context.scene.frame_current
+        row = layout.row(align=True)
+        row.operator('screen.frame_jump', text='首帧平片', icon='REW').end = False
+        row.operator('screen.frame_jump', text='末帧成衣', icon='FF').end = True
 
 
 def _redraw(context):
@@ -116,7 +100,7 @@ class ZHILAN_OT_SewFlat(bpy.types.Operator):
             script = Path(__file__).resolve().parent / 'solver' / 'sew_flat.py'
             python = Path(sys.prefix) / 'bin' / 'python.exe'
             args = [str(python), '-I', '-B', '-X', 'utf8', str(script), '--job', str(source.parent),
-                    '--out', str(self.out), '--delay', str(max(360, round(p.nedo_layer_seconds*30)*6))]
+                    '--out', str(self.out)]
             self.status = '正在校验二维纸样…'
             with self.log.open('xb') as f:
                 self.proc = subprocess.Popen(args, cwd=self.folder, stdout=f, stderr=subprocess.STDOUT,
@@ -153,9 +137,9 @@ class ZHILAN_OT_SewFlat(bpy.types.Operator):
             lines = self.log.read_text('utf8', errors='replace').splitlines()
             if rc is None:
                 for line in reversed(lines):
-                    if line.startswith('STEP ') and len(line.split()) == 4:
-                        _, step, end, layer = line.split()
-                        self.status = f'第 {layer} 层 · 已解算 {step} 步'
+                    if line.startswith('STEP ') and len(line.split()) == 3:
+                        _, step, end = line.split()
+                        self.status = f'正在缝合 · {step} / {end} 步'
                         break
                 _redraw(context)
                 return {'RUNNING_MODAL'}

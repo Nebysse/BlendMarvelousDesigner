@@ -26,6 +26,9 @@ if [[ "$test_mode" == "--test" ]]; then
   "$b" --background --factory-startup --offline-mode --command extension install-file -r user_default -e "$package"
   "$b" --background --offline-mode --python-exit-code 1 --python tests/smoke.py
   "$b" --background --offline-mode --python-exit-code 1 --python tests/fit_state.py
+  "$b" --background --offline-mode --python-exit-code 1 --python tests/fit_panels.py
+  "$b" --background --offline-mode --python-exit-code 1 --python tests/wardrobe_sync.py
+  "$b" --background --factory-startup --offline-mode --python-exit-code 1 --python tests/selected_sim.py
   "$b" --background --offline-mode --python-exit-code 1 --python tests/fit_transfer.py
   "$b" --background --factory-startup --offline-mode --python-exit-code 1 --python tests/simulate_cpu.py
 fi
